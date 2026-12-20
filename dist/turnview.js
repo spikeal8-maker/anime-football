@@ -1088,6 +1088,16 @@ function drawMoveGuide(c,p,from,dest,feint,contrast=false){
   c.fillStyle='#283538';c.fill();c.strokeStyle=ink;c.lineWidth=1.7;c.stroke();
  }else{ell(c,x,y,4.7,4.7,ink);ell(c,x,y,2,2,'#5d553c');}
 }
+function drawBypassPass(c,p,lane,contrast=false){
+ if(!lane?.from||!lane.bypass?.landing||lane.offside)return false;
+ const {from,bypass:{landing}}=lane,[x,y]=p.v(landing.x,landing.y),[sx,sy]=p.v(from.x,from.y);
+ const len=Math.hypot(x-sx,y-sy);if(len<10)return false;
+ const dx=(x-sx)/len,dy=(y-sy)/len,ink=contrast?'#fff':'#90f7df';
+ c.save();c.setLineDash([7,4]);c.beginPath();c.moveTo(sx,sy);c.lineTo(x,y);
+ c.strokeStyle='#112d2e';c.lineWidth=4;c.stroke();c.strokeStyle=ink;c.lineWidth=1.7;c.stroke();
+ c.setLineDash([]);c.beginPath();c.moveTo(x-dx*8-dy*4,y-dy*8+dx*4);c.lineTo(x,y);c.lineTo(x-dx*8+dy*4,y-dy*8-dx*4);c.stroke();c.restore();
+ return true;
+}
 function drawReadPass(c,p,lane,contrast=false){
  if(!lane?.read?.spot||lane.offside)return false;
  const {x,y}=lane.read.spot,[px,py]=p.v(x,y);
@@ -1179,6 +1189,7 @@ function paint(ambient=false){
   }
   if(pass&&resonance){c.save();c.setLineDash([6,4]);path(c,p,[[pass.x,pass.y],[resonance.landing.x,resonance.landing.y]],null,'#f1bbff',2.2);c.restore();const [ex,ey]=p.v(resonance.landing.x,resonance.landing.y);ell(c,ex,ey,4,4,'#ffd3ff');}
   if(pass){c.save();c.setLineDash([2,4]);path(c,p,[[a.x,a.y],[pass.x,pass.y]],null,lane?.offside?'#ff8b89':lane?.read||lane?.blockers.length?'#ffcb71':'#abdcffbf',lane?2.1:1.25);c.restore();const [x,y]=p.v(pass.x,pass.y);c.strokeStyle=guide?.offside?'#ff8b89':'#a9eaff';c.lineWidth=2;c.beginPath();c.arc(x,y,9,0,7);c.stroke();}
+  drawBypassPass(c,p,lane,R.opts.presentation?.contrast===true);
   drawReadPass(c,p,lane,R.opts.presentation?.contrast===true);
   if(lane&&!lane.offside)for(const obstacle of lane.blockers){
    const [x,y]=p.v(obstacle.x,obstacle.y);c.save();c.lineWidth=2;c.strokeStyle='#ffcb71';c.setLineDash([3,3]);
