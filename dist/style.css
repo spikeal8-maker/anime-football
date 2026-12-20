@@ -678,3 +678,8 @@ body.in-turn>#tabs{display:none}
 .fixture-field-step{font-size:.88rem;line-height:1.35;color:#dbe5f6}.fixture-field-step b{color:#f3db9c}
 
 .match-resume-meta{margin:.2rem 0;color:#c6e4dc;font-size:clamp(.72rem,2.9vw,.86rem);line-height:1.25;overflow-wrap:anywhere}
+
+@media (prefers-reduced-motion: no-preference) {
+ .yard-keeper-slide{animation:yard-keeper-reposition .42s .28s both ease-out}
+ @keyframes yard-keeper-reposition{from{transform:translateX(var(--keeper-from))}to{transform:translateX(0)}}
+}
