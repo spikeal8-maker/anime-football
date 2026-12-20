@@ -11,9 +11,10 @@ const valid=k=>Object.hasOwn(plans,k);
 const read=k=>valid(k)?plans[k]:plans.balanced;
 function set(s,k){if(!valid(k))return false;s.playStyle=k;return true;}
 function districtBreak(g){
- const fact=g.districtFirstPlan,m=g.m;
- return g.phase==='half'&&g.short&&!g.extra&&m?.half===1&&m.phase==='HALF_TIME'&&m.storyFixture==='street'&&m.storyDistrictKey==='D-G2'&&
-   valid(fact?.original)&&valid(fact?.kickoff)?[...new Set([fact.original,'possession','wide','counter'])]:null;
+ const fact=g.districtFirstPlan,m=g.m,options=districtOptionsFor(m?.storyDistrictKey);
+ return g.phase==='half'&&g.short&&!g.extra&&m?.half===1&&m.phase==='HALF_TIME'&&m.storyFixture==='street'&&options&&
+   (fact?.key??'D-G2')===m.storyDistrictKey&&valid(fact?.original)&&valid(fact?.kickoff)?
+   [...new Set([fact.original,...Object.keys(options).filter(valid)])]:null;
 }
 function swap(g,k){
  if(g.phase!=='half'||g.extra||!valid(k))return false;
@@ -30,19 +31,27 @@ const districtOptions=Object.freeze({
  wide:Object.freeze(['Через края','Лучше навесы; короткие пасы в центре сложнее.']),
  counter:Object.freeze(['Контратака','Легче передачи на ход; удерживать мяч сложнее.'])
 });
+const decidingOptions=Object.freeze({
+ team:districtOptions.team,
+ block:Object.freeze(['Закрыть центр','Защита глубже и плотнее; пасы вперёд рискованнее.']),
+ press:Object.freeze(['Отобрать выше','Отбор легче, но силы уходят быстрее; после прорыва сопернику проще ударить.']),
+ counter:districtOptions.counter
+});
+function districtOptionsFor(key){return key==='D-G2'?districtOptions:key==='D-G3'?decidingOptions:null;}
 function districtOrigin(s,f){
- const cup=s.campaign?.district,first=cup?.group?.[0];
- return f?.id==='street'&&f.districtKey==='D-G2'&&cup?.version===1&&cup.state==='group'&&
-  cup.group?.length===1&&first?.key==='D-G1'&&typeof first.matchId==='string'&&first.matchId?first.matchId:null;
+ const cup=s.campaign?.district,n=f?.districtKey==='D-G2'?1:f?.districtKey==='D-G3'?2:0;
+ const prev=n?cup?.group?.[n-1]:null;
+ return n&&f.id==='street'&&cup?.version===1&&cup.state==='group'&&cup.group?.length===n&&
+  prev?.key===(n===1?'D-G1':'D-G2')&&typeof prev.matchId==='string'&&prev.matchId?prev.matchId:null;
 }
 function districtChoice(s,f){
  const origin=districtOrigin(s,f),saved=s.campaign?.districtTactic;
- return !origin?null:saved?.previous===origin&&Object.hasOwn(districtOptions,saved.plan)?saved.plan:'team';
+ return !origin?null:(saved?.round??'D-G2')===f.districtKey&&saved?.previous===origin&&Object.hasOwn(districtOptionsFor(f.districtKey),saved.plan)?saved.plan:'team';
 }
 function pickDistrict(s,f,plan){
  const origin=districtOrigin(s,f);
- if(!origin||s.pendingMatch||!Object.hasOwn(districtOptions,plan)||districtChoice(s,f)===plan)return false;
- s.campaign.districtTactic={previous:origin,plan};return true;
+ if(!origin||s.pendingMatch||!Object.hasOwn(districtOptionsFor(f.districtKey),plan)||districtChoice(s,f)===plan)return false;
+ s.campaign.districtTactic={round:f.districtKey,previous:origin,plan};return true;
 }
 function applyDistrict(s,f,m){
  const plan=districtChoice(s,f);
@@ -77,5 +86,5 @@ function shape(m,p,owner,dir,minute=0){
  if(p.team===1){const op=response(m,minute);x+=dir*(ours?op.burst*.5:op.depth);y=34+(y-34)*op.width;}
  return {x,y};
 }
-return {rivals,rivalKey,rival,response,plans,valid,read,set,swap,shape,districtOptions,districtChoice,pickDistrict,applyDistrict,districtBreak};
+return {rivals,rivalKey,rival,response,plans,valid,read,set,swap,shape,districtOptionsFor,districtChoice,pickDistrict,applyDistrict,districtBreak};
 });

@@ -391,11 +391,11 @@ function campaignPage(waiting=false){
 }
 function roadWeather(day,road){return F.forecastWeather(day,road?.arena??'aurora');}
 function districtPlanPicker(road){
- const plan=Tactics.districtChoice(s,road);
+ const plan=Tactics.districtChoice(s,road),options=Tactics.districtOptionsFor(road?.districtKey);
  if(!plan)return '';
  return '<fieldset class="district-plan"><legend>Наш план на этот матч</legend><div>'+
- Object.entries(Tactics.districtOptions).map(([id,[name]])=>'<button type="button" aria-pressed="'+(id===plan)+'" data-action="districtPlan:'+id+'">'+name+'</button>').join('')+
- '</div><p role="status">'+Tactics.districtOptions[plan][1]+'</p></fieldset>';
+ Object.entries(options).map(([id,[name]])=>'<button type="button" aria-pressed="'+(id===plan)+'" data-action="districtPlan:'+id+'">'+name+'</button>').join('')+
+ '</div><p role="status">'+options[plan][1]+'</p></fieldset>';
 }
 function districtStakes(s,road){
  const sample=[[0,0],[1,0],[0,1]],read=score=>Story.districtQualification(s,road,score);
@@ -499,7 +499,7 @@ function career(){
   const previous=Story.districtPrevious(s,roadPlay),report=previous&&MatchReport.find(s,previous.matchId);
   const weather=roadWeather(s.day,roadPlay);
   hud(weather);
-  const districtScene=YardPrologue.district({...roadPlay,tactics:roadRivalPlan(roadPlay)},points,Presentation.read(s).reduce,weather,Presentation.read(s).weatherFX,Story.districtArrival(s,roadPlay),previous,report?.kind==='district',Tactics.rivals[roadRivalPlan(roadPlay)],groupProgress,MatchReport.districtScout(s,roadPlay),s.campaign?.yardSettings?.role,Story.heroAlias(s),districtPlanPicker(roadPlay)+districtStakes(s,roadPlay));
+  const districtScene=YardPrologue.district({...roadPlay,tactics:roadRivalPlan(roadPlay)},points,Presentation.read(s).reduce,weather,Presentation.read(s).weatherFX,Story.districtArrival(s,roadPlay),previous,report?.kind==='district',Tactics.rivals[roadRivalPlan(roadPlay)],groupProgress,MatchReport.districtScout(s,roadPlay),s.campaign?.yardSettings?.role,Story.heroAlias(s),districtStakes(s,roadPlay)+districtPlanPicker(roadPlay));
   const open=s.campaign.route==='open'&&roadPlay.districtKey==='D-G1'?
    '<p class="road-choice-receipt"><b>Задача открытой тренировки:</b> отдай героем точный пас двум разным партнёрам. Если получится, оба выйдут увереннее в следующий тур.</p>':'';
   const achieved=roadPlay.districtKey==='D-G2'?MatchReport.districtOpenArchive(s):null;

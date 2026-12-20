@@ -70,9 +70,9 @@ function decide(g,i){
   return true
 }
 function create(m,opt={}){const g={m,round:0,serial:1,phase:'choose',plan:null,fx:null,log:[],maxTurns:opt.short?6:18,regTurns:opt.short?6:18,short:!!opt.short,cup:!!(m.cupKey||m.worldKey||m.communityKey)&&!opt.short};
- if(opt.short&&m.storyFixture==='street'&&m.storyDistrictKey==='D-G2'&&Plans.valid(m.playStyle)){
+ if(opt.short&&m.storyFixture==='street'&&Plans.districtOptionsFor(m.storyDistrictKey)&&Plans.valid(m.playStyle)){
   const original=Plans.valid(m.districtTactic?.original)?m.districtTactic.original:m.playStyle;
-  g.districtFirstPlan={original,kickoff:m.playStyle};
+  g.districtFirstPlan={key:m.storyDistrictKey,original,kickoff:m.playStyle};
  }
   if(opt.windFlight===1&&m.weather==='ветер')g.windSide=(m.seed>>>16)&1?1:-1;
  if(opt.groundRoll===1)g.groundRoll=1;
@@ -563,7 +563,7 @@ function shotLane(g,id,options=opts(g)){
 }
 function districtPassComparison(g,o){
  const m=g.m,plan=m.districtTactic;
- if(g.phase!=='choose'||g.restart||m.storyFixture!=='street'||m.storyDistrictKey!=='D-G2'||!plan||plan.plan!==m.playStyle||
+ if(g.phase!=='choose'||g.restart||m.storyFixture!=='street'||!Plans.districtOptionsFor(m.storyDistrictKey)||!plan||plan.plan!==m.playStyle||
    !Plans.valid(plan.plan)||!Plans.valid(plan.original)||plan.plan===plan.original||!ordinaryPasses.has(o.id)||
    o.offside||o.returnFlag||o.tired||o.to!==g.target)return null;
  const a=active(g),b=get(m,o.to);
