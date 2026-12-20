@@ -586,6 +586,11 @@ function worldPathCard(){
   q.youth.map(x=>btn('worldPath:mentor:'+x.id,'Наставник · '+reportEscape(x.name),'quiet')).join('')+'</div>';
  const manager=r?.role==='manager',signed=manager&&r?.recruit&&(done||s.reserve?.some(x=>x.id===r.recruit.id))?r.recruit:null;
  const routes=manager&&!done?'<div class="world-path-actions">'+(signed?btn('worldRecruit:team','Открыть состав','quiet'):btn('worldRecruit:academy','В академию','quiet')+btn('worldRecruit:market','На рынок','quiet'))+'</div>':'';
+ const mp=WorldFinal.mentorTrack(s);
+ const mentorNext=mp?'<div class="world-mentor-next"><b>Следующие два матча с '+reportEscape(mp.member.name)+'</b>'+
+  (mp.kind?'<p>'+(mp.kind==='receive'?'Приём: герой отдаёт точный пас в ноги подопечному.':'Первый пас: подопечный отдаёт точный пас герою.')+' · '+mp.entries.length+'/2 матчей.</p>':'<p>Выбери, чему его учить дальше. Точные передачи должны быть в двух разных матчах лиги.</p>')+
+  (mp.complete?'<p role="status">'+(mp.kind==='receive'?'Контроль мяча':'Пас')+' '+mp.receipt?.before+' → '+mp.receipt?.after+'</p>':
+   !mp.entries.length&&!s.pendingMatch?'<div class="world-path-actions">'+btn('mentorMethod:receive','Приём мяча','quiet')+btn('mentorMethod:build','Первый пас','quiet')+'</div>':'')+'</div>':'';
  const cp=r?.role==='coach'&&(done??r.lastPlan);
  const coaching=cp&&Tactics.valid(cp.from)&&Tactics.valid(cp.to)&&Array.isArray(cp.half)&&Array.isArray(cp.score)?
    '<p role="status">'+(done?'Тренерская задача выполнена':'План испытан; задача пока не выполнена')+' · '+Tactics.read(cp.from).name+' → '+Tactics.read(cp.to).name+
@@ -594,7 +599,7 @@ function worldPathCard(){
   '<p role="status">Цель выполнена · '+done.minute+'′ · '+(done.skill==='shot'?'удар':'контроль мяча')+' '+done.before+' → '+done.after+'</p>':'';
  return '<section class="panel world-career-path" aria-labelledby="world-path-title"><h2 id="world-path-title" tabindex="-1">Кем быть после финала?</h2>'+
   '<p>Можно остаться игроком, взять под крыло молодого футболиста, стать играющим тренером или руководить составом. Состав, бюджет и твой прогресс не сбрасываются.</p>'+
-  (r?'<p><b>'+chosen+'</b></p>'+(!done?'<p>'+goal+'</p>':''):'')+(signed&&!done?'<p>Новичок: '+reportEscape(signed.name)+' · контракт '+signed.fee+' ◈</p>':'')+evidence+coaching+routes+choices+'</section>';
+  (r?'<p><b>'+chosen+'</b></p>'+(!done?'<p>'+goal+'</p>':''):'')+(signed&&!done?'<p>Новичок: '+reportEscape(signed.name)+' · контракт '+signed.fee+' ◈</p>':'')+evidence+coaching+mentorNext+routes+choices+'</section>';
 }
 function fixtureWeather(f){return '<p class="muted">Прогноз: '+F.weather[f.weather].icon+' '+cap(f.weather)+' · '+f.venue+'</p>'+weatherBriefing(f.weather);}
 function fixtureFooting(f){
@@ -1512,7 +1517,7 @@ function finalizeMatch(g){
    const reward=applyMatchResult(match,kind);
    const report=MatchReport.record(next,terminal,kind);
    if(report?.kind==='yard')Story.settleYardLink(next,report);
-   if(report?.kind==='league'){WorldFinal.settlePath(next,report);WorldFinal.settleManager(next,match,report);WorldFinal.settleCoach(next,match,report);}
+   if(report?.kind==='league'){WorldFinal.settlePath(next,report);WorldFinal.settleManager(next,match,report);WorldFinal.settleCoach(next,match,report);WorldFinal.settleMentorTrack(next,report);}
    if(report&&match.official===true&&next.league?.results?.at(-1)?.matchId===report.id)PairDrill.followup(next,report);
    return reward;
   });
@@ -2215,6 +2220,11 @@ if(k==='tactic'){
 if(k==='resumeMatch'){const p=MatchSave.read(s);if(p&&!TurnView.active())openMatch(p);return}
 if(MatchSave.read(s)&&['advance','travel','buyVehicle','quoteVehicle','equipVehicle','rollSeason','leagueMatch','worldMatch','communityEnter','communityPlay','cupmatch','start','prologue','citymatch','roadMatch','roadChoice','drill','runTrainingPlan','duoOpen','toggleTeamAuto','previewTeamPlan','applyTeamPlan','waitMeeting','waitCity','reserveExhibit','attendExhibit','cancelExhibit','lunaRehearsal','lunaConcert','sofiaWalk','akiraCoffee','victoriaShow','miaPractice','greetFans','emiliaWalk','homeRest','cityContact','cityStoryEvent','previewGift','confirmGift','previewBase','confirmBase','previewStadium','confirmStadium','visit','talk','storyChoose','scoutenroll','offersign','offersell','startswap','shape','appointCaptain','equipKit','scoutchoose','scoutstart'].includes(k)){toast('Сначала закончи или отмени сохранённый матч.');return}
 if(k==='playerCard'&&tab==='team'){const card=$('#player-card');if(card){card.focus({preventScroll:true});card.scrollIntoView({block:'start'});}return}
+if(k==='mentorMethod'&&tab==='league'&&!MatchSave.read(s)){
+ const next=structuredClone(s);
+ if(WorldFinal.chooseMentorTrack(next,v)){if(save(next)){s=next;render();$('#world-path-title')?.focus({preventScroll:true});}else toast('Тренировка наставника не сохранилась.');}
+ return;
+}
 if(k==='worldRecruit'&&tab==='league'&&WorldFinal.path(s)?.selected?.role==='manager'&&!MatchSave.read(s)&&['team','academy','market'].includes(v)){if(v==='academy')academyTab='scout';nav(v);return;}
 if(k==='worldPath'&&tab==='league'&&!MatchSave.read(s)){
  const next=structuredClone(s);if(WorldFinal.choosePath(next,v,j)){

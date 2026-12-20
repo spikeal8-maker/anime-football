@@ -88,6 +88,41 @@
   q.done={matchId:report.id,score:[...report.score],fee:r.fee,source:r.source,player:r.id};
   return q.done;
  }
+ const mentorMethods={
+  receive:{skill:'hold',label:'Приём мяча'},
+  build:{skill:'pass',label:'Первый пас'}
+ };
+ function mentorTrack(s){
+  const p=path(s),q=p?.selected,member=p?.member;
+  if(q?.role!=='mentor'||q.done?.skill!=='hold'||!member||!member.skills||typeof member.skills!=='object'||
+   typeof q.done.matchId!=='string'||!q.done.matchId)return null;
+  const raw=q.track,kind=Object.hasOwn(mentorMethods,raw?.kind??'')?raw.kind:null;
+  const entries=kind&&Array.isArray(raw.entries)?raw.entries.filter(x=>x&&typeof x.id==='string'&&x.id!==q.done.matchId&&
+   Number.isSafeInteger(x.day)&&x.day>=1&&Number.isSafeInteger(x.minute)&&x.minute>=0&&x.minute<=150).slice(0,2):[];
+  return {member,kind,entries,complete:entries.length===2,receipt:raw?.receipt??null};
+ }
+ function chooseMentorTrack(s,kind){
+  const q=path(s)?.selected,r=mentorTrack(s);
+  if(!r||r.entries.length||s.pendingMatch||!Object.hasOwn(mentorMethods,kind)||r.kind===kind||!Number.isSafeInteger(s.day))return false;
+  q.track={kind,day:s.day,entries:[],receipt:null};
+  return true;
+ }
+ function settleMentorTrack(s,report){
+  const p=path(s),q=p?.selected,r=mentorTrack(s);
+  const row=s.league?.results?.at(-1);
+  if(!r?.kind||r.complete||!row||report?.kind!=='league'||report.partial===true||report.id!==row.matchId||report.day!==row.day||
+     report.day<q.track.day||report.id===q.done.matchId||r.entries.some(x=>x.id===report.id)||!Array.isArray(report.turns))return null;
+  const give=r.kind==='receive'?'P09':r.member.id,take=r.kind==='receive'?r.member.id:'P09';
+  const turn=report.turns.find(x=>x?.actorId===give&&x.completedPass?.to===take&&(r.kind==='receive'?x.completedPass.move==='pass':['pass','through'].includes(x.completedPass.move))&&
+   Number.isSafeInteger(x.minute)&&x.minute>=0&&x.minute<=150);
+  if(!turn)return null;
+  const skill=mentorMethods[r.kind].skill,before=r.member.skills?.[skill];
+  if(!Number.isFinite(before)||before<0||before>100)return null;
+  const receipt={id:report.id,day:report.day,minute:turn.minute};
+  q.track.entries=[...r.entries,receipt];
+  if(q.track.entries.length===2){r.member.skills[skill]=Math.min(100,before+2);q.track.receipt={skill,before,after:r.member.skills[skill]};}
+  return receipt;
+ }
  const coachPlans=new Set(['balanced','press','counter','possession','wide','block']);
  function coachKickoff(s,m){
   const q=path(s)?.selected;
@@ -108,5 +143,5 @@
   q.done={...q.lastPlan};
   return q.done;
  }
- return {next,available,record,path,choosePath,settlePath,managerRecruit,managerKickoff,settleManager,coachKickoff,settleCoach};
+ return {next,available,record,path,choosePath,settlePath,managerRecruit,managerKickoff,settleManager,coachKickoff,settleCoach,mentorTrack,chooseMentorTrack,settleMentorTrack};
 });
