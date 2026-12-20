@@ -151,6 +151,20 @@ function districtOpenArchive(s){
  });
  return targets.every(Boolean)&&targets[0].id!==targets[1].id&&targets[0].event!==targets[1].event?{report:r,targets}:null;
 }
+function districtOpponentRead(s,fixture){
+ if(fixture?.districtKey!=='D-G2')return null;
+ const row=s.campaign?.district?.group?.[0],r=typeof row?.matchId==='string'?find(s,row.matchId):null;
+ if(row?.key!=='D-G1'||r?.kind!=='district'||r.districtKey!=='D-G1'||r.partial===true||r.day!==row.day||
+    r.opponent!==row.opponent||!Array.isArray(r.score)||r.score.length!==2||r.score.some((n,i)=>n!==row.score?.[i]))return null;
+ const passes=Array.isArray(r.turns)?r.turns.filter(t=>typeof t?.actorId==='string'&&t.actorId&&typeof t.completedPass?.to==='string'&&t.completedPass.to&&t.actorId!==t.completedPass.to&&
+   ['pass','through','cross'].includes(t.completedPass?.move)&&Number.isSafeInteger(t.event)&&t.event>0):[];
+ const unique=new Map(passes.map(t=>[t.event,t.completedPass.move]));
+ if(unique.size<3||unique.size!==passes.length)return null;
+ const short=[...unique.values()].filter(k=>k==='pass').length,forward=unique.size-short;
+ if(short>=3&&short*3>=unique.size*2)return {matchId:r.id,plan:'high',count:short,total:unique.size,kind:'short'};
+ if(forward>=3&&forward*3>=unique.size*2)return {matchId:r.id,plan:'block',count:forward,total:unique.size,kind:'forward'};
+ return null;
+}
 function yardLearning(report){
  if(report?.kind!=='yard'||!Array.isArray(report.turns))return null;
  const rows=report.turns.filter(x=>Number.isSafeInteger(x?.event)&&x.event>=0&&Number.isSafeInteger(x.minute)&&x.minute>=0);
@@ -195,5 +209,5 @@ function savePractice(s,key,value){
 }
 const all=s=>s.matchReports??[];
 const find=(s,id)=>all(s).find(x=>x.id===id)??null;
-return {record,all,find,managerReport,cityReport,leagueReport,nationalDebutReport,recruitReport,seriesRows,goalMap,yardReport,districtScout,districtScoutArchive,districtOpenArchive,districtScoutObjective,districtPassPending,districtPassMap,yardLearning,practiceKey,practiceSeed,practiceSample,practiceReceipt,savePractice}
+return {record,all,find,managerReport,cityReport,leagueReport,nationalDebutReport,recruitReport,seriesRows,goalMap,yardReport,districtScout,districtScoutArchive,districtOpenArchive,districtOpponentRead,districtScoutObjective,districtPassPending,districtPassMap,yardLearning,practiceKey,practiceSeed,practiceSample,practiceReceipt,savePractice}
 });
