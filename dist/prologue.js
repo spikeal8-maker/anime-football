@@ -783,7 +783,7 @@ window.YardPrologue=(()=>{
   const labelAtFeet=name=>'<text class="yard-pair-name" x="0" y="37" fill="#fff1d0" text-anchor="middle" font-family="system-ui,sans-serif" font-size="13" font-weight="750" paint-order="stroke" stroke="#20363b" stroke-width="2.5">'+name+'</text>';
   const pose=(x,y,x0,y0,kit,cls,name,illustration,faceLeft=false)=>'<g data-pair-face="'+(faceLeft?'left':'right')+'" style="--yard-run-x:'+(x0-x)+'px;--yard-run-y:'+(y0-y)+'px">'+player(x,y,kit,cls,labelAtFeet(name),false,illustration)+'</g>';
   const token='<g transform="translate('+bx+' '+by+')"><g class="yard-pair-ball" style="--yard-from-x:'+(px-bx)+'px;--yard-from-y:'+(py-by)+'px"><ellipse cy="6" rx="7" ry="2" fill="#172720" opacity=".5"/>'+ballFace+'</g></g>';
-  const map={feet:[fx,fy+18],lead:[ox,oy],left:[ax-73,ay+5],right:[ax+73,ay+5],centre:[336,ay+7],shot:[ox,oy],hold:[bx,by+21]};
+  const map={feet:[fx,fy+18],lead:[ox,oy],left:[ax-73,ay+5],right:[ax+73,ay+5],centre:[336,ay+7],shot:[ox,oy],layoff:[fx,fy+18],hold:[bx,by+21]};
   const points=q.choices.filter(([id])=>Object.hasOwn(map,id)).map(([id])=>({
    id,xy:['right','left'].includes(id)&&id===q.answer?[ox,oy]:map[id]
   }));
@@ -854,16 +854,17 @@ window.YardPrologue=(()=>{
   const bx=returnedScene?437:x,by=returnedScene?265:y;
   const goalFx=finish&&!returnedScene?'<g class="yard-lineup-goal-fx" transform="translate('+bx+' '+by+')" data-yard-finish-net="'+(bx<328?'left':'right')+'"><path d="M-14 1l-9 2m37-2 9 2M0-6v-9" fill="none" stroke="#ffd584" stroke-width="2" stroke-linecap="round"/><ellipse rx="13" ry="7" fill="none" stroke="#fff1b4" stroke-width="1.4"/></g>':'';
   const ground=finish&&!returnedScene?'<g transform="translate('+bx+' '+(by+8)+')"><ellipse class="yard-lineup-ground" rx="7" ry="2" fill="#10191c" opacity=".62" style="--yard-from-x:'+(a-bx)+'px;--yard-from-ground-y:'+(b+19-(by+8))+'px"/></g>':'';
+  const layoff=finish?.layoff===true&&!returnedScene;
   const figures=prospects+entrant+neighbor+renCaptain+player(a,b,'#679fae','yard-lineup-alex','',false,'hero')+player(f,g,renHere?'#db765d':'#b9a0dc','yard-lineup-friend',renHere?armband('ren'):'',false,renHere?'ren':'leo')+goalFx+ground+
-   '<g transform="translate('+bx+' '+by+')"><g class="yard-lineup-ball" style="--yard-from-x:'+(a-bx)+'px;--yard-from-y:'+(b+19-by)+'px"><circle r="7.6" fill="#fff3cf" stroke="#3f4d45"/>'+balls+'</g></g>'+
+   '<g transform="translate('+bx+' '+by+')"><g class="yard-lineup-ball" style="--yard-from-x:'+(a-bx)+'px;--yard-from-y:'+(b+19-by)+'px;--yard-friend-x:'+(f-bx)+'px;--yard-friend-y:'+(g+19-by)+'px"><circle r="7.6" fill="#fff3cf" stroke="#3f4d45"/>'+balls+'</g></g>'+
    '<g fill="#fff1d0" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="750" font-size="13" paint-order="stroke" stroke="#20363b" stroke-width="2.5"><text x="'+a+'" y="'+(b+37)+'">'+who+'</text><text x="'+f+'" y="'+(g+37)+'">'+label+'</text></g>';
   const icon=step==='recruit'?'borrow':step==='captain'?'hold':'shot',returnArt=returnedScene?yardReturnArt(alias):'';
   const titleBox='<span>Двор · Собираем команду</span><h2 id="yard-title" tabindex="-1">'+title+'</h2>';
   return '<section class="yard-intro yard-pair yard-lineup'+(short?' yard-short':'')+'" aria-labelledby="yard-title">'+
    (returnArt?'<header class="yard-return-heading">'+titleBox+'</header><div class="yard-window yard-return-painted" data-lineup-shot="return">'+returnArt+'</div>':
-    '<div class="yard-window" data-lineup-shot="'+(returnedScene?'return':finish?'goal':'still')+'"'+(captainAnim?' data-captain-moment="confirmed"':'')+'>'+art(true,figures,rolePanel,false,'',true)+
+    '<div class="yard-window" data-lineup-shot="'+(returnedScene?'return':layoff?'layoff':finish?'goal':'still')+'"'+(captainAnim?' data-captain-moment="confirmed"':'')+'>'+art(true,figures,rolePanel,false,'',true)+
     '<div class="yard-scrim"></div><div class="yard-title">'+titleBox+'</div>'+
-    (finish?'<p class="yard-lineup-goal" role="status">Гол! Связка получилась.</p>':'')+'</div>')+
+    (finish?'<p class="yard-lineup-goal" role="status">'+(layoff?label+' забивает с твоего паса.':'Гол! Связка получилась.')+'</p>':'')+'</div>')+
    '<div class="yard-pair-controls">'+(step==='captain'&&recruit?'<p class="yard-captain-receipt"><b>В команде: '+recruit.label+'</b></p>':'')+(normalCaptain?'<p class="yard-captain-receipt"><b>Капитан: '+captainNames[normalCaptain]+'</b></p>':'')+
    (step==='recruit'&&pairReceipt?'<p class="road-choice-receipt"><b>Связка с '+(pairReceipt.friend===friend?.name&&friend?.player==='P10'?'Реном':'Лео')+': сыгранность '+(pairReceipt.delta?pairReceipt.before+' → '+pairReceipt.after+' из 6':'уже 6 из 6')+'.</b> Этот показатель учитывается для их совместных приёмов в матче.</p>':'')+'<p>'+ask+'</p><div class="yard-places">'+Object.entries(list).map(([id,c])=>'<button type="button" data-action="yardSetup:'+step+':'+id+'" title="'+c.line.replace(/&/g,'&amp;').replace(/"/g,'&quot;')+'">'+(step==='recruit'?recruitIcon(id):icons[icon])+(step==='recruit'?'<span><b>'+c.name+'</b><small>'+shortRecruit(id)+'</small>'+ratings(id)+'</span>':step==='captain'?'<span><b>'+c.name+'</b><small>'+captainHint[id]+'</small></span>':step==='role'?'<span><b>'+c.name+'</b><small>'+roleHint[id]+'</small></span>':'<b>'+c.name+'</b>')+'</button>').join('')+'</div>'+
    '<details><summary>Что изменит выбор</summary>'+Object.values(list).map(c=>'<p><strong>'+c.name+'</strong> · '+c.line+'</p>').join('')+'</details>'+(note?'<p class="road-choice-receipt">'+note+'</p>':'')+

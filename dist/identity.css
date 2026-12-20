@@ -1855,3 +1855,16 @@ body:has(#root>.story-opening):not(:has(#yard-mobile-nav[aria-expanded=true]))>#
 .yard-read-lane{margin:.2rem 0 .35rem;font-size:clamp(.71rem,2.7vw,.83rem);color:#ffe2a4;line-height:1.18}.yard-read-lane b{margin-inline-end:.22rem}
 
 .world-path-actions{display:flex;flex-wrap:wrap;gap:6px}.world-path-actions button{min-height:44px}.world-career-path p{color:#e0e8d9;line-height:1.35}
+
+@media (prefers-reduced-motion: no-preference) {
+ .yard-lineup:not(.yard-short) [data-lineup-shot=layoff]{--yard-final-duration:1.35s}
+ .yard-lineup:not(.yard-short) [data-lineup-shot=layoff] .yard-lineup-ball{animation:yard-layoff-flight var(--yard-final-duration) both}
+ .yard-lineup:not(.yard-short) [data-lineup-shot=layoff] .yard-lineup-alex .yard-leg-front{transform-origin:2px 9px;animation:yard-pair-kick .42s both}
+ .yard-lineup:not(.yard-short) [data-lineup-shot=layoff] .yard-lineup-friend .yard-leg-front{transform-origin:2px 9px;animation:yard-pair-kick .50s .58s both}
+ @keyframes yard-layoff-flight{
+  0%,18%{transform:translate(var(--yard-from-x),var(--yard-from-y))}
+  47%,57%{transform:translate(var(--yard-friend-x),var(--yard-friend-y))}
+  78%{transform:translate(calc(var(--yard-friend-x) * .4),calc(var(--yard-friend-y) * .4 - 10px))}
+  100%{transform:none}
+ }
+}

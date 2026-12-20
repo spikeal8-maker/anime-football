@@ -353,7 +353,7 @@ function yardHuddle(stage){
  const prep=Story.friendPrep(s),recruit=stage==='yard-recruit',captain=stage==='yard-captain',list=recruit?Story.yardRecruits:captain?Story.yardCaptainChoices(s):Story.yardRoles;
  const step=recruit?'recruit':captain?'captain':'role', title=recruit?'Кого позвать в команду?':captain?'Кто поведёт команду?':Story.heroAlias(s)?'Где ты сыграешь?':'Где сыграет Алекс?';
  const ask=recruit?'Нужны вратарь и защитник. Выбери, кто придёт первым.':captain?'Кому доверить подсказки во время матча?':Story.heroAlias(s)?'Выбери: завершать атаки или вести розыгрыш.':'Выбери: Алекс завершает атаки или ведёт розыгрыш.';
- return YardPrologue.lineup(step,title,ask,list,Story.invites[s.campaign.solo?.invite],pairMotion?.finish?pairMotion.finish:null,recruit?prep?.receipt?prep.plan.later:'':'',Presentation.read(s).reduce,s.campaign.yardSettings?.recruit,pairMotion?.recruit,Story.borrowedBallReturn(s),pairMotion?.returned===true,s.campaign.yardSettings?.captain,pairMotion?.captain,recruit?Story.pairReceipt(s):null,recruit?Object.fromEntries(Object.keys(list).map(id=>[id,Story.yardRecruitPreview(s,id)])):null,Story.heroAlias(s));
+ return YardPrologue.lineup(step,title,ask,list,Story.invites[s.campaign.solo?.invite],pairMotion?.finish?pairMotion.finish:null,recruit?[prep?.receipt?prep.plan.later:'',Story.pairFinishNote(s)].filter(Boolean).join(' '):'',Presentation.read(s).reduce,s.campaign.yardSettings?.recruit,pairMotion?.recruit,Story.borrowedBallReturn(s),pairMotion?.returned===true,s.campaign.yardSettings?.captain,pairMotion?.captain,recruit?Story.pairReceipt(s):null,recruit?Object.fromEntries(Object.keys(list).map(id=>[id,Story.yardRecruitPreview(s,id)])):null,Story.heroAlias(s));
 }
 function districtCard(){
  const d=s.campaign.district, f=Story.districtNext(s);
@@ -2651,7 +2651,7 @@ if(k==='replayYardPair'&&tab==='career'&&Story.roadStage(s)==='pair'&&!MatchSave
 }
 if(k==='roadPair'&&tab==='career'&&!MatchSave.read(s)){
  const previous=Story.pairScene(s),next=structuredClone(s),result=Story.pairChoice(next,v);
- if(result?.ok){if(save(next)){s=next;pairFeedback=false;pairMotion=result.done?{finish:{from:previous.ball,goal:previous.open,friend:previous.friend}}:{friend:s.campaign.solo.invite,lesson:s.campaign.solo.lesson,from:previous.ball,friendFrom:previous.friend,alexFrom:previous.our,style:v==='feet'||v==='lead'?v:'return'};render();$('.yard-pair #yard-title, .home-hero-action button')?.focus({preventScroll:true});}else toast('Не удалось сохранить упражнение.');}
+ if(result?.ok){if(save(next)){s=next;pairFeedback=false;pairMotion=result.done?{finish:{from:previous.ball,goal:previous.open,friend:previous.friend,layoff:v==='layoff'}}:{friend:s.campaign.solo.invite,lesson:s.campaign.solo.lesson,from:previous.ball,friendFrom:previous.friend,alexFrom:previous.our,style:v==='feet'||v==='lead'?v:'return'};render();$('.yard-pair #yard-title, .home-hero-action button')?.focus({preventScroll:true});}else toast('Не удалось сохранить упражнение.');}
  else if(result){pairFeedback=v;pairMotion=null;render();$('button[data-action="roadPair:'+v+'"]')?.focus({preventScroll:true});}
  return
 }

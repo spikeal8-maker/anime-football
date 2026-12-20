@@ -477,7 +477,9 @@ function helpFriend(s,kind){
 function pairScene(s){
  if(roadStage(s)!=='pair')return null;
  const x=s.campaign.solo;
- return lessons[x.invite]?.[x.lesson]??null;
+ const q=lessons[x.invite]?.[x.lesson]??null;
+ return q&&x.lesson===2?{...q,title:'Кто завершит связку?',text:'Мяч вернулся. Можно пробить самому или отдать под удар товарищу.',
+  choices:[['hold','Удержать мяч'],['shot','Пробить самому · уверенность героя'],['layoff','Отдать под удар · доверие друга']]}:q;
 }
 function savedPairPass(s){
  if(!pairScene(s))return null;
@@ -489,7 +491,7 @@ function savedPairPass(s){
 function pairChoice(s,id){
  const q=pairScene(s);
  if(!q||!q.choices.some(([key])=>key===id))return null;
- if(q.answer!==id)return {ok:false,done:false};
+ if(q.answer!==id&&!(q.answer==='shot'&&id==='layoff'))return {ok:false,done:false};
  const x=s.campaign.solo; x.lesson++;
  const done=x.lesson===3;
  if(done){const inv=invites[x.invite],key=F.pairKey('P09',inv.player);
@@ -497,9 +499,22 @@ function pairChoice(s,id){
   const previous=s.links[key]??0,before=Number.isInteger(previous)&&previous>=0&&previous<=6?previous:0;
   const after=Math.min(6,before+1);
   s.links[key]=after;x.pairReceipt={friend:x.invite,before,after};
+  const p=hero(s);
+  if(p&&id==='shot'&&Number.isFinite(p.conf)){
+   const before=p.conf;p.conf=F.clamp(before+4);x.pairFinish={id,delta:p.conf-before};
+  }else if(p&&id==='layoff'){
+   p.social??={};const old=F.bond(p,inv.player),trust=F.clamp(old.trust+6);
+   p.social[inv.player]={...old,trust};x.pairFinish={id,delta:trust-old.trust};
+  }
   F.log(s,'Первая связка выучена · Алекс и '+inv.name);
  }
  return {ok:true,done};
+}
+function pairFinishNote(s){
+ const x=s.campaign?.solo,q=x?.pairFinish,r=invites[x?.invite];
+ if(x?.lesson!==3||!r||!q||!Number.isFinite(q.delta)||q.delta<0)return '';
+ return q.id==='shot'&&q.delta<=4?'Ты пробил сам. Уверенность '+(q.delta?'+'+q.delta:'уже на максимуме')+'.':
+  q.id==='layoff'&&q.delta<=6?'Ты отдал под удар. '+r.name+': доверие '+(q.delta?'+'+q.delta:'уже на максимуме')+'.':'';
 }
 function pairReceipt(s){
  const x=s.campaign?.solo,r=x?.pairReceipt;
@@ -823,5 +838,5 @@ function recordRoad(s,m){
  F.log(s,id==='yard'?'Дворовой матч сыгран. Пора выбрать, что делать с командой.':'Кубок районов сыгран. Начинается путь городского клуба.');
  return true;
 }
-return {chapters,find,entry,hero,normalizeHeroName,heroAlias,nameHero,heroCopy,status,next,chapterProgress,effects,choicePreview,choose,callback,road,routes,beginRoad,prepareRoadIntro,firstBalls,pickFirstBall,pumpFirstBall,yardBallReceipt,deferYardBallReceipt,dismissYardBallReceipt,borrowedBallReturn,yardMatchBall,giveBackBall,roadStage,roadFixture,chooseRoad,roadRouteText,roadRoutePreview,recordRoad,soloTargets,soloLabels,soloChallenge,soloReading,soloWind,soloGoalLanes,soloShot,soloMastery,applySoloMastery,savedSoloShot,invites,invitePreview,inviteRoad,cityRoutes,cityGearPreview,cityDecision,recordCity,cityDebrief,cityTrialProgress,cityRoleObjective,cityMatchObjective,cityRoleMilestones,cityMatchCredit,recordCityTraining,recordCityFollowup,stationFixture,nationalEntry,friendPrep,helpFriend,pairScene,savedPairPass,pairChoice,pairReceipt,yardTrainingLink,settleYardLink,yardLinkGrowth,yardCaptains,yardRoles,yardRecruits,yardRecruitPreview,yardCaptainChoices,pickYard,canReviseYardRole,reviseYardRole,reviseYardCaptain,yardDebrief,pickYardDebrief,yardNet,tieYardNet,applyYardSetup,districtSaveValid,districtTable,districtCalendar,districtArrival,districtOpeningPreview,districtPrevious,districtNext,districtFinish};
+return {chapters,find,entry,hero,normalizeHeroName,heroAlias,nameHero,heroCopy,status,next,chapterProgress,effects,choicePreview,choose,callback,road,routes,beginRoad,prepareRoadIntro,firstBalls,pickFirstBall,pumpFirstBall,yardBallReceipt,deferYardBallReceipt,dismissYardBallReceipt,borrowedBallReturn,yardMatchBall,giveBackBall,roadStage,roadFixture,chooseRoad,roadRouteText,roadRoutePreview,recordRoad,soloTargets,soloLabels,soloChallenge,soloReading,soloWind,soloGoalLanes,soloShot,soloMastery,applySoloMastery,savedSoloShot,invites,invitePreview,inviteRoad,cityRoutes,cityGearPreview,cityDecision,recordCity,cityDebrief,cityTrialProgress,cityRoleObjective,cityMatchObjective,cityRoleMilestones,cityMatchCredit,recordCityTraining,recordCityFollowup,stationFixture,nationalEntry,friendPrep,helpFriend,pairScene,savedPairPass,pairChoice,pairFinishNote,pairReceipt,yardTrainingLink,settleYardLink,yardLinkGrowth,yardCaptains,yardRoles,yardRecruits,yardRecruitPreview,yardCaptainChoices,pickYard,canReviseYardRole,reviseYardRole,reviseYardCaptain,yardDebrief,pickYardDebrief,yardNet,tieYardNet,applyYardSetup,districtSaveValid,districtTable,districtCalendar,districtArrival,districtOpeningPreview,districtPrevious,districtNext,districtFinish};
 });
