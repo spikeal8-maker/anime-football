@@ -339,7 +339,7 @@ function soloScene(){
  const origin=reportEscape(Story.heroCopy(s,Object.hasOwn(Story.firstBalls,ballId??'')?Story.firstBalls[ballId].text:'Сосед одолжил Алексу мяч.'));
  const arrival=yardBallArrival;yardBallArrival=null;
  return YardPrologue.drill(solo.goals,roadAim,targets[solo.goals],labels,roadShotResult,stage==='invite'?Story.invites:null,Presentation.read(s).reduce,origin,arrival,ballId,Story.soloGoalLanes(s),Presentation.read(s).volume,
-  stage==='invite'?Object.fromEntries(Object.keys(Story.invites).map(id=>[id,Story.invitePreview(s,id)])):null,Boolean(Story.heroAlias(s)),!roadAim&&!roadShotResult?Story.savedSoloShot(s):null,F.forecastWeather(s.day),Presentation.read(s).weatherFX,Story.heroAlias(s),stage==='solo'?{...Story.soloReading(s),drift:Story.soloWind(s)}:null);
+  stage==='invite'?Object.fromEntries(Object.keys(Story.invites).map(id=>[id,Story.invitePreview(s,id)])):null,Boolean(Story.heroAlias(s)),!roadAim&&!roadShotResult?Story.savedSoloShot(s):null,F.forecastWeather(s.day),Presentation.read(s).weatherFX,Story.heroAlias(s),stage==='solo'?{...Story.soloReading(s),drift:Story.soloWind(s)}:null,stage==='invite'?Story.soloMastery(s):null);
 }
 function pairStory(){
  const q=Story.pairScene(s),story=s.campaign.solo,friend=Story.invites[story.invite];
@@ -2596,6 +2596,11 @@ if(k==='roadKick'&&tab==='career'&&Story.roadStage(s)==='solo'&&!Story.yardBallR
  }
  else toast('Удар не записался. Попробуй ещё раз.');
  return
+}
+if(k==='soloMastery'&&tab==='career'&&!MatchSave.read(s)){
+ const next=structuredClone(s);
+ if(Story.applySoloMastery(next,v)){if(save(next)){s=next;render();$('.solo-mastery [role="status"]')?.focus({preventScroll:true});}else toast('Результат тренировки не сохранился.');}
+ return;
 }
 if(k==='roadInvite'&&tab==='career'&&!MatchSave.read(s)){
  const next=structuredClone(s);
