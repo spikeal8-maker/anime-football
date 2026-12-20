@@ -301,9 +301,19 @@
   if(decision.textContent!==cue)decision.textContent=cue;
   draw(actor.id,v.owner,v.players,v.hint,target,allowed&&!target?legalMovement:null,aim,$('lane').value,interceptor);
  }
+ const fieldRequestDeadline=7000;
+ async function fieldJSON(path,init){
+  const controller=typeof AbortController==='function'?new AbortController():null;
+  let clock;
+  try{
+   return await Promise.race([
+    (async()=>{const r=await fetch(path,{...init,...(controller?{signal:controller.signal}:{})});return [r,await r.json()];})(),
+    new Promise((_,reject)=>{clock=setTimeout(()=>{controller?.abort();reject(Error('Field request timed out'));},fieldRequestDeadline);})
+   ]);
+  }finally{clearTimeout(clock);}
+ }
  async function req(tail,method='GET',cmd){
-  const r=await fetch(seat?'/api/field/'+seat.id+tail:'/api/field'+tail,{method,cache:'no-store',headers:seat?{...(seat.token?{Authorization:'Bearer '+seat.token}:{}),...(cmd?{'Content-Type':'application/json'}:{})}:{},body:cmd?JSON.stringify(cmd):undefined});
-  return [r,await r.json()];
+  return fieldJSON(seat?'/api/field/'+seat.id+tail:'/api/field'+tail,{method,cache:'no-store',headers:{...(seat?.token?{Authorization:'Bearer '+seat.token}:{}),...(cmd?{'Content-Type':'application/json'}:{})},body:cmd?JSON.stringify(cmd):undefined});
  }
  function schedule(){clearTimeout(timer);if(seat&&!v?.done&&!terminal&&navigator.onLine!==false)timer=setTimeout(refresh,1750);}
  function paintRetry(){
@@ -418,11 +428,9 @@
  async function missingAccountSession(before){
   if(!before?.accounts||before.token)return false;
   try{
-   const r=await fetch('/api/field/account',{cache:'no-store'});
-   if(!r.ok)return false;
-   const result=await r.json();
-   return seat===before&&result.signedIn===false;
-  }catch{return false;}
+   const [r,result]=await fieldJSON('/api/field/account',{cache:'no-store'});
+   return r.ok&&seat===before&&typeof result?.signedIn==='boolean'?!result.signedIn:null;
+  }catch{return null;}
  }
  async function refresh(){
   if(!seat||busy||terminal||navigator.onLine===false)return;const before=seat;busy=true;if(syncing)paintRetry();
@@ -439,6 +447,7 @@
     }else if(r.status===404){
      const expired=await missingAccountSession(before);
      if(seat!==before)return;
+     if(expired===null){lost('Не удалось проверить вход. Сверь матч после восстановления связи.');return;}
      terminal=true;
      if(expired){$('guest-signin').hidden=false;notice('Вход истёк. Войди в тот же аккаунт ChatGPT, чтобы продолжить матч.');}
      else notice('Приглашение недействительно или матч не принадлежит этому аккаунту.');
@@ -475,9 +484,8 @@
   reload.disabled=true;
   if(direct){direct.hidden=true;direct.onclick=null;}
   try{
-   const r=await fetch('/api/field/account',{cache:'no-store'});
+   const [r,d]=await fieldJSON('/api/field/account',{cache:'no-store'});
    if(!r.ok)throw Error('account rooms');
-   const d=await r.json();
    if(!current())return;
    if(typeof d?.signedIn!=='boolean'||!Array.isArray(d.rooms))throw Error('account rooms');
    signedIn=d.signedIn;
