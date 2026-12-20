@@ -1033,7 +1033,8 @@ function fieldGuides(view,ambient){
  const options=T.opts(g),shot=view.shotGuide?.serial===g.serial&&!view.picker?T.shotLane(g,view.shotGuide.id,options):null;
  const opt=T.availableReceiver(g),pass=shot||!opt?null:F.get(g.m,opt.id);
  const move=shot?null:options.find(v=>v.id==='run'||v.id==='cover');
- const value={shot,angles:shot&&view.shotGuide?.id==='shot'&&!view.moreActions?T.shotAimChoices(g,options):[],pass,target:opt?.id,
+ const threat=g.m.storyFixture==='yard'&&!view.picker&&!view.moreActions&&!shot?T.defendingShotChoices(g,options):null;
+ const value={shot,threat,angles:shot&&view.shotGuide?.id==='shot'&&!view.moreActions?T.shotAimChoices(g,options):[],pass,target:opt?.id,
   guide:!shot?T.passingGuide(g):null,lane:!shot?T.directPassLane(g):null,
   fog:!shot&&!view.picker?T.fogView(g):null,
   dest:move?.dst,feint:move?.id==='run'&&move.label==='Обводка',
@@ -1110,6 +1111,21 @@ function drawGoalPulse(c,p,impact,raised=false){
  c.globalAlpha=energy*.68;c.strokeStyle='#fff4bd';c.lineWidth=1.7;
  c.beginPath();c.ellipse(gx,gy,r,r*.77,0,0,Math.PI*2);c.stroke();c.restore();
 }
+function drawClosingGuide(c,p,actor,threat,defaultMove,contrast=false){
+ const close=threat?.choices?.find(x=>x.id==='close');
+ if(!close)return false;
+ const best=defaultMove?p.v(defaultMove.x,defaultMove.y):null;
+ const [cx,cy]=p.v(close.to.x,close.to.y),[ox,oy]=p.v(actor.x,actor.y);
+ if(Math.hypot(cx-ox,cy-oy)<6||best&&Math.hypot(cx-best[0],cy-best[1])<8)return false;
+ const yellow=contrast?'#fff4b3':'#f8b587',danger=contrast?'#fff':'#f7a993';
+ c.save();
+ c.setLineDash([4,4]);path(c,p,[[threat.shooter.x,threat.shooter.y],[threat.goal.x,threat.goal.y]],null,'#1c2d25',3.4);
+ path(c,p,[[threat.shooter.x,threat.shooter.y],[threat.goal.x,threat.goal.y]],null,danger,1.35);
+ c.setLineDash([2,4]);path(c,p,[[actor.x,actor.y],[close.to.x,close.to.y]],null,yellow,1.8);
+ c.setLineDash([]);c.beginPath();c.moveTo(cx,cy-5);c.lineTo(cx+5,cy);c.lineTo(cx,cy+5);c.lineTo(cx-5,cy);c.closePath();
+ c.fillStyle='#26382c';c.fill();c.strokeStyle=yellow;c.lineWidth=1.9;c.stroke();c.restore();
+ return true;
+}
 function drawMoveGuide(c,p,from,dest,feint,contrast=false){
  const [x,y]=p.v(dest.x,dest.y),ink=contrast?'#fff3b0':feint?'#ffad74':'#ffe294';
  c.save();c.setLineDash(feint?[6,3,1,3]:[3,5]);
@@ -1181,7 +1197,7 @@ function paint(ambient=false){
  if(R.size.budget.weather&&R.opts.presentation?.weatherFX!==false)weather(c,p);
  if(picking){
   if(g.restart?.point){const [rx,ry]=p.v(g.restart.point.x,g.restart.point.y);c.beginPath();c.arc(rx,ry,11,0,Math.PI*2);c.lineWidth=2;c.strokeStyle='#ffd779';c.stroke();}
-  const {shot,angles,guide,lane,fog,dest,feint,pass,moves,anchor,retreat,shadow,laneRead,receive,gust,resonance,corners}=hints;
+  const {shot,angles,threat,guide,lane,fog,dest,feint,pass,moves,anchor,retreat,shadow,laneRead,receive,gust,resonance,corners}=hints;
   if(fog){
    c.save();path(c,p,polyRect(0,0,105,68),null);c.clip();c.setLineDash([2,5]);
    arcWorld(c,p,fog.x,fog.y,fog.passRange,0,Math.PI*2,'#172d33ba',3.3);
@@ -1207,6 +1223,7 @@ function paint(ambient=false){
    path(c,p,[[guide.line,0],[guide.line,68]],null,guide.offside?'#ff8b89':'#ffd584',1.8);c.restore();
   }
   if(dest)drawMoveGuide(c,p,a,dest,feint,R.opts.presentation?.contrast);
+  if(threat)drawClosingGuide(c,p,a,threat,dest,R.opts.presentation?.contrast);
   for(const route of moves){
    const [x,y]=p.v(route.to.x,route.to.y),color=route.id==='rocket'?'#9cfbe5':'#e5b9ff';
    c.save();c.setLineDash([2,4]);path(c,p,[[route.from.x,route.from.y],[route.to.x,route.to.y]],null,color,1.3);c.restore();
@@ -1551,7 +1568,7 @@ function ui(){
    (x.tired?' · мало энергии':energyLabel(x))+(x.patternPenalty?' · соперник прочитал два последних паса · −'+Math.round(x.patternPenalty*100)+' п. п.':'')+(x.patternBypass?' · в свободную зону мимо защитника · +'+Math.round(x.patternBypass*100)+' п. п.':'')+(x.foulOnMiss?' · фол '+Math.round((1-x.p)*x.foulOnMiss*100)+'%':'')+
    (x.rhythmBonus?' · Ритм I':'')+(x.linkRhythmBonus?' · Ритм III':'')+(x.pressureRhythmBonus?' · Ритм II':'')+(x.yardFinishBonus?' · Удар после связки':'')+(x.willBonus?' · Воля I':'')+(x.linkWillBonus?' · Воля III':'')+(x.pressureWillBonus?' · Воля II':'')+(x.experienceBonus?' · Опыт I':'')+(x.linkExperienceBonus?' · Опыт III':'')+(x.pressureExperienceBonus?' · Опыт II':'')+(x.balanceBonus?' · Баланс I':'')+(x.pressureBalanceBonus?' · Баланс II':'')+(x.linkFocusBonus?' · Фокус III':'')+(x.pressureFocusBonus?' · Фокус II':'')+(chance==='ОФС'?' · офсайд':chance==='Позиция'?'':' · шанс '+Math.round(x.p*100)+'%');
   const forecast=defenderForecast?.choices.find(q=>q.id===x.id);
-  const defensiveNote=forecast?'Гол соперника: '+Math.round(forecast.chance*100)+'%':null;
+  const defensiveNote=forecast?(forecast.id==='close'?'◇ ':'')+'Гол соперника: '+Math.round(forecast.chance*100)+'%':null;
   const label=buttonText(full+(defensiveNote?' · '+defensiveNote:'')),candidate=quickShortcut(x);
   const shortcut=!R.moreActions&&candidate&&!R.visibleMoves.slice(0,i).some(o=>quickShortcut(o)===candidate)?candidate:'';
   const trade=!variants?(derbyTradeoff(g,x)??(defensiveNote?{title:short,note:defensiveNote}:null)):null;
@@ -1580,7 +1597,7 @@ function ui(){
  const restartAims=!variants&&g.restart?.kind==='free'&&shots.length;
 
  const readCue=!R.picker&&lane?.read?'<p class="yard-read-lane" role="status"><b aria-hidden="true">∕∕</b> Защита ждёт короткий пас по этой линии. На передачу на ход этот штраф не действует.</p>':'';
- const yardCue=aimedStrike?'':defenderForecast&&!variants?'Соперник может пробить. На позиционных действиях показан шанс его гола.':firstPass?'Выбери, что важнее: сохранить мяч, продвинуться или сыграть на партнёра. Соперник ответит только после твоего действия.':!R.picker?yardMatchCue(g,R.visibleMoves,act,variants):'';
+ const yardCue=aimedStrike?'':defenderForecast&&!variants?'Соперник может пробить. Шанс гола зависит от твоей позиции.':firstPass?'Выбери, что важнее: сохранить мяч, продвинуться или сыграть на партнёра. Соперник ответит только после твоего действия.':!R.picker?yardMatchCue(g,R.visibleMoves,act,variants):'';
  const distance=!R.picker&&!variants&&m.storyFixture==='street'?T.attackDistance(g):null;
  const distanceHint=distance?'<p class="district-shot-range" aria-label="До ворот '+Math.ceil(distance.metres)+' м. Для удара нужно приблизиться на '+Math.ceil(distance.needed)+' м">До ворот <b>'+Math.ceil(distance.metres)+' м</b> · для удара ещё '+Math.ceil(distance.needed)+' м</p>':'';
 

@@ -746,7 +746,7 @@ function defendingShotChoices(g,options=opts(g)){
   const view={...g,m:{...m,players:m.players.map(p=>p.id===a.id?changed:p)}};
   return {id:x.id,chance:replyShotChance(view,o,goal,x.id==='close'),to:x.dst};
  });
- return choices.length?{rival:o.name,choices}:null;
+ return choices.length?{rival:o.name,shooter:{x:o.x,y:o.y},goal,choices}:null;
 }
 function awayRunTarget(g,o,play){
  return point(o,o.x+dir(g.m,o)*(12+play.burst),clamp(35+(o.y-35)*(.54+(play.width-1)*1.5),4,64),speed(g,o));
