@@ -1028,7 +1028,7 @@ function fieldGuides(view,ambient){
  const options=T.opts(g),shot=view.shotGuide?.serial===g.serial&&!view.picker?T.shotLane(g,view.shotGuide.id,options):null;
  const opt=T.availableReceiver(g),pass=shot||!opt?null:F.get(g.m,opt.id);
  const move=shot?null:options.find(v=>v.id==='run'||v.id==='cover');
- const value={shot,pass,target:opt?.id,
+ const value={shot,angles:shot&&view.shotGuide?.id==='shot'&&!view.moreActions?T.shotAimChoices(g,options):[],pass,target:opt?.id,
   guide:!shot?T.passingGuide(g):null,lane:!shot?T.directPassLane(g):null,
   fog:!shot&&!view.picker?T.fogView(g):null,
   dest:move?.dst,feint:move?.id==='run'&&move.label==='Обводка',
@@ -1176,7 +1176,7 @@ function paint(ambient=false){
  if(R.size.budget.weather&&R.opts.presentation?.weatherFX!==false)weather(c,p);
  if(picking){
   if(g.restart?.point){const [rx,ry]=p.v(g.restart.point.x,g.restart.point.y);c.beginPath();c.arc(rx,ry,11,0,Math.PI*2);c.lineWidth=2;c.strokeStyle='#ffd779';c.stroke();}
-  const {shot,guide,lane,fog,dest,feint,pass,moves,anchor,retreat,shadow,laneRead,receive,gust,resonance,corners}=hints;
+  const {shot,angles,guide,lane,fog,dest,feint,pass,moves,anchor,retreat,shadow,laneRead,receive,gust,resonance,corners}=hints;
   if(fog){
    c.save();path(c,p,polyRect(0,0,105,68),null);c.clip();c.setLineDash([2,5]);
    arcWorld(c,p,fog.x,fog.y,fog.passRange,0,Math.PI*2,'#172d33ba',3.3);
@@ -1187,7 +1187,12 @@ function paint(ambient=false){
    c.save();c.setLineDash([6,4]);
    path(c,p,[[from.x,from.y],[to.x,to.y]],null,'#162a34',4.4);
    path(c,p,[[from.x,from.y],[to.x,to.y]],null,color,2.1);
-   c.restore();ell(c,gx,gy,5,5,'#162a34');ell(c,gx,gy,3,3,color);
+   c.restore();
+   for(const target of angles.filter(x=>!x.selected)){
+    const [ax,ay]=p.v(target.to.x,target.to.y);
+    ell(c,ax,ay,3,3,'#162a34');ell(c,ax,ay,1.5,1.5,'#e8edc6');
+   }
+   ell(c,gx,gy,5,5,'#162a34');ell(c,gx,gy,3,3,color);
    for(const blocker of blockers){
     const [bx,by]=p.v(blocker.x,blocker.y);c.strokeStyle=color;c.lineWidth=2;c.strokeRect(bx-12,by-12,24,24);
    }
@@ -1669,10 +1674,17 @@ function pointer(e){
  if(!R||R.g.phase!=='choose'||R.manual||R.review)return;
  const rect=R.canvas.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top,p=projection(R.setting);
  const g=R.g,a=T.active(g),at=attackingTurn(g);
+ const aiming=R.shotGuide?.serial===g.serial&&R.shotGuide.id==='shot'&&!R.picker&&!R.moreActions;
+ if(aiming){
+  const aim=Pitch.goalAimHit(p,T.shotAimChoices(g),x,y,{touch:e.pointerType!=='mouse'});
+  if(aim){if(aim.id)action('shotAim:'+aim.id);return;}
+ }
  const canPass=at?new Set(T.receiverChoices(g).filter(v=>v.best).map(v=>v.id)):null;
  const selectable=g.m.players.filter(b=>b.team===0&&b.id!==a.id&&!b.sentOff).map(b=>{const [x,y]=p.v(b.x,b.y);return {id:b.id,x,y,eligible:!canPass||canPass.has(b.id)}});
  const tap={touch:e.pointerType!=='mouse',scale:p.scale};
  const selection=(at?Pitch.passHit:Pitch.hit)(selectable,x,y,tap),pt=p.inverse(x,y);
+ if(selection.kind==='empty'&&(pt.x<0||pt.x>105||pt.y<0||pt.y>68))return;
+ if(aiming)R.shotGuide=null;
  if(selection.kind==='choice'){
   R.picker=true;R.nearby=selection.ids;R.hint='Рядом несколько игроков. Уточни выбор.';
  }else if(selection.kind==='direct'){

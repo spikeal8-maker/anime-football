@@ -54,6 +54,13 @@ function passHit(list,x,y,options){
   return {kind:'blocked',ids:result.ids};
  return result;
 }
+function goalAimHit(projection,choices,x,y,{touch=false}={}){
+ if(choices?.length!==3)return null;
+ const spots=choices.map(o=>{const [sx,sy]=projection.v(o.to.x,o.to.y);return {id:o.id,d:Math.hypot(sx-x,sy-y)};}).sort((a,b)=>a.d-b.d);
+ const [near,next]=spots,radius=touch?10:7;
+ if(near.d>radius)return null;
+ return next.d-near.d<(touch?2.5:1.5)?{id:null}:{id:near.id};
+}
 function label(x,y,w,h,tagWidth,below=true){
  const width=Math.min(w-8,tagWidth+12),height=20,left=Math.max(4,Math.min(w-4-width,x-width/2));
  let top=below?y+13:y-38;if(top<4||top+height>h-4)top=below?y-38:y+13;
@@ -299,5 +306,5 @@ function flagDirection(p,x,y,side,fallback){
  const [a,b]=p.v(x,y),[c,d]=p.v(x,y+side*2),len=Math.hypot(c-a,d-b);
  return len>0?{x:(c-a)/len,y:(d-b)/len}:{x:fallback,y:0};
 }
-return {camera,passAudio,shotAudio,replayFrame,replayCameraCenter,reviewCloseCamera,reviewHighlight,goalPulse,crowdReaction,flagDirection,savedCamera,setCamera,zoneCenter,overview,hit,passHit,label,yardLabels};
+return {camera,passAudio,shotAudio,replayFrame,replayCameraCenter,reviewCloseCamera,reviewHighlight,goalPulse,crowdReaction,flagDirection,savedCamera,setCamera,zoneCenter,overview,hit,passHit,goalAimHit,label,yardLabels};
 });

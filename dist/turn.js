@@ -609,7 +609,7 @@ function shotAimChoices(g,options=opts(g)){
  return ['near','center','far'].map(id=>{
   const projected=id===current?options:opts({...g,shotAimPick:{serial:g.serial,actor:state.a.id,lane:id}});
   const route=shotLane(g,'shot',projected);
-  return {id,selected:id===current,chance:route.chance,blockers:route.blockers.length};
+  return {id,selected:id===current,chance:route.chance,blockers:route.blockers.length,to:route.to};
  });
 }
 function districtPassComparison(g,o){
