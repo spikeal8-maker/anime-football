@@ -460,6 +460,13 @@ function cityRoleControls(){
  return '<div class="city-role-switch">'+(choice.want?'<p>План на официальный матч: '+who+' в центре, Тео впереди. '+(!choice.available?'Сейчас один из них не в стартовом составе.':'')+'</p>':'')+
   (choice.want||choice.available?btn('cityLineupRole:'+(choice.want?'original':'midfield'),choice.want?'Вернуть обычные позиции':who+' в центр · Тео вперёд','quiet'):'')+'</div>';
 }
+function cityPracticeCard(f){
+ const q=Story.cityTrainingBoost(s,f?.key);
+ if(!q)return '';
+ const skill={pass:'пас',tackle:'отбор',save:'сейв',shot:'удар'}[q.skill];
+ const planned=Squad.matchPlan(s,s.formation,true)?.slots.find(x=>x.id==='P09');
+ return '<p class="road-choice-receipt"><b>Зачёт тренера:</b> '+(planned?.role===q.role?'В туре '+f.round+' у №9 '+skill+' получит +'+q.bonus+' к расчёту.':'Чтобы использовать зачёт в туре '+f.round+', верни №9 на его позицию в составе.')+'</p>';
+}
 function cityTrialCard(appendAction=true){
  const q=Story.cityTrialProgress(s);
  if(!q)return '';
@@ -538,7 +545,7 @@ function career(){
  }
  const debut=Story.cityDebrief(s);
  if(!waiting&&roadState==='pro'&&debut){
-  root.innerHTML=YardPrologue.cityResult(debut,!!f,!!next,Presentation.read(s).reduce,MatchReport.cityReport(s,debut),Presentation.read(s).weatherFX,Story.heroAlias(s))+cityTrialCard(false)+cityRecruitCard()+cityShortlistCard()+
+  root.innerHTML=YardPrologue.cityResult(debut,!!f,!!next,Presentation.read(s).reduce,MatchReport.cityReport(s,debut),Presentation.read(s).weatherFX,Story.heroAlias(s))+cityTrialCard(false)+cityPracticeCard(f)+cityRecruitCard()+cityShortlistCard()+
    '<div class="home-links city-entry-links">'+btn('goteam','Состав','quiet')+'</div>';mountPracticeArt();return;
  }
  const national=roadState==='national'?Story.nationalEntry(s,f):null;
@@ -1662,6 +1669,7 @@ function start(first=false,fixture=null,cup=false,road=null){
  if(m.fixture&&!first){const debut=WorldFinal.managerKickoff(s,m);if(debut)m.managerDebut=debut;const coaching=WorldFinal.coachKickoff(s,m);if(coaching)m.worldCoach=coaching;}
  if((m.fixture||m.cupKey||m.worldKey)&&!first)m.cityFixture={id:psel().id,day:s.day,key:fixture.key,kickoff:Stadium.kickoffMinute(fixture),participants:true};
  if(m.fixture&&Story.roadStage(s)==='city-debut')m.storyCity=true;
+ const practice=Story.matchCityTraining(s,m);if(practice)m.cityPractice=practice;
  if(first)s.chapterSeen=true;
  if(road){m.storyFixture=road.id;if(road.districtKey){m.storyDistrictKey=road.districtKey;m.storyDistrictKnockout=road.knockout===true;}m.homeName='Двор Рэя';m.opponentName=road.rival;m.venue=road.place;m.surface=road.arena;if(road.id==='yard'||road.districtKey)Story.applyYardSetup(s,m);if(road.id==='street'){m.rivalPlan=roadRivalPlan(road);Tactics.applyDistrict(s,road,m);const pitch=Story.auditionChoice(s,road);if(pitch&&pitch!=='none')m.audition=pitch;}}
  const kickoff=Tactical.create(m,{short:first,energyRules:2,weatherRules:1,groundRoll:1,weatherFair:1,windFlight:1,experienceCurve:1,experienceTwoRules:1,experienceThreeRules:1,focusCurve:1,willCurve:1,controlCurve:1,rhythmTwoRules:1,rhythmThreeRules:1,balanceTwoRules:1,afterPassRules:1,willThreeRules:1,defensiveHandoffRules:2,retreatRules:1,shadowRules:1,laneReadRules:1});
