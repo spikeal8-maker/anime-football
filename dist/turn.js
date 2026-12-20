@@ -300,10 +300,13 @@ function directPassLane(g){
  if(!receiver||receiver===a||receiver.team!==0||receiver.sentOff)return null;
  const r=passing(g,a,receiver);
  const low=r.options.find(x=>x.id==='pass'&&!x.offside&&canAffordAction(g,x)),read=low?.patternPenalty;
- const bypass=r.options.find(x=>x.id==='through'&&x.patternBypass>0&&!x.offside&&canAffordAction(g,x));
+ const lead=r.options.find(x=>x.id==='through'&&!x.offside&&canAffordAction(g,x));
+ const bypass=lead?.patternBypass>0?lead:null;
+ const ballRoute=g.m.storyFixture==='yard'&&['repair','buy'].includes(g.yardBall)&&lead&&!bypass?lead:null;
  return {offside:r.offside,from:{x:a.x,y:a.y},to:{x:receiver.x,y:receiver.y},
   ...(read>0?{read:{penalty:read,spot:{x:a.x+(receiver.x-a.x)*.53,y:a.y+(receiver.y-a.y)*.53}}}:{}),
   ...(bypass?{bypass:{landing:{...bypass.landing},bonus:bypass.patternBypass}}:{}),
+  ...(ballRoute?{ballRoute:{landing:{...ballRoute.landing},covered:ballRoute.blocks>0}}:{}),
   blockers:blockersOn(a,receiver,side(g.m,1)).map(x=>({id:x.id,name:x.name,x:x.x,y:x.y}))};
 }
 const openPassFilter=g=>g?.openPassFilter===true;
