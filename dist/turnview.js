@@ -199,7 +199,7 @@ function derbyTradeoff(g,move){
   const d=move.landing?meters(F.dist(b,move.landing)):0;
   return {title:'На ход · '+name,note:(d?'Игрок побежит на '+d+' м':'Игрок получит мяч на ходу')+suffix};
  }
- return {title:(move.id==='loft'?'Верхом · ':'Пас · ')+name,note:(move.id==='loft'?'Через линию защиты':'Партнёр примет в ноги')+suffix};
+ return {title:(move.id==='loft'?'Верхом · ':'Пас · ')+name,note:(move.id==='loft'?'Через линию защиты':move.patternPenalty?'Соперник прочитал повтор · −'+Math.round(move.patternPenalty*100)+' п. п.':'Партнёр примет в ноги')+suffix};
 }
 function attackDirection(g,portrait){
  if(g?.phase!=='choose'||g.extension||g.restart?.kind==='pen')return null;
@@ -1455,7 +1455,7 @@ function ui(){
   const [icon,short]=movementCaption(x,g.plan)??quickText[x.id]??[receiver?'pass':x.super?'aim':x.dst?'move':x.parts?'shot':'hold',x.label];
   const chance=(x.offside||x.returnFlag)?'ОФС':(x.id==='anchor'||x.id==='lane-read')?'Позиция':x.p===1?'✓':Math.round(x.p*100)+'%';
   const full=x.label+(receiver?' → '+receiver.name:outlet?' → '+outlet.name:x.laneTarget?' · линия к '+F.get(m,x.laneTarget).name:'')+(x.d?' · '+Math.round(x.d)+' м':'')+
-   (x.tired?' · мало энергии':energyLabel(x))+(x.foulOnMiss?' · фол '+Math.round((1-x.p)*x.foulOnMiss*100)+'%':'')+
+   (x.tired?' · мало энергии':energyLabel(x))+(x.patternPenalty?' · соперник прочитал два последних паса · −'+Math.round(x.patternPenalty*100)+' п. п.':'')+(x.foulOnMiss?' · фол '+Math.round((1-x.p)*x.foulOnMiss*100)+'%':'')+
    (x.rhythmBonus?' · Ритм I':'')+(x.linkRhythmBonus?' · Ритм III':'')+(x.pressureRhythmBonus?' · Ритм II':'')+(x.willBonus?' · Воля I':'')+(x.linkWillBonus?' · Воля III':'')+(x.pressureWillBonus?' · Воля II':'')+(x.experienceBonus?' · Опыт I':'')+(x.linkExperienceBonus?' · Опыт III':'')+(x.pressureExperienceBonus?' · Опыт II':'')+(x.balanceBonus?' · Баланс I':'')+(x.pressureBalanceBonus?' · Баланс II':'')+(x.linkFocusBonus?' · Фокус III':'')+(x.pressureFocusBonus?' · Фокус II':'')+(chance==='ОФС'?' · офсайд':chance==='Позиция'?'':' · шанс '+Math.round(x.p*100)+'%');
   const label=buttonText(full),candidate=quickShortcut(x);
   const shortcut=!R.moreActions&&candidate&&!R.visibleMoves.slice(0,i).some(o=>quickShortcut(o)===candidate)?candidate:'';

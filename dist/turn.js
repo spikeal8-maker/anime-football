@@ -154,6 +154,13 @@ const ordinaryPasses=new Set(['pass','loft','through','cross']);
 function justReceived(g,a){
  return g.afterPassRules===1&&!g.restart&&g.afterPass?.serial===g.serial&&g.afterPass.receiver===a.id&&own(g)?.id===a.id;
 }
+function yardReadPenalty(g,a,b){
+ if(g.yardPatternRules!==1||g.m.storyFixture!=='yard'||g.restart||a.team!==0||b.team!==0||a.id===b.id||
+    !Array.isArray(g.timeline)||g.timeline.length<2)return 0;
+ const matches=turn=>turn?.completedPass?.move==='pass'&&
+  (turn.actorId===a.id&&turn.completedPass.to===b.id||turn.actorId===b.id&&turn.completedPass.to===a.id);
+ return g.timeline.slice(-2).every(matches)?0.08:0;
+}
 function passing(g,a,b){
  const m=g.m,style=Plans.read(m.playStyle),enemies=side(m,1),foe=near(a,enemies),metres=dist(a,b),forward=(b.x-a.x)*dir(m,a);
  const crowded=enemies.filter(x=>dist(x,b)<5).length;
@@ -181,7 +188,8 @@ function passing(g,a,b){
  const pressured=a.focusTwo&&focused&&pressure;
  const linked=a.focusThree&&focused&&justReceived(g,a);
  const chance=linked?prob(passScore+7):pressured?(focusCurve?prob(passScore+pressureShift):clamp(basePass+.05,.04,.96)):firstFocus;
- const pass=metres<=31?command('pass','Пас в ноги',chance,{blocks:route,focusBonus:pressured||linked?0:chance-basePass,
+ const readPenalty=flag?0:Math.min(yardReadPenalty(g,a,b),Math.max(0,chance-.04));
+ const pass=metres<=31?command('pass','Пас в ноги',chance-readPenalty,{blocks:route,...(readPenalty>0?{patternPenalty:readPenalty}:{}),focusBonus:pressured||linked?0:chance-basePass,
   ...(linked&&chance>basePass?{linkFocusBonus:chance-basePass}:pressured&&chance>basePass?{pressureFocusBonus:chance-basePass}:{}),
   ...((focusCurve||linked)&&chance>basePass?{focusScoreBonus:linked?7:pressured?pressureShift:focusShift}:{})}):null;
  const loft=metres>12&&metres<=64?command('loft','Длинный пас',prob(.70*ef(g,a,'pass')+.17*ef(g,a,'hold')+.13*ef(g,b,'hold')-ef(g,foe,'tackle')+16+style.long-metres*.30-airRoute*4-crowded*9-passWeather(m.weather,a,b,true)),{blocks:airRoute,...drift}):null;
