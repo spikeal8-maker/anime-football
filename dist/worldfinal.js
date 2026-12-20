@@ -23,6 +23,40 @@
   return s.worldFinals?.find(x=>typeof x?.id==='string'&&x.id&&Number.isSafeInteger(x.season)&&x.season>0&&
    Number.isSafeInteger(x.day)&&x.day>=0&&typeof x.won==='boolean'&&score(x.score))??null;
  }
+ const roles=new Set(['player','mentor','coach','manager']);
+ function roleStamp(q){
+  if(!roles.has(q?.role)||typeof q.done?.matchId!=='string'||!q.done.matchId)return null;
+  const done=q.done, stamp={role:q.role,matchId:done.matchId};
+  if(q.role==='player'||q.role==='mentor'){
+   if(!Number.isSafeInteger(done.minute)||done.minute<0||done.minute>150||
+      !Number.isFinite(done.before)||!Number.isFinite(done.after)||done.before<0||done.after<done.before||done.after>100)return null;
+   stamp.before=done.before;stamp.after=done.after;stamp.minute=done.minute;
+  }else if(q.role==='manager'){
+   if(!score(done.score)||!Number.isSafeInteger(done.fee)||done.fee<0)return null;
+   stamp.score=[...done.score];stamp.fee=done.fee;
+  }else{
+   if(!score(done.half)||!score(done.score))return null;
+   stamp.half=[...done.half];stamp.score=[...done.score];
+  }
+  return stamp;
+ }
+ function freezePath(s,q){
+  const result=s.worldFinals?.find(x=>x.id===q?.finalId),stamp=roleStamp(q);
+  if(!result||!stamp||result.career)return false;
+  result.career=stamp;
+  return true;
+ }
+ function history(s){
+  const old=new Map((Array.isArray(s.worldPaths)?s.worldPaths:[]).filter(x=>x?.finalId).map(x=>[x.finalId,x]));
+  const rows=[],seen=new Set();
+  for(const f of Array.isArray(s.worldFinals)?s.worldFinals:[]){
+   if(typeof f?.id!=='string'||seen.has(f.id)||!Number.isSafeInteger(f.season)||f.season<1||!score(f.score))continue;
+   const entry=f.career?roleStamp({role:f.career.role,done:f.career}):roleStamp(old.get(f.id));
+   if(!entry)continue;
+   seen.add(f.id);rows.push({season:f.season,finalId:f.id,...entry});
+  }
+  return rows.sort((a,b)=>b.season-a.season);
+ }
  function path(s){
   const final=finalForPath(s);if(!final||!Array.isArray(s.p))return null;
   const hero=s.p.find(x=>x.id==='P09');if(!hero)return null;
@@ -38,6 +72,7 @@
   const member=(role==='player'||role==='coach')&&id==='P09'||role==='manager'&&id==='club'?p.hero:role==='mentor'?p.youth.find(x=>x.id===id):null;
   if(!member||p.selected?.id===id&&p.selected?.role===role)return false;
   const updated={finalId:p.final.id,role,id,day:s.day,done:null};
+  for(const past of Array.isArray(s.worldPaths)?s.worldPaths:[])freezePath(s,past);
   s.worldPaths=[updated,...(Array.isArray(s.worldPaths)?s.worldPaths:[]).filter(x=>x&&x.finalId!==p.final.id)].slice(0,16);
   return true;
  }
@@ -53,6 +88,7 @@
   if(!event||!Number.isFinite(before)||before<0||before>100)return null;
   mate.skills[skill]=Math.min(100,before+1);
   q.done={matchId:report.id,minute:event.minute,event:event.event,skill,before,after:mate.skills[skill]};
+  freezePath(s,q);
   return q.done;
  }
  function validRecruit(x){
@@ -86,6 +122,7 @@
      last.key!==m.fixture||report.day!==last.day||report.day<r.day||!score(report.score))return null;
   if(![...(m.players??[]),...(m.exited??[])].some(x=>x.team===0&&x.id===r.id&&x.entered===0))return null;
   q.done={matchId:report.id,score:[...report.score],fee:r.fee,source:r.source,player:r.id};
+  freezePath(s,q);
   return q.done;
  }
  const mentorMethods={
@@ -141,7 +178,8 @@
   q.lastPlan={matchId:report.id,from:plan.from,to:plan.to,half:[...plan.score],score:[...report.score]};
   if(!(before>0?after>0:after>before))return null;
   q.done={...q.lastPlan};
+  freezePath(s,q);
   return q.done;
  }
- return {next,available,record,path,choosePath,settlePath,managerRecruit,managerKickoff,settleManager,coachKickoff,settleCoach,mentorTrack,chooseMentorTrack,settleMentorTrack};
+ return {next,available,record,path,choosePath,history,settlePath,managerRecruit,managerKickoff,settleManager,coachKickoff,settleCoach,mentorTrack,chooseMentorTrack,settleMentorTrack};
 });

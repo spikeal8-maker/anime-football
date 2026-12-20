@@ -677,7 +677,7 @@ function leagueLineupPreview(w=League.next(s)?.weather??s.weather){
   (item.states.length?'<small class="lineup-state-label" data-tone="'+item.tone+'">'+item.states.map(q=>q.label).join(' · ')+'</small>':'')+lineupWeather(plan.slots[i].p,w)+
   (item.states.some(q=>q.id==='exhausted')&&Squad.recoveryReplacement(s,i,w)?btn('lineupRest:'+i,'Сравнить со свежим запасным','quiet lineup-rest'):'')+'</li>').join('')+'</ol></details>';
 }
-let seasonBookPage=0,seasonBookHighlight=null,calendarReportId=null,cityRoleReportId=null,nationalDebutReportId=null;
+let worldCareerPage=0,seasonBookPage=0,seasonBookHighlight=null,calendarReportId=null,cityRoleReportId=null,nationalDebutReportId=null;
 function olderSeasonArchive(){
  const a=League.archivePage(s,seasonBookPage);
  if(!a.count)return '';
@@ -709,13 +709,27 @@ function clubBudget(){
  return '<section class="panel club-budget"><div class="row spread"><h2>Бюджет клуба</h2><span class="tag">'+s.coins.toLocaleString('ru-RU')+' ◈</span></div><p class="muted">Только игровые монеты. Сводка учитывает записи текущего сезона среди последних 80 операций, а не весь исторический оборот.</p>'+summary+
  (shown.length?'<details><summary>Последние операции · '+shown.length+'</summary><ol>'+shown.map(x=>'<li><b>'+reportEscape(x.label)+'</b><small>Сезон '+x.season+' · день '+x.day+'</small><span class="'+(x.delta<0?'skill-down':'skill-up')+'">'+money(x.delta)+' ◈</span><small>Осталось '+x.after.toLocaleString('ru-RU')+' ◈</small></li>').join('')+'</ol></details>':'<p>Новые начисления и расходы появятся здесь.</p>')+'</section>';
 }
+function worldCareerArchive(){
+ const a=WorldFinal.history(s);
+ if(!a.length)return '';
+ const pages=Math.ceil(a.length/6),page=Math.min(worldCareerPage,pages-1);
+ const roleNames={player:'Игрок',mentor:'Наставник',coach:'Играющий тренер',manager:'Руководитель'};
+ const text=x=>x.role==='coach'?'смена плана: '+x.half.join(':')+' → '+x.score.join(':'):
+  x.role==='manager'?'дебют новичка '+x.score.join(':')+' · контракт '+x.fee+' ◈':
+  (x.role==='player'?'удар':'контроль мяча')+' '+x.before+' → '+x.after+' · '+x.minute+'′';
+ return '<details id="world-career-archive" class="form-details"'+(page?' open':'')+'><summary>Решения после финалов · '+a.length+'</summary>'+
+  '<p class="muted">История не меняется при выборе новой роли.</p><ol class="trophy-list">'+
+  a.slice(page*6,page*6+6).map(x=>'<li><b>Финал сезона '+x.season+' · '+roleNames[x.role]+'</b><span>'+text(x)+'</span></li>').join('')+'</ol>'+
+  (pages>1?'<div class="row archive-pager" aria-label="Страницы решений">'+(page?btn('worldHistoryPage:'+(page-1),'« Новее','quiet'):'')+
+   '<span role="status">'+(page+1)+' / '+pages+'</span>'+(page+1<pages?btn('worldHistoryPage:'+(page+1),'Старше »','quiet'):'')+'</div>':'')+'</details>';
+}
 function trophyCabinet(){
  const worlds=s.worldFinals??[],won=worlds.filter(x=>x.won),league=s.leagueHistory??[];
  const medals=league.filter(x=>x.movement==='champion').length;
  const score=x=>x.score.join(' : ')+(x.penalties?' · по пенальти '+x.penalties.join(' : '):'');
  return '<section class="panel trophy-cabinet"><div class="row spread"><h2>Зал трофеев</h2><span class="tag">Мировые трофеи: '+won.length+'</span></div>'+
  (worlds.length?'<ol class="trophy-list">'+worlds.map(x=>'<li><b>Сезон '+x.season+' · '+(x.won?'Мировой трофей':'Поражение в финале')+'</b><span>Атлетик Рэй '+score(x)+' '+reportEscape(x.rival)+' · '+x.earned+' ◈</span></li>').join('')+'</ol>':'<p class="muted">Трофей выдаётся за победу в отдельном мировом финале, а не за первое место в таблице.</p>')+
- '<p class="muted">Победы в мировой лиге в архиве: '+medals+' · Кубки клуба: '+(s.cupTitles??0)+' · Турнир Мии: '+(s.communityCup?.status==='won'?'выигран':'трофея пока нет')+'.</p></section>';
+ worldCareerArchive()+'<p class="muted">Победы в мировой лиге в архиве: '+medals+' · Кубки клуба: '+(s.cupTitles??0)+' · Турнир Мии: '+(s.communityCup?.status==='won'?'выигран':'трофея пока нет')+'.</p></section>';
 }
 function networkTeaser(){
  const path=ClubNetwork.purchasePath(s);
@@ -2183,7 +2197,7 @@ if(tab==='settings'&&!TurnView.active()&&['previewReset','cancelReset','confirmR
  fresh.resetStamp=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
  fresh.presentation=Presentation.read(s);
  if(!save(fresh)){resetMessage='Браузер не смог записать сброс. Прохождение не удалено.';settingsPage();$('#career-reset-accept')?.focus?.();return;}
- s=fresh;seasonBookPage=0;seasonBookHighlight=null;roadAim=null;roadShotResult=null;resetIntent=false;resetMessage='';d=null;scene=null;movePin='home';routeTo=null;lineSlot=null;reportId=nationalDebutReportId=null;chapterId=null;candidate=null;trialReview=-1;carQuote=null;stadiumQuote=null;
+ s=fresh;worldCareerPage=0;seasonBookPage=0;seasonBookHighlight=null;roadAim=null;roadShotResult=null;resetIntent=false;resetMessage='';d=null;scene=null;movePin='home';routeTo=null;lineSlot=null;reportId=nationalDebutReportId=null;chapterId=null;candidate=null;trialReview=-1;carQuote=null;stadiumQuote=null;
  stopOpening();openingStep=0;openingNameDraft=null;nav('career');toast(yardPreview?'Просмотр пролога начат заново.':'Новое прохождение начато.');return;
 }
 if(tab==='settings'&&k==='backupExport'){prepareCareerExport();return;}
@@ -2220,6 +2234,9 @@ if(k==='tactic'){
 if(k==='resumeMatch'){const p=MatchSave.read(s);if(p&&!TurnView.active())openMatch(p);return}
 if(MatchSave.read(s)&&['advance','travel','buyVehicle','quoteVehicle','equipVehicle','rollSeason','leagueMatch','worldMatch','communityEnter','communityPlay','cupmatch','start','prologue','citymatch','roadMatch','roadChoice','drill','runTrainingPlan','duoOpen','toggleTeamAuto','previewTeamPlan','applyTeamPlan','waitMeeting','waitCity','reserveExhibit','attendExhibit','cancelExhibit','lunaRehearsal','lunaConcert','sofiaWalk','akiraCoffee','victoriaShow','miaPractice','greetFans','emiliaWalk','homeRest','cityContact','cityStoryEvent','previewGift','confirmGift','previewBase','confirmBase','previewStadium','confirmStadium','visit','talk','storyChoose','scoutenroll','offersign','offersell','startswap','shape','appointCaptain','equipKit','scoutchoose','scoutstart'].includes(k)){toast('Сначала закончи или отмени сохранённый матч.');return}
 if(k==='playerCard'&&tab==='team'){const card=$('#player-card');if(card){card.focus({preventScroll:true});card.scrollIntoView({block:'start'});}return}
+if(k==='worldHistoryPage'&&tab==='league'&&/^(0|[1-9][0-9]*)$/.test(v)&&Number(v)<Math.ceil(WorldFinal.history(s).length/6)){
+ worldCareerPage=Number(v);render();const box=$('#world-career-archive');if(box){box.open=true;box.querySelector('summary')?.focus();}return;
+}
 if(k==='mentorMethod'&&tab==='league'&&!MatchSave.read(s)){
  const next=structuredClone(s);
  if(WorldFinal.chooseMentorTrack(next,v)){if(save(next)){s=next;render();$('#world-path-title')?.focus({preventScroll:true});}else toast('Тренировка наставника не сохранилась.');}
