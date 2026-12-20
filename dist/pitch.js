@@ -147,7 +147,7 @@ function replayFrame(f,{brief=false}={}){
  const aerial=['cross','loft','restart-long','orbit','header'].includes(f.move);
  const firstFlight=!second&&(a.owner!==b.owner||f.shotResult||aerial||f.move==='resonance');
  const rivalShot=second&&f.rival?.label==='Удар соперника';
- let lift=0,trail=null,ball;
+ let lift=0,trail=null,feintBeat=null,ball;
  if(reset){
   if(kick)ball={...b.ball};
   else if(f.replyGoal){
@@ -199,6 +199,7 @@ function replayFrame(f,{brief=false}={}){
      // presentation bends: both match snapshots and the next turn stay exact.
      const foe=!second?a.p[f.foe]:a.p[a.who],side=foe&&foe!==from?Math.sign((foe.x-from.x)*lat.x+(foe.y-from.y)*lat.y)||1:1;
      const bend=side*Math.min(1.7,d*.19)*cycle*Math.cos(Math.PI*step);
+     if(step>=.17&&step<=.83)feintBeat={id,marker:second?a.who:f.foe,stage:step<.5?'sell':'escape',amount:Math.abs(bend)};
      const spot=p[id];p[id]={x:Math.max(0,Math.min(105,spot.x+lat.x*bend)),y:Math.max(0,Math.min(68,spot.y+lat.y*bend))};
      if(gait[id]){
       const tangent=side*Math.min(1.7,d*.19)*Math.PI*Math.cos(2*Math.PI*step);
@@ -212,7 +213,7 @@ function replayFrame(f,{brief=false}={}){
    }
   }
  }
- return {p,gait,poses,ball,lift,trail,touch,strains,net:brief?null:goalPulse(f),who:(kick?b:a).who,owner:(kick?b:step>=(passTiming?arrive:tackleTiming?.86:.91)?b:a).owner,
+ return {p,gait,poses,ball,lift,trail,touch,...(feintBeat?{feint:feintBeat}:{}),strains,net:brief?null:goalPulse(f),who:(kick?b:a).who,owner:(kick?b:step>=(passTiming?arrive:tackleTiming?.86:.91)?b:a).owner,
   score:u>=(awayGoal?.83:ownGoal?split:.64)?f.end.score:f.before.score};
 }
 function replayCameraCenter(zone,direction,gameBall,visualBall,{follow=true,grid=1}={}){
@@ -231,18 +232,19 @@ function reviewHighlight(f){
  for(let i=1;i<24;i++){
   const v=replayFrame({...f,elapsed:f.duration*i/24}),t=v.touch;
   const net=v.net&&v.net.energy>.02;
-  const key=net?'goal':t?.kind,label=net?'К голу':Object.hasOwn(labels,key)?labels[key]:null;
+  const key=net?'goal':t&&Object.hasOwn(labels,t.kind)?t.kind:v.feint?.stage==='escape'?'feint':null;
+  const label=net?'К голу':key==='feint'?'К финту':Object.hasOwn(labels,key)?labels[key]:null;
   if(!label)continue;
   // Keep the decisive save/block above a later routine reception by either
   // side. Within the same kind, choose the clearest contact frame.
   const rank=net?5:key==='save'||key==='block'?3:key==='intercept'||key==='tackle'?2:1;
-  const strength=rank*4+unit(net?v.net.energy:t.amount)+(i/24<.56?.005:0);
+  const strength=(key==='feint'?1.5:rank)*4+unit(net?v.net.energy:key==='feint'?v.feint.amount/2:t.amount)+(i/24<.56?.005:0);
   if(!best||strength>best.strength)best={elapsed:f.duration*i/24,key,label,strength};
  }
  return best?{elapsed:best.elapsed,key:best.key,label:best.label}:null;
 }
 function reviewCloseCamera(f,frame,portrait){
- const q=frame?.p?.[f?.motion?.actor],b=frame?.ball;
+ const q=frame?.p?.[frame?.feint?.id??f?.motion?.actor],b=frame?.ball;
  const valid=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y);
  if(!valid(b))return null;
  // A legitimate scoring frame can outlive the shooter's close-up. Keep the
@@ -256,6 +258,11 @@ function reviewCloseCamera(f,frame,portrait){
  const touch=frame?.touch;
  if(['save','block'].includes(touch?.kind)&&valid(touch)&&Math.hypot(touch.x-b.x,touch.y-b.y)<=8){
   return {zoom:portrait?2.18:2.4,center:{x:Math.max(4.5,Math.min(100.5,(touch.x+b.x)/2)),y:Math.max(5,Math.min(63,(touch.y+b.y)/2))}};
+ }
+ if(frame.feint&&valid(q)){
+  const marker=frame.p[frame.feint.marker];
+  const near=valid(marker)&&Math.hypot(marker.x-q.x,marker.y-q.y)<12?marker:q;
+  return {zoom:portrait?2.0:2.25,center:{x:Math.max(5,Math.min(100,(q.x+near.x)/2)),y:Math.max(5,Math.min(63,(q.y+near.y)/2))}};
  }
  if(!valid(q))return null;
  const dx=b.x-q.x,dy=b.y-q.y,gap=Math.hypot(dx,dy);

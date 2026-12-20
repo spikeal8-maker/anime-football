@@ -1442,7 +1442,7 @@ function ui(){
    (v.paused&&!ended?button('reviewStep','Следующий кадр','turn-pick'):'')+
    (v.highlight?button('reviewHighlight',v.highlight.label,'turn-pick'):'')+
    button('reviewRestart','С начала','turn-pick')+
-   (v.fx.motion?.actor?'<button data-turn="reviewClose" class="turn-pick" aria-pressed="'+(v.close===true)+'">'+(v.close?'Обычный ракурс':'Крупный план')+'</button>':'')+'</div>':'';
+   ((v.fx.motion?.actor||v.highlight?.key==='feint')?'<button data-turn="reviewClose" class="turn-pick" aria-pressed="'+(v.close===true)+'">'+(v.close?'Обычный ракурс':'Крупный план')+'</button>':'')+'</div>':'';
   const mark=v.slow&&v.paused?' · кадр '+frame+'/24':'';
   const range=v.slow?'<label class="turn-review-range"><span class="yard-reader">Кадр повтора</span><input type="range" id="turn-review-frame" min="0" max="24" step="1" value="'+frame+'" aria-valuetext="Кадр '+frame+' из 24"></label>':'';
   P.innerHTML=actionScore(g,clock)+'<div class="turn-info" role="status"><strong id="turn-review-heading">Повтор прошлого хода'+mark+'</strong><small id="turn-review-caption">'+buttonText(reviewCaption(v,m.players))+'</small></div>'+range+controls+button('reviewStop','Вернуться к текущему ходу','turn-pick primary');
@@ -1723,8 +1723,8 @@ function reviewControl(value){
  const v=R?.review;
  if(!v?.slow)return false;
  let focus=value;
- if(value==='reviewClose'&&v.fx.motion?.actor){v.close=!v.close;}
- else if(value==='reviewHighlight'&&v.highlight){v.fx.elapsed=v.highlight.elapsed;v.paused=true;if(v.fx.motion?.actor)v.close=true;}
+ if(value==='reviewClose'&&(v.fx.motion?.actor||v.highlight?.key==='feint')){v.close=!v.close;}
+ else if(value==='reviewHighlight'&&v.highlight){v.fx.elapsed=v.highlight.elapsed;v.paused=true;if(v.fx.motion?.actor||v.highlight.key==='feint')v.close=true;}
  else if(value==='reviewRestart'){v.fx.elapsed=0;v.paused=true;focus='reviewStep';}
  else if(value==='reviewStep'&&v.paused&&v.fx.elapsed<v.fx.duration){
   const next=Math.min(24,Math.floor(24*v.fx.elapsed/v.fx.duration+1e-7)+1);
@@ -1738,7 +1738,12 @@ function reviewControl(value){
  return true;
 }
 function reviewCaption(review,players){
- const hit=review?.slow&&review.paused&&players?.length?replayContact(Pitch.replayFrame(review.fx),players):null;
+ const frame=review?.slow&&review.paused&&players?.length?Pitch.replayFrame(review.fx):null;
+ if(frame?.feint){
+  const name=players.find(p=>p.id===frame.feint.id)?.name;
+  if(name)return name+': '+(frame.feint.stage==='sell'?'показывает ложное движение':'уходит в другую сторону, мяч остаётся у него')+'.';
+ }
+ const hit=frame?replayContact(frame,players):null;
  return hit?.text??'Повтор не меняет счёт, время и выбор игрока.';
 }
 function reviewRange(event){
