@@ -11,6 +11,14 @@ function record(s,g,kind){
  s.matchReports??=[];
  if(s.matchReports.some(x=>x.id===m.matchId))return false;
  const report={id:m.matchId,day:s.day,season:s.league?.number??1,kind,opponent:m.opponentName??'Норд Юнайтед',score:[...m.score],penalties:m.penalties?[...m.penalties]:null,venue:m.venue??'Аврора',weather:m.weather,turns:structuredClone(g.timeline??[]),partial:g.timelinePartial??!g.timeline,series:structuredClone(g.shoot?.entries??[]),substitutions:structuredClone(m.subs??[]),benchMorale:structuredClone(m.benchMorale??[]),titleMorale:m.titleMorale===true,leagueSlump:structuredClone(m.leagueSlump??[])};
+ if(kind==='league'&&m.official===true&&typeof m.managerDebut?.finalId==='string'&&m.managerDebut.finalId){
+  const p=[...(m.players??[]),...(m.exited??[])].find(x=>x.team===0&&x.id===m.managerDebut.id&&x.entered===0);
+  if(p&&typeof p.name==='string'&&p.name.length<=80){
+   const raw=m.playerStats?.[p.id];
+   const counts=Object.fromEntries(['goals','completed','tackles','saves'].map(k=>[k,Number.isSafeInteger(raw?.[k])&&raw[k]>=0?raw[k]:0]));
+   report.managerDebut={id:p.id,name:p.name,finalId:m.managerDebut.finalId,counts};
+  }
+ }
  if(kind==='yard'||kind==='district')report.home='Двор Рэя';
  if(kind==='district')report.districtKey=m.storyDistrictKey;
  const delay=m.stormDelay;
@@ -61,6 +69,13 @@ function nationalDebutReport(s,chapter){
  const r=find(s,chapter.matchId);
  return r?.kind==='league'&&r.season===chapter.season&&r.day===chapter.day&&r.opponent===chapter.name&&
   r.venue===chapter.venue&&Array.isArray(r.score)&&r.score.length===2&&r.score.every((v,i)=>v===chapter.score[i])?r:null;
+}
+function managerReport(s,path){
+ const d=path?.done;
+ if(path?.role!=='manager'||typeof d?.matchId!=='string'||d.player!==path.recruit?.id||!Array.isArray(d.score)||d.score.length!==2)return null;
+ const r=find(s,d.matchId),proof=r?.managerDebut;
+ return r?.kind==='league'&&proof?.id===d.player&&proof.finalId===path.finalId&&Array.isArray(r.score)&&r.score.length===2&&r.score.every((v,i)=>v===d.score[i])&&
+  typeof proof.name==='string'&&['goals','completed','tackles','saves'].every(k=>Number.isSafeInteger(proof.counts?.[k])&&proof.counts[k]>=0)?r:null;
 }
 function cityReport(s,debut){
  if(!debut||typeof debut.matchId!=='string'||!Array.isArray(debut.score))return null;
@@ -164,5 +179,5 @@ function savePractice(s,key,value){
 }
 const all=s=>s.matchReports??[];
 const find=(s,id)=>all(s).find(x=>x.id===id)??null;
-return {record,all,find,cityReport,leagueReport,nationalDebutReport,recruitReport,seriesRows,goalMap,yardReport,districtScout,districtScoutArchive,districtScoutObjective,districtPassPending,districtPassMap,yardLearning,practiceKey,practiceSeed,practiceSample,practiceReceipt,savePractice}
+return {record,all,find,managerReport,cityReport,leagueReport,nationalDebutReport,recruitReport,seriesRows,goalMap,yardReport,districtScout,districtScoutArchive,districtScoutObjective,districtPassPending,districtPassMap,yardLearning,practiceKey,practiceSeed,practiceSample,practiceReceipt,savePractice}
 });
