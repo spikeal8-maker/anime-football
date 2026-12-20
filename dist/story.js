@@ -649,16 +649,26 @@ function districtSaveValid(s){
  }
  return Array.from(a.knockout).every(row=>row&&districtScore(row.score)&&(row.penalties==null||districtScore(row.penalties)));
 }
-function districtTable(s){
+function districtStandings(rounds){
  const table=Object.fromEntries(['ray','bridge','park','tram'].map((id,i)=>[id,{id,name:districtClubs[id],i,p:0,gf:0,ga:0,pts:0}]));
  const line=(home,away,forHome,forAway)=>{const a=table[home],b=table[away];a.p++;b.p++;a.gf+=forHome;a.ga+=forAway;b.gf+=forAway;b.ga+=forHome;
   a.pts+=forHome>forAway?3:forHome===forAway?1:0;b.pts+=forAway>forHome?3:forHome===forAway?1:0;};
- const rounds=districtSaveValid(s)?s.campaign.district.group:[];
  for(let i=0;i<Math.min(3,rounds.length);i++){
   const q=districtRounds[i],r=rounds[i];line('ray',q.opponent,...r.score);line(...q.other);
  }
  return Object.values(table).sort((a,b)=>b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga)||b.gf-a.gf||a.i-b.i)
   .map((x,i)=>({...x,rank:i+1}));
+}
+function districtTable(s){
+ return districtStandings(districtSaveValid(s)?s.campaign.district.group:[]);
+}
+function districtQualification(s,fixture,score){
+ const next=districtNext(s);
+ if(next?.districtKey!=='D-G3'||fixture?.id!==next.id||fixture.districtKey!==next.districtKey||
+   !districtScore(score)||score.some(n=>n>99))return null;
+ const table=districtStandings([...s.campaign.district.group,{score}]),team=table.find(x=>x.id==='ray');
+ const [home,away,h,v]=next.other;
+ return {rank:team.rank,points:team.pts,qualifies:team.rank<=2,parallel:{home:districtClubs[home],away:districtClubs[away],score:[h,v]}};
 }
 function districtCalendar(s){
  const a=s.campaign?.district;
@@ -872,5 +882,5 @@ function recordRoad(s,m){
  F.log(s,id==='yard'?'Дворовой матч сыгран. Пора выбрать, что делать с командой.':'Кубок районов сыгран. Начинается путь городского клуба.');
  return true;
 }
-return {chapters,find,entry,hero,normalizeHeroName,heroAlias,nameHero,heroCopy,status,next,chapterProgress,effects,choicePreview,choose,callback,road,routes,beginRoad,prepareRoadIntro,firstBalls,pickFirstBall,pumpFirstBall,yardBallReceipt,deferYardBallReceipt,dismissYardBallReceipt,borrowedBallReturn,yardMatchBall,giveBackBall,roadStage,roadFixture,chooseRoad,roadRouteText,roadRoutePreview,openDistrictObjective,settleOpenDistrict,recordRoad,soloTargets,soloLabels,soloChallenge,soloReading,soloWind,soloGoalLanes,soloShot,soloMastery,applySoloMastery,savedSoloShot,invites,invitePreview,inviteRoad,cityRoutes,cityGearPreview,cityDecision,recordCity,cityDebrief,cityTrialProgress,cityRoleObjective,cityMatchObjective,cityRoleMilestones,cityMatchCredit,recordCityTraining,recordCityFollowup,stationFixture,nationalEntry,friendPrep,helpFriend,pairScene,savedPairPass,pairChoice,pairFinishNote,pairReceipt,yardTrainingLink,yardSupport,settleYardLink,yardLinkGrowth,yardCaptains,yardRoles,yardRecruits,yardRecruitPreview,yardCaptainChoices,pickYard,canReviseYardRole,reviseYardRole,reviseYardCaptain,yardDebrief,pickYardDebrief,yardNet,tieYardNet,applyYardSetup,districtSaveValid,districtTable,districtCalendar,districtArrival,districtOpeningPreview,districtPrevious,districtNext,districtFinish};
+return {chapters,find,entry,hero,normalizeHeroName,heroAlias,nameHero,heroCopy,status,next,chapterProgress,effects,choicePreview,choose,callback,road,routes,beginRoad,prepareRoadIntro,firstBalls,pickFirstBall,pumpFirstBall,yardBallReceipt,deferYardBallReceipt,dismissYardBallReceipt,borrowedBallReturn,yardMatchBall,giveBackBall,roadStage,roadFixture,chooseRoad,roadRouteText,roadRoutePreview,openDistrictObjective,settleOpenDistrict,recordRoad,soloTargets,soloLabels,soloChallenge,soloReading,soloWind,soloGoalLanes,soloShot,soloMastery,applySoloMastery,savedSoloShot,invites,invitePreview,inviteRoad,cityRoutes,cityGearPreview,cityDecision,recordCity,cityDebrief,cityTrialProgress,cityRoleObjective,cityMatchObjective,cityRoleMilestones,cityMatchCredit,recordCityTraining,recordCityFollowup,stationFixture,nationalEntry,friendPrep,helpFriend,pairScene,savedPairPass,pairChoice,pairFinishNote,pairReceipt,yardTrainingLink,yardSupport,settleYardLink,yardLinkGrowth,yardCaptains,yardRoles,yardRecruits,yardRecruitPreview,yardCaptainChoices,pickYard,canReviseYardRole,reviseYardRole,reviseYardCaptain,yardDebrief,pickYardDebrief,yardNet,tieYardNet,applyYardSetup,districtSaveValid,districtTable,districtQualification,districtCalendar,districtArrival,districtOpeningPreview,districtPrevious,districtNext,districtFinish};
 });

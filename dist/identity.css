@@ -1877,3 +1877,9 @@ body:has(#root>.story-opening):not(:has(#yard-mobile-nav[aria-expanded=true]))>#
 .district-plan p{margin:.3rem 0 0;color:#e6ead8;font-size:.75rem;line-height:1.2}
 @media(max-width:560px){.district-plan>div{grid-template-columns:repeat(2,minmax(0,1fr))}.district-plan button{min-height:44px}}
 #turn-panel .half-tabs.district-half-tab{grid-template-columns:minmax(0,1fr)}
+
+.district-stakes{margin:.35rem 0;padding:.3rem .42rem;border-inline-start:2px solid #d8b879;background:#263a32;color:#f3e2bd}
+.district-stakes>b,.district-stakes>small{display:inline-block;margin-inline-end:.4rem;font-size:.77rem}
+.district-stakes small{color:#c6d6c6;font-size:.69rem}
+.district-stakes ul{list-style:none;margin:.16rem 0 0;padding:0;display:flex;flex-wrap:wrap;gap:.12rem .6rem;font-size:.76rem}
+.district-stakes li{white-space:nowrap}

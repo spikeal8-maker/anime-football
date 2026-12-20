@@ -397,6 +397,20 @@ function districtPlanPicker(road){
  Object.entries(Tactics.districtOptions).map(([id,[name]])=>'<button type="button" aria-pressed="'+(id===plan)+'" data-action="districtPlan:'+id+'">'+name+'</button>').join('')+
  '</div><p role="status">'+Tactics.districtOptions[plan][1]+'</p></fieldset>';
 }
+function districtStakes(s,road){
+ const sample=[[0,0],[1,0],[0,1]],read=score=>Story.districtQualification(s,road,score);
+ const draw=read(sample[0]);if(!draw)return '';
+ const win=read(sample[1]),wideWin=read([2,0]);
+ if(win.qualifies!==wideWin.qualifies)sample.push([2,0]);
+ const {home,away,score}=draw.parallel;
+ return '<div class="district-stakes" aria-label="Выход из группы"><b>Что даст счёт?</b><small>Если '+reportEscape(home)+' — '+reportEscape(away)+' '+score.join(':')+'</small><ul>'+
+  sample.map(score=>{const row=read(score);return '<li><b>'+score.join(':')+'</b> '+(row.qualifies?'Полуфинал':'Просмотр')+' <small>· '+row.rank+'-е место</small></li>';}).join('')+'</ul></div>';
+}
+function districtLiveStake(s,g){
+ if(g.m.storyDistrictKey!=='D-G3')return null;
+ const q=Story.districtQualification(s,{id:g.m.storyFixture,districtKey:g.m.storyDistrictKey},g.m.score);
+ return q?'При таком счёте: '+(q.qualifies?'полуфинал':'городской просмотр')+' · '+q.rank+'-е место':null;
+}
 function roadRivalPlan(road){return MatchReport.districtOpponentRead(s,road)?.plan??(Object.hasOwn(Tactics.rivals,road?.tactics??'')?road.tactics:'counter');}
 let cityScoutRole=null,cityScoutExpanded=false;
 function cityShortlist(){
@@ -485,7 +499,7 @@ function career(){
   const previous=Story.districtPrevious(s,roadPlay),report=previous&&MatchReport.find(s,previous.matchId);
   const weather=roadWeather(s.day,roadPlay);
   hud(weather);
-  const districtScene=YardPrologue.district({...roadPlay,tactics:roadRivalPlan(roadPlay)},points,Presentation.read(s).reduce,weather,Presentation.read(s).weatherFX,Story.districtArrival(s,roadPlay),previous,report?.kind==='district',Tactics.rivals[roadRivalPlan(roadPlay)],groupProgress,MatchReport.districtScout(s,roadPlay),s.campaign?.yardSettings?.role,Story.heroAlias(s),districtPlanPicker(roadPlay));
+  const districtScene=YardPrologue.district({...roadPlay,tactics:roadRivalPlan(roadPlay)},points,Presentation.read(s).reduce,weather,Presentation.read(s).weatherFX,Story.districtArrival(s,roadPlay),previous,report?.kind==='district',Tactics.rivals[roadRivalPlan(roadPlay)],groupProgress,MatchReport.districtScout(s,roadPlay),s.campaign?.yardSettings?.role,Story.heroAlias(s),districtPlanPicker(roadPlay)+districtStakes(s,roadPlay));
   const open=s.campaign.route==='open'&&roadPlay.districtKey==='D-G1'?
    '<p class="road-choice-receipt"><b>Задача открытой тренировки:</b> отдай героем точный пас двум разным партнёрам. Если получится, оба выйдут увереннее в следующий тур.</p>':'';
   const achieved=roadPlay.districtKey==='D-G2'?MatchReport.districtOpenArchive(s):null;
@@ -1595,7 +1609,7 @@ function openMatch(p,locked=false){
  tab=p.kind==='network'?'club-network':p.kind==='community'?'city':p.kind==='cup'?'cup':(p.kind==='league'||p.kind==='world')?'league':'career';
  document.body.classList.add('in-turn');
  TurnView.shell(root,p.g.m,{restore:p.g,short:p.kind==='short',presentation:Presentation.read(s),
-  districtObjective:p.kind==='short'?g=>MatchReport.districtScoutObjective(s,g)??Story.openDistrictObjective(s,g):null,
+  districtObjective:p.kind==='short'?g=>MatchReport.districtScoutObjective(s,g)??Story.openDistrictObjective(s,g)??districtLiveStake(s,g):null,
   districtPassPending:p.kind==='short'?g=>MatchReport.districtPassPending(s,g):null,
   heroAlias:Story.heroAlias(s),
   cityObjective:p.kind==='league'?m=>Story.cityMatchObjective(s,m):null,
