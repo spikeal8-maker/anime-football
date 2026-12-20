@@ -893,20 +893,22 @@ function roadFixture(s,id){
  return id==='street'&&s.campaign.district?.version===1?districtNext(s):road.find(x=>x.id===id);
 }
 const yardDebriefChoices={
- support:{label:'Поддержать',stat:'conf',amount:5,reply:'Алекс напомнил другу, где тот выручил команду.'},
- reflect:{label:'Разобрать эпизод',stat:'focus',amount:5,reply:'Они обсудили один эпизод и договорились смотреть по сторонам до приёма.'},
- rest:{label:'Дать отдохнуть',stat:'stress',amount:-5,reply:'Алекс не стал спорить о счёте. Друг немного пришёл в себя.'}
+ support:{label:'Поддержать',stat:'conf',amount:5,line:'Один счёт не решает, кто мы как команда.',reply:{leo:'Тогда завтра снова приду. На этот раз потренирую приём.',ren:'Значит, собираемся снова. Я позову ребят.'}},
+ reflect:{label:'Разобрать эпизод',stat:'focus',amount:5,line:'Давай вспомним момент, когда перестали замечать друг друга.',reply:{leo:'Покажи, где мне открываться. Хочу попробовать ещё раз.',ren:'В следующей игре подниму голову раньше. Скажи, когда откроешься.'}},
+ rest:{label:'Дать отдохнуть',stat:'stress',amount:-5,line:'Пойдём домой. Счёт разберём завтра.',reply:{leo:'Спасибо. Сегодня мне нужно выдохнуть, а завтра я вернусь.',ren:'Хорошо. Завтра зайду за тобой, как договаривались.'}}
 };
 const yardDebriefLabels={conf:'уверенность',focus:'концентрация',stress:'стресс'};
 function yardDebrief(s){
  const c=s.campaign,r=c?.results?.yard,score=r?.score;
  if(!Array.isArray(score)||score.length!==2||!score.every(x=>Number.isSafeInteger(x)&&x>=0)||score[0]>=score[1])return null;
- const mate=c.solo&&Object.hasOwn(invites,c.solo.invite??'')?invites[c.solo.invite]:null;
+ const friend=c.solo?.invite, mate=Object.hasOwn(invites,friend??'')?invites[friend]:null;
  const p=mate&&s.p.find(p=>p.id===mate.player);
  if(!p)return null;
  const fact=c.yardDebrief, selected=fact?.matchId===r.matchId&&Object.hasOwn(yardDebriefChoices,fact?.id??'')?yardDebriefChoices[fact.id]:null;
  if(selected&&fact.player===p.id&&Number.isSafeInteger(fact.delta)&&Math.abs(fact.delta)<=5){
-  return {receipt:selected.reply+' '+mate.name+': '+yardDebriefLabels[selected.stat]+' '+(fact.delta>0?'+':'')+fact.delta+'.'};
+  const speaker=heroAlias(s)??'Ты';
+  return {receipt:mate.name+': «'+selected.reply[friend]+'» '+yardDebriefLabels[selected.stat]+' '+(fact.delta>0?'+':'')+fact.delta+'.',
+   exchange:{speaker,line:selected.line,friend:mate.name,reply:selected.reply[friend]}};
  }
  if(s.pendingMatch||roadStage(s)!=='decision')return null;
  const choices=Object.fromEntries(Object.entries(yardDebriefChoices).flatMap(([id,q])=>{
@@ -915,7 +917,7 @@ function yardDebrief(s){
   const after=F.clamp(before+q.amount);
   return [[id,{...q,before,after,delta:after-before,statLabel:yardDebriefLabels[q.stat]}]];
  }));
- return Object.keys(choices).length?{name:mate.name,choices}:null;
+ return Object.keys(choices).length?{name:mate.name,choices,opening:friend==='leo'?'Я всё прокручиваю матч. Может, мне просто не место в команде?':'Я позвал всех, а теперь не знаю, что им сказать после такого счёта.'}:null;
 }
 function pickYardDebrief(s,id){
  const choices=yardDebrief(s)?.choices;
@@ -923,8 +925,12 @@ function pickYardDebrief(s,id){
  const c=s.campaign,p=s.p.find(p=>p.id===invites[c.solo.invite].player),f=choices[id];
  p[f.stat]=f.after;
  c.yardDebrief={id,matchId:c.results.yard.matchId,player:p.id,delta:f.delta};
- F.log(s,f.reply);
+ F.log(s,mateDebriefLog(s,f));
  return true;
+}
+function mateDebriefLog(s,choice){
+ const mate=invites[s.campaign.solo.invite];
+ return (heroAlias(s)??'Ты')+': «'+choice.line+'» '+mate.name+': «'+choice.reply[s.campaign.solo.invite]+'»';
 }
 function yardNetFact(c){
  const played=c?.yardNet,matchId=c?.results?.yard?.matchId;
