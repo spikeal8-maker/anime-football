@@ -740,7 +740,7 @@ function networkTeaser(){
  if(!path.qualified&&!path.owned)return '<details class="panel trophy-cabinet"><summary>'+title+'</summary><p>Сначала выиграй отдельный мировой финал. Первое место в лиге само по себе не открывает покупку.</p><p>'+threshold+'</p></details>';
  return '<section class="panel trophy-cabinet"><h2>'+title+'</h2><p>'+threshold+'</p>'+btn('clubNetwork',path.owned?'Управление клубами':'Сравнить клубы','primary')+'</section>';
 }
-let networkOffer=null,networkLoanSelection=null,networkArchiveQuery=null;
+let networkOffer=null,networkLoanSelection=null,networkArchiveQuery=null,networkRecallSelection=null;
 function clubPortfolio(primary,affiliate,cash,budget,name){
  const fixture=(x,op)=>x?'<span>День '+reportEscape(x.day)+' · '+reportEscape(op)+'</span>':'<span>Все туры сыграны</span>';
  return '<section class="panel club-portfolio" aria-label="Мои клубы"><article><small>Первый клуб</small><h2>Атлетик Рэй</h2><strong>'+reportEscape(cash)+' ◈</strong>'+fixture(primary,primary?.opponent?.name)+btn('openLeague','К календарю','quiet')+
@@ -780,12 +780,17 @@ function networkPage(){
   map.map(p=>'<span class="lineup-token" aria-hidden="true" data-tone="'+(p.trained?'ready':p.loan?'risk':'normal')+'" style="--lineup-x:'+(8+p.x/56*84)+'%;--lineup-y:'+(8+p.y/68*84)+'%">'+p.number+'</span>').join('')+'</div>':'';
  const roster='<details class="form-details"><summary>Старт и запас · '+c.players.length+' игроков</summary>'+lineBoard+'<ol>'+c.lineup.map(id=>{const a=c.players.find(p=>p.id===id);if(!a)return '';return '<li>'+reportEscape(a.role)+' · '+reportEscape(a.name)+' · возраст '+ClubNetwork.age(a,c.players.indexOf(a))+' · рейтинг '+reportEscape(a.rating)+(a.loan?' · аренда':'')+c.players.filter(p=>p.role===a.role&&!c.lineup.includes(p.id)&&(!p.loan||s.day>=c.loan.availableFrom)).map(b=>' '+btn('networkSwap:'+reportEscape(a.id)+':'+reportEscape(b.id),'Вместо него '+reportEscape(b.name)+' · возраст '+ClubNetwork.age(b,c.players.indexOf(b)),'quiet')).join('')+'</li>';}).join('')+'</ol></details>';
  const loanList=ClubNetwork.loanOptions(s);
- const loanQuote=ClubNetwork.loanPreview(s,networkLoanSelection);
+ const loanQuote=ClubNetwork.loanPreview(s,networkLoanSelection),recall=ClubNetwork.recallPreview(s);
+ const recallOpen=recall&&networkRecallSelection?.id===recall.id&&networkRecallSelection.day===recall.day&&networkRecallSelection.starts===recall.starts;
+ const recallControls=recall?(recallOpen?'<p>Выходов в старте: '+recall.starts+' · '+(recall.growth?'профильный навык +1 при возврате':'рост ещё не заработан, нужно 3')+
+  '. За Атлетик Рэй сможет играть с дня '+recall.eligibleDay+'.'+(recall.replacement?' В старте второго клуба его заменит '+reportEscape(recall.replacement)+'.':'')+
+  ' Повторной аренды этого игрока в текущем сезоне не будет.</p>'+btn('networkRecallConfirm','Подтвердить возврат','primary')+btn('networkRecallCancel','Отмена','quiet'):
+  btn('networkRecallPreview','Вернуть досрочно','quiet')):'';
  const loanInfo='<details class="form-details"'+(loanQuote||c.loan?' open':'')+'><summary id="network-loan-summary">Аренда из Атлетик Рэй</summary>'+
-  (c.loan?'<p>'+reportEscape(c.loan.profile.name)+' играет только за второй клуб до конца его сезона. Доступен с дня '+reportEscape(c.loan.availableFrom)+'.</p>':
+  (c.loan?'<p>'+reportEscape(c.loan.profile.name)+' играет только за второй клуб, пока действует аренда. Доступен с дня '+reportEscape(c.loan.availableFrom)+'.</p>'+recallControls:
    loanList.length?'<p>На сезон, без оплаты. Можно отдать одного запасного без ущерба стартовой схеме. Автоматический возврат в межсезонье.</p><div class="road-choices">'+loanList.map(p=>btn('networkLoanPreview:'+reportEscape(p.id),'Рассмотреть: '+reportEscape(p.name),'quiet')).join('')+'</div>':'<p>Нет свободных запасных для аренды.</p>')+
   (loanQuote?'<section aria-label="Подтверждение аренды"><p><b>'+reportEscape(loanQuote.name)+'</b> · '+reportEscape(loanQuote.role)+' · рейтинг '+reportEscape(loanQuote.rating)+'. Выйдет с дня '+reportEscape(loanQuote.availableFrom)+'. До конца сезона '+reportEscape(loanQuote.season)+' не играет за Атлетик Рэй.</p>'+btn('networkLoan:'+reportEscape(loanQuote.id),'Подтвердить аренду','primary')+btn('networkLoanCancel','Отмена','quiet')+'</section>':'')+
-  (c.lastLoan?'<p>Вернулся: '+reportEscape(c.lastLoan.name)+' · выходов в старте: '+reportEscape(c.lastLoan.starts)+(c.lastLoan.growth?' · профильный навык +1':'')+'.</p>':'')+'</details>';
+  (c.lastLoan?'<p>'+(c.lastLoan.early?'Вернулся досрочно: ':'Вернулся: ')+reportEscape(c.lastLoan.name)+' · выходов в старте: '+reportEscape(c.lastLoan.starts)+(c.lastLoan.growth?' · профильный навык +1':'')+'.</p>':'')+'</details>';
  const generations=c.retired?.length?'<details class="form-details"><summary>Поколения клуба</summary>'+(c.mentor?'<p>Наставник: '+reportEscape(c.mentor.name)+' ('+reportEscape(c.mentor.role)+'). Помогает молодым своей позиции, если они выходят в старте.</p>':'')+'<ul>'+c.retired.slice(0,8).map(r=>'<li>Сезон '+reportEscape(r.season)+' · '+reportEscape(r.name)+' завершил карьеру (возраст '+reportEscape(r.age)+'). На его позицию пришёл '+reportEscape(r.youth)+'.</li>').join('')+'</ul></details>':'';
  const clinic=ClubNetwork.clinicOptions(s),trained=f&&c.training?.fixture===f.key?c.training:null;
  const prep=trained?'<p role="status">Подготовка: '+reportEscape(trained.name)+' · рейтинг '+reportEscape(trained.rating)+' · '+ClubNetwork.clinicPrice+' ◈ из бюджета клуба.</p>':
@@ -1583,7 +1588,7 @@ function openMatch(p,locked=false){
    const club=done&&destination==='world-club'&&p.kind==='world'&&ClubNetwork.worldClubOpportunity(s,p.g.m.matchId);
    MatchSave.clear(s,p.g.m.matchId);matchWrite();document.body.classList.remove('in-turn');
    if(coach){nav('career');$('#city-trial-heading')?.focus();}
-   else if(club){networkOffer=networkLoanSelection=networkArchiveQuery=null;nav('club-network');$('#club-network-title')?.focus();}
+   else if(club){networkOffer=networkLoanSelection=networkArchiveQuery=networkRecallSelection=null;nav('club-network');$('#club-network-title')?.focus();}
    else render();
   },
   done:g=>{const n=finalizeMatch(g);if(n!==null)hud();return n;}
@@ -2255,7 +2260,7 @@ if(k==='worldPath'&&tab==='league'&&!MatchSave.read(s)){
   else toast('Роль не сохранилась. Попробуй ещё раз.');
  }return;
 }
-if(k==='clubNetwork'&&(ClubNetwork.gate(s)||ClubNetwork.state(s))){networkOffer=networkLoanSelection=networkArchiveQuery=null;nav('club-network');return;}
+if(k==='clubNetwork'&&(ClubNetwork.gate(s)||ClubNetwork.state(s))){networkOffer=networkLoanSelection=networkArchiveQuery=networkRecallSelection=null;nav('club-network');return;}
 if(tab==='club-network'&&k==='networkArchiveFind'&&ClubNetwork.state(s)){
  const raw=$('#network-archive-number')?.value??'',n=/^[1-9][0-9]*$/.test(raw)?Number(raw):null;
  if(!Number.isSafeInteger(n)){toast('Введи положительный номер сезона.');return;}
@@ -2282,6 +2287,17 @@ if(tab==='club-network'&&k==='networkLoanCancel'){
  const id=networkLoanSelection;networkLoanSelection=null;render();
  const summary=$('#network-loan-summary');if(summary?.parentElement)summary.parentElement.open=true;
  if(id)$('[data-action="networkLoanPreview:'+id+'"]')?.focus();return;
+}
+if(tab==='club-network'&&['networkRecallPreview','networkRecallCancel','networkRecallConfirm'].includes(k)&&!MatchSave.read(s)){
+ if(k==='networkRecallPreview'){
+  networkRecallSelection=ClubNetwork.recallPreview(s);if(networkRecallSelection){render();$('[data-action="networkRecallConfirm"]')?.focus();}return;
+ }
+ if(k==='networkRecallCancel'){networkRecallSelection=null;render();$('[data-action="networkRecallPreview"]')?.focus();return;}
+ const q=networkRecallSelection,next=structuredClone(s);
+ if(q&&ClubNetwork.recallLoan(next,q.id,q.day,q.starts)){
+  if(!save(next)){toast('Возврат не сохранился. Игрок остался в аренде.');return;}
+  s=next;networkRecallSelection=null;render();const h=$('#network-loan-summary');if(h?.parentElement)h.parentElement.open=true;h?.focus();
+ }return;
 }
 if(tab==='club-network'&&k==='networkMentor'&&/^[a-zA-Z0-9_-]{1,90}$/.test(v)&&!MatchSave.read(s)){
  const next=structuredClone(s);if(ClubNetwork.selectMentor(next,v)){if(save(next)){s=next;render();$('[data-action="networkMentor:'+v+'"]')?.focus({preventScroll:true});}else toast('Назначение наставника не сохранилось.');}return;

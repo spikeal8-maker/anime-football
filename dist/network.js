@@ -119,7 +119,8 @@
  function loanOptions(s){
   const c=state(s);if(!c||c.loan||s.pendingMatch||!next(s))return [];
   Squad.ensure(s);const slots=Squad.sheet(s),pool=Squad.pool(s);
-  return s.reserve.filter(p=>Object.hasOwn(rolesRu,p.role)&&!slots.includes(p.id)&&!F.inRehab(p,s.day)&&!Squad.suspension(s,p.id)&&
+  const recalled=c.loanRecalls?.season===season(c)&&Array.isArray(c.loanRecalls.ids)?c.loanRecalls.ids:[];
+  return s.reserve.filter(p=>!recalled.includes(p.id)&&Object.hasOwn(rolesRu,p.role)&&!slots.includes(p.id)&&!F.inRehab(p,s.day)&&!Squad.suspension(s,p.id)&&
    p.networkPlayedDay!==s.day&&pool.filter(x=>x.role===p.role).length>Math.max(...Object.values(Squad.form).map(f=>f.slots.filter(y=>y.role===p.role).length))&&
    !c.players.some(x=>x.id===p.id));
  }
@@ -138,7 +139,7 @@
   if(s.selected===id)s.selected=s.p[8].id;
   F.log(s,p.name+' в аренде до конца сезона второго клуба.');return true;
  }
- function returnLoan(s,c){
+ function returnLoan(s,c,early=false){
   const contract=c.loan;if(!contract)return true;
   const p=contract.profile;if(!p?.id||Squad.known(s,p.id)||Squad.pool(s).length>=Squad.limit)return false;
   const guest=c.players.find(x=>x.id===p.id);if(!guest)return false;
@@ -151,8 +152,26 @@
   const stat={GK:'save',DF:'tackle',MF:'pass',FW:'shot'}[p.role];
   if(played.length>=3&&stat&&Number.isFinite(p.skills?.[stat]))p.skills[stat]=F.clamp(p.skills[stat]+1);
   if(played.length)p.networkPlayedDay=played.at(-1).day;
-  c.lastLoan={name:p.name,starts:played.length,growth:played.length>=3?stat:null,season:season(c)};
+  c.lastLoan={name:p.name,starts:played.length,growth:played.length>=3?stat:null,season:season(c),...(early?{early:true}:{} )};
   s.reserve.push(p);c.players=c.players.filter(x=>x.id!==p.id);delete c.loan;
+  return true;
+ }
+ function recallPreview(s){
+  const c=state(s),p=c?.loan?.profile,guest=c?.players?.find(x=>x.id===p?.id);
+  if(!c||!p?.id||!guest||s.pendingMatch||!next(s)||!number(s.day)||!number(c.loan.availableFrom)||
+     s.day<c.loan.availableFrom||Squad.known(s,p.id)||Squad.pool(s).length>=Squad.limit)return null;
+  const replacement=c.lineup.includes(p.id)?c.players.find(x=>x.id!==p.id&&x.role===guest.role&&!c.lineup.includes(x.id)):null;
+  if(c.lineup.includes(p.id)&&!replacement)return null;
+  const played=c.results.filter(r=>r.starters?.includes(p.id)),last=played.at(-1);
+  return {id:p.id,name:p.name,day:s.day,starts:played.length,growth:played.length>=3,
+   eligibleDay:last?.day===s.day?s.day+1:s.day,replacement:replacement?.name??null};
+ }
+ function recallLoan(s,id,day,starts){
+  const c=state(s),q=recallPreview(s);
+  if(!q||q.id!==id||q.day!==day||q.starts!==starts||!returnLoan(s,c,true))return false;
+  const ids=c.loanRecalls?.season===season(c)&&Array.isArray(c.loanRecalls.ids)?c.loanRecalls.ids:[];
+  c.loanRecalls={season:season(c),ids:[...new Set([...ids,id])].slice(0,Squad.limit)};
+  F.log(s,q.name+' досрочно возвращён в Атлетик Рэй.');
   return true;
  }
  function lineupStatus(s,c){
@@ -272,7 +291,7 @@
   if(Array.isArray(c.archive[8]?.rounds)){const {rounds:expired,...old}=c.archive[8];c.archive[8]=old;}
   if(Array.isArray(c.archive[128]?.cash)){const {cash,...old}=c.archive[128];c.archive[128]=old;}
   c.season=nextSeason;c.level=r.to;
-  c.schedule=schedule;c.results=[];return true;
+  c.schedule=schedule;c.results=[];delete c.loanRecalls;return true;
  }
  function archiveLookup(c,n){
   if(!Number.isSafeInteger(n)||n<1||n>=season(c)||!Array.isArray(c.archive))return null;
@@ -414,5 +433,5 @@
   return settleRound(s,c,f,[own,theirs],{mode:'simulated',...preview});
  }
 
- return {offers,plans,gate,purchasePath,worldClubOpportunity,quote,acquire,state,purchaseReceipt,age,selectPlan,swap,next,play,simulationChances,seasonObjective,loanOptions,loanPreview,loanPlayer,lineupReady,lineupStatus,lineupPreview,clinicPrice,clinicOptions,trainYoung,roundBudget,seasonBudget,fixtureConditions,createMatch,canRecord,recordMatch,standings,verdict,growthPreview,mentorOptions,selectMentor,rollPreview,roll,archiveLookup,archiveBudget,archivedRounds,honours,season,level,levels,wages};
+ return {offers,plans,gate,purchasePath,worldClubOpportunity,quote,acquire,state,purchaseReceipt,age,selectPlan,swap,next,play,simulationChances,seasonObjective,loanOptions,loanPreview,loanPlayer,recallPreview,recallLoan,lineupReady,lineupStatus,lineupPreview,clinicPrice,clinicOptions,trainYoung,roundBudget,seasonBudget,fixtureConditions,createMatch,canRecord,recordMatch,standings,verdict,growthPreview,mentorOptions,selectMentor,rollPreview,roll,archiveLookup,archiveBudget,archivedRounds,honours,season,level,levels,wages};
 });
