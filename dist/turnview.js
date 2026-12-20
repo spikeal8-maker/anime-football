@@ -1088,6 +1088,14 @@ function drawMoveGuide(c,p,from,dest,feint,contrast=false){
   c.fillStyle='#283538';c.fill();c.strokeStyle=ink;c.lineWidth=1.7;c.stroke();
  }else{ell(c,x,y,4.7,4.7,ink);ell(c,x,y,2,2,'#5d553c');}
 }
+function drawReadPass(c,p,lane,contrast=false){
+ if(!lane?.read?.spot||lane.offside)return false;
+ const {x,y}=lane.read.spot,[px,py]=p.v(x,y);
+ c.save();
+ c.lineWidth=3.6;c.strokeStyle='#151a19';c.beginPath();
+ c.moveTo(px-6,py+4);c.lineTo(px,py-5);c.moveTo(px,py+4);c.lineTo(px+6,py-5);c.stroke();
+ c.lineWidth=1.7;c.strokeStyle=contrast?'#ffffff':'#ffd87c';c.stroke();c.restore();return true;
+}
 function paint(ambient=false){
  if(!R?.size)return;
  const g=R.g,s=stateVisual(g),a=T.active(g),picking=g.phase==='choose'&&!R.review,hints=picking?fieldGuides(R,ambient):null;
@@ -1170,7 +1178,8 @@ function paint(ambient=false){
    for(const option of corners){const [tx,ty]=p.v(F.dir(g.m,a)>0?105:0,option.goalY);ell(c,tx,ty,3.8,3.8,'#ffde87');}
   }
   if(pass&&resonance){c.save();c.setLineDash([6,4]);path(c,p,[[pass.x,pass.y],[resonance.landing.x,resonance.landing.y]],null,'#f1bbff',2.2);c.restore();const [ex,ey]=p.v(resonance.landing.x,resonance.landing.y);ell(c,ex,ey,4,4,'#ffd3ff');}
-  if(pass){c.save();c.setLineDash([2,4]);path(c,p,[[a.x,a.y],[pass.x,pass.y]],null,lane?.offside?'#ff8b89':lane?.blockers.length?'#ffcb71':'#abdcffbf',lane?2.1:1.25);c.restore();const [x,y]=p.v(pass.x,pass.y);c.strokeStyle=guide?.offside?'#ff8b89':'#a9eaff';c.lineWidth=2;c.beginPath();c.arc(x,y,9,0,7);c.stroke();}
+  if(pass){c.save();c.setLineDash([2,4]);path(c,p,[[a.x,a.y],[pass.x,pass.y]],null,lane?.offside?'#ff8b89':lane?.read||lane?.blockers.length?'#ffcb71':'#abdcffbf',lane?2.1:1.25);c.restore();const [x,y]=p.v(pass.x,pass.y);c.strokeStyle=guide?.offside?'#ff8b89':'#a9eaff';c.lineWidth=2;c.beginPath();c.arc(x,y,9,0,7);c.stroke();}
+  drawReadPass(c,p,lane,R.opts.presentation?.contrast===true);
   if(lane&&!lane.offside)for(const obstacle of lane.blockers){
    const [x,y]=p.v(obstacle.x,obstacle.y);c.save();c.lineWidth=2;c.strokeStyle='#ffcb71';c.setLineDash([3,3]);
    c.beginPath();c.arc(x,y,13,0,Math.PI*2);c.stroke();c.restore();
@@ -1484,6 +1493,7 @@ function ui(){
  const directions=(!g.restart&&!R.picker&&!variants)?'<div id="turn-direction" class="match-direction"'+(R.movePad||g.plan?'':' hidden')+'>'+pad+distLabel+'</div>':'';
  const restartAims=!variants&&g.restart?.kind==='free'&&shots.length;
 
+ const readCue=!R.picker&&lane?.read?'<p class="yard-read-lane" role="status"><b aria-hidden="true">∕∕</b> Защита ждёт короткий пас по этой линии. На передачу на ход этот штраф не действует.</p>':'';
  const yardCue=firstPass?'Выбери, что важнее: сохранить мяч, продвинуться или сыграть на партнёра. Соперник ответит только после твоего действия.':!R.picker?yardMatchCue(g,R.visibleMoves,act,variants):'';
  const distance=!R.picker&&!variants&&m.storyFixture==='street'?T.attackDistance(g):null;
  const distanceHint=distance?'<p class="district-shot-range" aria-label="До ворот '+Math.ceil(distance.metres)+' м. Для удара нужно приблизиться на '+Math.ceil(distance.needed)+' м">До ворот <b>'+Math.ceil(distance.metres)+' м</b> · для удара ещё '+Math.ceil(distance.needed)+' м</p>':'';
@@ -1491,7 +1501,7 @@ function ui(){
  const districtCue=opts.districtObjective?.(g);
  const scoutHint=districtCue&&opts.districtPassPending?.(g)&&!R.picker?
    (attacking?(a.id==='P09'?'Выбери партнёра и отдай пас.':'Отдай мяч №9: следующий точный пас должен сделать он.'):'Сначала верни мяч команде.'):'';
- P.innerHTML=actionScore(g,clock)+(districtCue?'<p class="district-live-cue" role="status">'+buttonText(districtCue)+(scoutHint?' <small>'+buttonText(scoutHint)+'</small>':'')+'</p>':'')+(yardCue?'<p class="yard-match-cue" role="status">'+buttonText(yardCue)+'</p>':'')+(R.playError?'<p role="alert">Ход не сохранился. Можно повторить действие.</p>':'')+restartDisplay(g.restart)+toolbar+directions+(restartAims?'<div class="match-restart-aims">'+shotButtons+'</div>':'')+
+ P.innerHTML=actionScore(g,clock)+(districtCue?'<p class="district-live-cue" role="status">'+buttonText(districtCue)+(scoutHint?' <small>'+buttonText(scoutHint)+'</small>':'')+'</p>':'')+(yardCue?'<p class="yard-match-cue" role="status">'+buttonText(yardCue)+'</p>':'')+(R.playError?'<p role="alert">Ход не сохранился. Можно повторить действие.</p>':'')+restartDisplay(g.restart)+toolbar+readCue+directions+(restartAims?'<div class="match-restart-aims">'+shotButtons+'</div>':'')+
   '<div class="turn-live-actions">'+(R.picker?'<section class="turn-picker" aria-label="'+pickText+'"><h3>'+(R.nearby?'Игроки рядом':pickText)+'</h3>'+(R.nearby?'<p class="muted">'+(R.nearby.length===1?'Этому игроку сейчас нельзя отдать пас.':'Точки пересеклись. Выбери игрока по номеру и имени.')+'</p>':'')+targetFilters+'<div class="turn-player-grid">'+(list||'<p class="muted">Открытых адресатов нет. Посмотри все варианты.</p>')+'</div>'+(R.nearby?button('allTargets','Показать всех','quiet'):'')+'</section>': '<div id="match-command-list" class="turn-buttons match-command-grid'+(R.moreActions?' match-variants':'')+'">'+
    R.visibleMoves.map(command).join('')+'</div>')+'</div>'+
   (!variants&&!restartAims&&shotButtons?'<div class="match-aim-strip">'+shotButtons+'</div>':'')+shotHint+distanceHint+
