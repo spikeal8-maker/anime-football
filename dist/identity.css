@@ -1962,3 +1962,5 @@ body:has(#root>.story-opening):not(:has(#yard-mobile-nav[aria-expanded=true]))>#
 @keyframes pair-reading-step-a{0%,39%,83%,100%{opacity:0}17%,61%{opacity:1}}
 @keyframes pair-reading-step-b{0%,17%,61%,100%{opacity:0}39%{opacity:1}83%{opacity:0}}
 @keyframes pair-reading-footwork{0%,100%{transform:none}25%{transform:rotate(15deg)}55%{transform:rotate(-14deg)}}
+
+.try-derby{display:flex;align-items:center;flex-wrap:wrap;justify-content:center;gap:.3rem .65rem;margin:.3rem 0;color:#c4d4c9}.try-derby a{display:inline-flex;align-items:center;min-height:44px;padding:0 .25rem;color:#f8d590;text-underline-offset:.18em}.try-derby small{font-size:.78rem}
