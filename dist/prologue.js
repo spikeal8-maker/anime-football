@@ -698,25 +698,27 @@ window.YardPrologue=(()=>{
    '<g class="yard-handoff-orb"><ellipse cy="2" rx="7.5" ry="2" fill="#172922" opacity=".6"/><g class="yard-handoff-spin"><circle r="7.6" fill="#fff3cf" stroke="#3f4d45" stroke-width="1"/>'+balls+'</g></g>'+
    '<g transform="translate(230 313)"><path class="yard-handoff-contact" d="M-9 1l-9 3M8 1l9 3M1-4l5-5" fill="none" stroke="#ffdda0" stroke-width="1.5" stroke-linecap="round"/></g></g>';
  }
- function drill(goals,aim,target,labels,last,invite,short,origin,arrival,ballId,steps,volume=0,friendPreviews=null,introduced=false,resumedShot=null,weather=null,weatherFX=true,alias=null){
+ function drill(goals,aim,target,labels,last,invite,short,origin,arrival,ballId,steps,volume=0,friendPreviews=null,introduced=false,resumedShot=null,weather=null,weatherFX=true,alias=null,tactics=null){
   const sky=yardForecast(weather,weatherFX);
   const borrowed=arrival==='borrow'&&!short&&!last&&!aim&&!invite;
   const ownArrival=(arrival==='repair'||arrival==='buy')&&ballId===arrival&&!short&&!last&&!aim&&!invite;
   const carry=ownArrival?'<g class="yard-owned-carry" transform="translate(224 284)"><g class="yard-owned-carry-beat"><path d="M-11-12q9 1 12 10" fill="none" stroke="#e0a87e" stroke-width="4.5" stroke-linecap="round"/>'+ballFace+'</g></g>':'';
   const pos={left:232,middle:328,right:424};
-  const goalButton={left:'Пробить в левый угол',middle:'Пробить по центру',right:'Пробить в правый угол'};
   const finished=!!invite,lastLane=last&&Object.hasOwn(pos,last.lane)?last.lane:null;
   const hasAim=!finished&&Object.hasOwn(pos,aim);
-  const wrongAim=hasAim&&aim!==target;
+  const wrongAim=!tactics&&hasAim&&aim!==target;
   const savedLane=!last&&!hasAim&&resumedShot&&Object.hasOwn(pos,resumedShot.lane)?resumedShot.lane:null;
   const savedNote=savedLane?'Последний удар: '+labels[savedLane]+(resumedShot.hit?' · попадание':' · мимо'):'';
-  const instruction=finished?'Тренировка завершена':wrongAim?'Это не отмеченная зона':hasAim?'Теперь нажми «Удар»':lastLane&&!last.hit?'Мимо. Попробуй ещё раз':'Нажми на отмеченную зону ворот';
-  const cue=finished?'Три попадания':hasAim?'Прицел: '+labels[aim]+(wrongAim?' · Цель: '+labels[target]:''):lastLane&&!last.hit?'Удар: '+labels[lastLane]+' · Цель: '+labels[target]:(lastLane?'Попадание! · Следующая цель: ':'Цель: ')+labels[target];
+  const outcomes={keeper:'Сосед поймал мяч.',barrier:'Мяч упёрся в барьер.',high:'Мяч прошёл над перекладиной.',goal:'Гол!'};
+  const tacticalNote=outcomes[last?.reason??resumedShot?.reason]??'';
+  const instruction=tactics?(hasAim?'Теперь выбери тип удара':tacticalNote||'Прочитай ворота и выбери направление'):finished?'Тренировка завершена':wrongAim?'Это не отмеченная зона':hasAim?'Теперь нажми «Удар»':lastLane&&!last.hit?'Мимо. Попробуй ещё раз':'Нажми на отмеченную зону ворот';
+  const cue=tactics?(hasAim?'Прицел: '+labels[aim]:'Сосед закрыл '+labels[tactics.keeper]+' · барьер: '+labels[tactics.barrier]):finished?'Три попадания':hasAim?'Прицел: '+labels[aim]+(wrongAim?' · Цель: '+labels[target]:''):lastLane&&!last.hit?'Удар: '+labels[lastLane]+' · Цель: '+labels[target]:(lastLane?'Попадание! · Следующая цель: ':'Цель: ')+labels[target];
   const firstBallLabels={borrow:'Одолженный мяч',repair:'Починенный мяч',buy:'Купленный мяч'};
   const ballTag=goals===0&&!hasAim&&!lastLane&&!finished&&Object.hasOwn(firstBallLabels,ballId)?
    '<p class="yard-first-ball-tag">'+icons[ballId]+'<span>'+firstBallLabels[ballId]+'</span></p>':'';
   const completed=new Set(Array.isArray(steps)?steps.slice(0,goals).filter(id=>Object.hasOwn(pos,id)):[]);
-  const end=lastLane?(last.hit?[pos[lastLane],207]:[lastLane==='left'?170:lastLane==='right'?486:328,246]):[230,313];
+  const previous=last?.reason??null;
+  const end=lastLane&&previous==='keeper'?[pos[lastLane],230]:lastLane&&previous==='barrier'?[pos[lastLane],253]:lastLane&&previous==='high'?[pos[lastLane],173]:lastLane?(last.hit?[pos[lastLane],207]:[lastLane==='left'?170:lastLane==='right'?486:328,246]):[230,313];
   const [x,y]=end;
   const netHit=lastLane&&last.hit?' data-yard-hit="'+lastLane+'"':'';
   const kickContact=lastLane&&!short?'<g transform="translate(230 313)" aria-hidden="true"><g class="yard-kick-contact"><path d="M-8 0q-13 1-21 5m22-2q-7 3-11 7m15-5-6 8" fill="none" stroke="#9e946c" stroke-opacity=".60" stroke-width="1.05" stroke-linecap="round"/><circle cx="-12" cy="4" r="1.5" fill="#a79c71"/><circle cx="-23" cy="7" r="1.1" fill="#a79c71"/></g></g>':'';
@@ -736,19 +738,20 @@ window.YardPrologue=(()=>{
     '<img src="'+portrait+'" alt="" decoding="async" data-friend-portrait="'+id+'"></span>':icon;
    return '<button type="button" data-action="roadInvite:'+id+'" aria-label="Позвать: '+p.name+'"'+(plan?' aria-describedby="yard-friend-'+id+'"':'')+'>'+face+'<span><b>'+p.name+'</b><small>'+inviteHints[id]+'</small>'+friendBenefit(id,plan)+'</span></button>';
   }).join('')+'</div>':'';
-  const objective=finished?'Выбери, кого позовёшь. Вместе разучите передачи перед дерби.':'Попади в три зоны ворот. Потом сможешь позвать друга и начать собирать команду на дерби.';
-  const guided=!finished&&!hasAim&&Object.hasOwn(goalButton,target)?'<button class="yard-guided-kick" type="button" data-action="roadGuidedKick:'+target+'" aria-describedby="yard-training-goal">'+icons.shot+'<span>'+goalButton[target]+'</span></button>':'';
-  return '<section class="yard-intro yard-drill'+(borrowed?' yard-ball-arrived':'')+(ownArrival?' yard-own-ball-arrived':'')+(finished?' yard-invitation':'')+(!finished&&lastLane&&!short?' yard-reset-ball':'')+(finished&&lastLane&&last.hit?' yard-invitation-arrival':'')+(short?' yard-short':'')+'" aria-labelledby="yard-title"><div class="yard-window"'+ballLook(ballId)+' data-shot="'+(lastLane?(last.hit?'hit':'miss'):'ready')+'" style="--yard-end-x:'+x+'px;--yard-end-y:'+y+'px"'+reaction+netHit+'>'+art(true,'',sky.overlay+(borrowed?handoff():choiceArt+carry)+path+kickContact,false,sky.backdrop,true)+'<div class="yard-scrim"></div>'+
+  const blockers=tactics?'<g class="yard-shot-blockers" aria-hidden="true"><g transform="translate('+pos[tactics.keeper]+' 220)">'+player(0,0,'#e0a448','yard-training-keeper','',false,'neighbour')+'</g><g transform="translate('+pos[tactics.barrier]+' 250)"><rect x="-25" y="-19" width="50" height="17" rx="3" fill="#d79459" stroke="#332d26" stroke-width="2"/><path d="m-21 -3 11-14m4 14 11-14m4 14 11-14" stroke="#ffdeb0" stroke-width="3"/></g></g>':'';
+  const control=!tactics?'':hasAim?'<div class="yard-shot-types"><button type="button" class="yard-kick" data-action="roadKick:ground">'+icons.shot+'Низом</button><button type="button" class="yard-kick" data-action="roadKick:loft">'+icons.shot+'Верхом</button></div>':'<div class="yard-aim-choices" aria-label="Куда бить">'+[['left','Влево'],['middle','По центру'],['right','Вправо']].map(([lane,title])=>'<button type="button" class="yard-aim-pick" data-action="roadAim:'+lane+'">'+title+'</button>').join('')+'</div>';
+  const objective=finished?'Выбери, кого позовёшь. Вместе разучите передачи перед дерби.':'Забей трижды, чтобы позвать друга на тренировку. Низом пробей в свободную зону; верхом перебрось низкий барьер. Не бей туда, где стоит вратарь.';
+  return '<section class="yard-intro yard-drill'+(borrowed?' yard-ball-arrived':'')+(ownArrival?' yard-own-ball-arrived':'')+(finished?' yard-invitation':'')+(!finished&&lastLane&&!short?' yard-reset-ball':'')+(finished&&lastLane&&last.hit?' yard-invitation-arrival':'')+(short?' yard-short':'')+'" aria-labelledby="yard-title"><div class="yard-window"'+ballLook(ballId)+' data-shot="'+(lastLane?(last.hit?'hit':'miss'):'ready')+'"'+(['ground','loft'].includes(last?.style)?' data-shot-style="'+last.style+'"':'')+' style="--yard-end-x:'+x+'px;--yard-end-y:'+y+'px"'+reaction+netHit+'>'+art(true,'',sky.overlay+(borrowed?handoff():choiceArt+carry)+blockers+path+kickContact,false,sky.backdrop,true)+'<div class="yard-scrim"></div>'+
    '<div class="yard-title"><span>Глава 01 · Тренировка во дворе</span><h2 id="yard-title">'+(finished?'Кого позвать?':'Три удара до темноты')+'</h2>'+ballTag+'</div>'+
    (finished?'':'<button class="yard-drill-audio" type="button" data-action="yardEffects" aria-label="Звуки игры" aria-pressed="'+(volume>0)+'" title="'+(volume>0?'Выключить звуки игры':'Включить звуки игры')+'">'+svg('<path d="M4 9v6h4l5 4V5L8 9z"/>'
     +(volume>0?'<path d="M17 9q4 3 0 6m2-9q6 6 0 12"/>':'<path d="m17 10 4 4m0-4-4 4"/>'))+'</button>')+
    (borrowed?'<p class="yard-handoff-line" aria-hidden="true"><b>Сосед:</b> «'+(alias?escapeText(alias)+', вот мяч.':introduced?'Алекс, вот мяч.':'Вот мяч.')+' Попробуй попасть в левый угол».</p>':'')+
-   (finished?'':'<div class="yard-goal-hotspots" role="group" aria-label="Зоны ворот">'+Object.entries(labels).map(([id,name])=>'<button type="button" data-action="roadAim:'+id+'" style="--yard-zone:'+100*pos[id]/640+'%" class="yard-zone'+(id===target?' road-target':'')+(completed.has(id)?' yard-zone-done':'')+'" aria-label="Целиться: '+name+(completed.has(id)?', цель пройдена':id===target?', текущая цель':'')+'" aria-pressed="'+(aim===id)+'"'+'><span aria-hidden="true">'+(completed.has(id)?'✓':'◎')+'</span></button>').join('')+'</div>')+'</div>'+
-   '<div class="yard-drill-bar"><p class="yard-training-goal" id="yard-training-goal">'+objective+'</p>'+guided+(finished?'':'<button type="button" data-action="roadKick" class="yard-kick"'+(!aim?' disabled hidden':'')+'>'+icons.shot+'<span>Удар</span></button>')+
+   (finished?'':'<div class="yard-goal-hotspots" role="group" aria-label="Зоны ворот">'+Object.entries(labels).map(([id,name])=>'<button type="button" data-action="roadAim:'+id+'" style="--yard-zone:'+100*pos[id]/640+'%" class="yard-zone'+(!tactics&&id===target?' road-target':'')+(completed.has(id)?' yard-zone-done':'')+'" aria-label="Целиться: '+name+(completed.has(id)?', цель пройдена':!tactics&&id===target?', текущая цель':'')+'" aria-pressed="'+(aim===id)+'"'+'><span aria-hidden="true">'+(completed.has(id)?'✓':'◎')+'</span></button>').join('')+'</div>')+'</div>'+
+   '<div class="yard-drill-bar"><p class="yard-training-goal" id="yard-training-goal">'+objective+'</p>'+control+(finished||tactics?'':'<button type="button" data-action="roadKick" class="yard-kick"'+(!aim?' disabled hidden':'')+'>'+icons.shot+'<span>Удар</span></button>')+
    '<p role="status" class="yard-drill-cue"><strong>'+instruction+'</strong><small>'+cue+(savedNote?' · '+savedNote:'')+'</small></p><b aria-label="Попадания: '+goals+' из 3">'+goals+'/3</b>'+
    (!short&&lastLane&&!finished?'<button class="yard-drill-replay" type="button" data-action="replayYardShot" aria-label="Повторить анимацию последнего удара" title="Повторить анимацию удара">'+icons.replay+'</button>':'')+'</div>'+
    (finished?'<div class="yard-drill-next">'+choices+'</div>':'')+
-   '<p class="yard-reader">'+origin+(borrowed?(alias?' Ты подходишь, сосед подкатывает тебе мяч.':' Алекс подбегает, сосед подкатывает ему мяч.'):ownArrival?(alias?' Ты ставишь мяч перед воротами.':' Алекс ставит свой мяч перед воротами.'):readyBall?' Рен подбирает откатившийся мяч, а Лео выбегает на свободное место.':'')+(finished?' Теперь выбери товарища.':' Выбери зону цели и нажми «Удар».')+'</p></section>';
+   '<p class="yard-reader">'+origin+(borrowed?(alias?' Ты подходишь, сосед подкатывает тебе мяч.':' Алекс подбегает, сосед подкатывает ему мяч.'):ownArrival?(alias?' Ты ставишь мяч перед воротами.':' Алекс ставит свой мяч перед воротами.'):readyBall?' Рен подбирает откатившийся мяч, а Лео выбегает на свободное место.':'')+(finished?' Теперь выбери товарища.':tactics?' Сравни расположение вратаря и барьера, затем выбери направление и тип удара.':' Выбери зону цели и нажми «Удар».')+'</p></section>';
  }
  const pairXY=([x,y])=>[Math.round(133+x*3.95),Math.round(168+y*1.48)];
  const pairGroundXY=point=>{const [x,y]=pairXY(point);return [x,y+18];};

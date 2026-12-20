@@ -183,20 +183,35 @@ function giveBackBall(s){
  F.log(s,heroCopy(s,after?'Алекс вернул соседу одолженный мяч после дворового дерби.':'Алекс вернул соседу мяч, как обещал. На матч команда принесёт свой.'));
  return true;
 }
-function soloShot(s,lane){
- if(roadStage(s)!=='solo'||yardBallReceipt(s)||!Object.hasOwn(soloLabels,lane))return null;
- const x=s.campaign.solo,hit=lane===soloTargets[x.goals];
+const soloLayouts=[{open:'left',keeper:'middle',barrier:'right'},{open:'right',keeper:'left',barrier:'middle'},{open:'middle',keeper:'right',barrier:'left'}];
+function soloChallenge(goals){const q=soloLayouts[goals];return q?{...q}:null}
+function soloShotOutcome(layout,lane,style){
+ if(lane===layout.keeper)return 'keeper';
+ if(lane===layout.barrier)return style==='loft'?'goal':'barrier';
+ return style==='ground'?'goal':'high';
+}
+function soloShot(s,lane,style=null){
+ if(roadStage(s)!=='solo'||yardBallReceipt(s)||!Object.hasOwn(soloLabels,lane)||![null,'ground','loft'].includes(style))return null;
+ const x=s.campaign.solo,layout=soloChallenge(x.goals);
+ if(!layout)return null;
+ const reason=style?soloShotOutcome(layout,lane,style):null;
+ const hit=style?reason==='goal':lane===soloTargets[x.goals];
  x.attempts++;if(hit)x.goals++;
- x.lastShot={lane,hit,goals:x.goals,attempt:x.attempts};
- return {hit,goals:x.goals,lane};
+ x.lastShot={lane,hit,goals:x.goals,attempt:x.attempts,...(style?{style,reason}:{})};
+ return {hit,goals:x.goals,lane,...(style?{style,reason}:{})};
 }
 function savedSoloShot(s){
  if(!['solo','invite'].includes(roadStage(s))||yardBallReceipt(s))return null;
  const solo=s.campaign.solo,shot=solo.lastShot;
  if(!shot||shot.attempt!==solo.attempts||shot.goals!==solo.goals||!Number.isSafeInteger(shot.attempt)||
   shot.attempt<Math.max(1,shot.goals)||typeof shot.hit!=='boolean'||!Object.hasOwn(soloLabels,shot.lane))return null;
- const target=soloTargets[solo.goals-(shot.hit?1:0)];
- if(!target||shot.hit!==(shot.lane===target))return null;
+ const round=solo.goals-(shot.hit?1:0),layout=soloChallenge(round);
+ if(!layout)return null;
+ if(shot.style!==undefined){
+  if(!['ground','loft'].includes(shot.style)||soloShotOutcome(layout,shot.lane,shot.style)!==shot.reason||shot.hit!==(shot.reason==='goal'))return null;
+  return {lane:shot.lane,hit:shot.hit,goals:shot.goals,style:shot.style,reason:shot.reason};
+ }
+ if(shot.hit!==(shot.lane===layout.open))return null;
  return {lane:shot.lane,hit:shot.hit,goals:shot.goals};
 }
 function invitePreview(s,id){
@@ -742,5 +757,5 @@ function recordRoad(s,m){
  F.log(s,id==='yard'?'Дворовой матч сыгран. Пора выбрать, что делать с командой.':'Кубок районов сыгран. Начинается путь городского клуба.');
  return true;
 }
-return {chapters,find,entry,hero,normalizeHeroName,heroAlias,nameHero,heroCopy,status,next,chapterProgress,effects,choicePreview,choose,callback,road,routes,beginRoad,prepareRoadIntro,firstBalls,pickFirstBall,pumpFirstBall,yardBallReceipt,deferYardBallReceipt,dismissYardBallReceipt,borrowedBallReturn,yardMatchBall,giveBackBall,roadStage,roadFixture,chooseRoad,roadRouteText,roadRoutePreview,recordRoad,soloTargets,soloLabels,soloShot,savedSoloShot,invites,invitePreview,inviteRoad,cityRoutes,cityGearPreview,cityDecision,recordCity,cityDebrief,cityTrialProgress,cityRoleObjective,cityMatchObjective,cityRoleMilestones,cityMatchCredit,recordCityTraining,recordCityFollowup,stationFixture,nationalEntry,friendPrep,helpFriend,pairScene,savedPairPass,pairChoice,pairReceipt,yardTrainingLink,yardCaptains,yardRoles,yardRecruits,yardRecruitPreview,yardCaptainChoices,pickYard,canReviseYardRole,reviseYardRole,reviseYardCaptain,yardDebrief,pickYardDebrief,yardNet,tieYardNet,applyYardSetup,districtSaveValid,districtTable,districtCalendar,districtArrival,districtOpeningPreview,districtPrevious,districtNext,districtFinish};
+return {chapters,find,entry,hero,normalizeHeroName,heroAlias,nameHero,heroCopy,status,next,chapterProgress,effects,choicePreview,choose,callback,road,routes,beginRoad,prepareRoadIntro,firstBalls,pickFirstBall,pumpFirstBall,yardBallReceipt,deferYardBallReceipt,dismissYardBallReceipt,borrowedBallReturn,yardMatchBall,giveBackBall,roadStage,roadFixture,chooseRoad,roadRouteText,roadRoutePreview,recordRoad,soloTargets,soloLabels,soloChallenge,soloShot,savedSoloShot,invites,invitePreview,inviteRoad,cityRoutes,cityGearPreview,cityDecision,recordCity,cityDebrief,cityTrialProgress,cityRoleObjective,cityMatchObjective,cityRoleMilestones,cityMatchCredit,recordCityTraining,recordCityFollowup,stationFixture,nationalEntry,friendPrep,helpFriend,pairScene,savedPairPass,pairChoice,pairReceipt,yardTrainingLink,yardCaptains,yardRoles,yardRecruits,yardRecruitPreview,yardCaptainChoices,pickYard,canReviseYardRole,reviseYardRole,reviseYardCaptain,yardDebrief,pickYardDebrief,yardNet,tieYardNet,applyYardSetup,districtSaveValid,districtTable,districtCalendar,districtArrival,districtOpeningPreview,districtPrevious,districtNext,districtFinish};
 });

@@ -529,7 +529,7 @@ body.in-turn{background:#0e1614}
 .yard-drill [data-shot=hit] .yard-drill-ball,.yard-drill [data-shot=miss] .yard-drill-ball{animation:yard-training-ball .76s cubic-bezier(.42,.05,.3,1) both}
 .yard-drill [data-shot=hit] .yard-drill-bounce,.yard-drill [data-shot=miss] .yard-drill-bounce{animation:yard-training-spin .76s linear both}
 .yard-drill [data-shot=hit] .yard-shooter .yard-leg-front,.yard-drill [data-shot=miss] .yard-shooter .yard-leg-front{transform-origin:2px 9px;animation:yard-training-kick .55s both}
-@keyframes yard-training-ball{0%,27%{transform:translate(230px,313px)}67%{transform:translate(calc((230px + var(--yard-end-x)) / 2 + 8px),calc((313px + var(--yard-end-y)) / 2 - 38px))}100%{transform:translate(var(--yard-end-x),var(--yard-end-y))}}
+@keyframes yard-training-ball{0%,27%{transform:translate(230px,313px)}67%{transform:translate(calc((230px + var(--yard-end-x)) / 2 + 8px),calc((313px + var(--yard-end-y)) / 2 - var(--yard-shot-lift,38px)))}100%{transform:translate(var(--yard-end-x),var(--yard-end-y))}}
 @keyframes yard-training-spin{0%,27%{transform:rotate(0deg)}100%{transform:rotate(390deg)}}
 @keyframes yard-training-kick{0%,100%{transform:none}17%{transform:rotate(19deg)}37%{transform:rotate(-22deg)}51%{transform:rotate(-31deg)}}
 @keyframes yard-net{0%,100%{opacity:1;transform:none}40%{opacity:.68;transform:translate(2px,1px)}}
@@ -1839,12 +1839,13 @@ body:has(#root>.story-opening):not(:has(#yard-mobile-nav[aria-expanded=true]))>#
 .yard-drill-bar{flex-wrap:wrap}
 .yard-drill-bar .yard-training-goal{flex:1 0 100%;color:#f1e8cc;font-size:clamp(.76rem,2.8vw,.9rem);line-height:1.24}
 .yard-drill-bar .yard-kick[hidden]{display:none!important}
-.yard-guided-kick{min-height:44px;padding:.42rem .66rem;display:inline-flex;align-items:center;justify-content:center;gap:.38rem;background:#f7cf80;border:1px solid #ffdfa0;color:#242116;font-weight:800;border-radius:8px;line-height:1.15;text-align:left}
-.yard-guided-kick svg{width:18px;height:18px;flex:none}
-.yard-guided-kick:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .yard-pair-next strong{color:#ffdfa0}
 
 #turn-panel .match-command-grid .match-first-pass{grid-column:1/-1;min-height:44px;border-color:#fbd68a;background:#4e3a22;color:#fff0ca}
 #turn-panel .match-command-grid .match-first-pass .match-command-word{white-space:normal;font-weight:800;text-align:left}
 
 .yard-next-goal{margin:.25rem 0 .45rem;padding:.38rem .5rem;background:#273e32;color:#fff0ce;border-inline-start:2px solid #ffd486;line-height:1.3}
+
+.yard-shot-types,.yard-aim-choices{display:flex;gap:5px;flex-wrap:wrap}.yard-aim-pick{min-height:44px;padding:.36rem .55rem;border:1px solid #a6b99f;border-radius:8px;background:#30473c;color:#fff0ce;font-weight:750}.yard-shot-types .yard-kick{min-height:44px}
+
+.yard-drill [data-shot-style=ground]{--yard-shot-lift:7px}.yard-drill [data-shot-style=loft]{--yard-shot-lift:59px}

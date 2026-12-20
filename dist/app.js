@@ -339,7 +339,7 @@ function soloScene(){
  const origin=reportEscape(Story.heroCopy(s,Object.hasOwn(Story.firstBalls,ballId??'')?Story.firstBalls[ballId].text:'Сосед одолжил Алексу мяч.'));
  const arrival=yardBallArrival;yardBallArrival=null;
  return YardPrologue.drill(solo.goals,roadAim,targets[solo.goals],labels,roadShotResult,stage==='invite'?Story.invites:null,Presentation.read(s).reduce,origin,arrival,ballId,Story.soloTargets,Presentation.read(s).volume,
-  stage==='invite'?Object.fromEntries(Object.keys(Story.invites).map(id=>[id,Story.invitePreview(s,id)])):null,Boolean(Story.heroAlias(s)),!roadAim&&!roadShotResult?Story.savedSoloShot(s):null,F.forecastWeather(s.day),Presentation.read(s).weatherFX,Story.heroAlias(s));
+  stage==='invite'?Object.fromEntries(Object.keys(Story.invites).map(id=>[id,Story.invitePreview(s,id)])):null,Boolean(Story.heroAlias(s)),!roadAim&&!roadShotResult?Story.savedSoloShot(s):null,F.forecastWeather(s.day),Presentation.read(s).weatherFX,Story.heroAlias(s),stage==='solo'?Story.soloChallenge(solo.goals):null);
 }
 function pairStory(){
  const q=Story.pairScene(s),story=s.campaign.solo,friend=Story.invites[story.invite];
@@ -2452,7 +2452,7 @@ if(['replayYardIntro','stopOpeningAudio','pauseOpening','restartOpening','nextOp
 if(k==='leaveYardRoute'&&tab==='career'&&!MatchSave.read(s)){
  const next=structuredClone(s),route=Story.yardBallReceipt(next);
  if(!route||!Story.dismissYardBallReceipt(next))return;
- if(save(next)){s=next;yardBallArrival=route==='borrow'?null:route;render();($('.yard-guided-kick')??$('.road-target'))?.focus({preventScroll:true});}
+ if(save(next)){s=next;yardBallArrival=route==='borrow'?null:route;render();($('.yard-aim-pick')??$('.road-target'))?.focus({preventScroll:true});}
  else toast('Не удалось сохранить переход к тренировке. Попробуй ещё раз.');
  return;
 }
@@ -2465,7 +2465,7 @@ if(['pickFirstBall','pumpFirstBall'].includes(k)&&tab==='career'&&!MatchSave.rea
  const changed=k==='pickFirstBall'?Story.pickFirstBall(next,v):Story.pumpFirstBall(next);
  if(changed){
   Story.deferYardBallReceipt(next);
-  if(save(next)){stopOpening();openingNameDraft=null;s=next;yardBallArrival=k==='pickFirstBall'&&v==='repair'?v:null;render();$('[data-action="pumpFirstBall"], [data-action="leaveYardRoute"], .yard-guided-kick, .road-target')?.focus({preventScroll:true});}
+  if(save(next)){stopOpening();openingNameDraft=null;s=next;yardBallArrival=k==='pickFirstBall'&&v==='repair'?v:null;render();$('[data-action="pumpFirstBall"], [data-action="leaveYardRoute"], .yard-aim-pick, .road-target')?.focus({preventScroll:true});}
   else toast('Выбор не сохранился. Попробуй ещё раз.');
  }return;
 }
@@ -2481,7 +2481,7 @@ if(k==='yardEffects'&&tab==='career'&&!MatchSave.read(s)){
  return;
 }
 if(k==='roadAim'&&tab==='career'&&!Story.yardBallReceipt(s)&&Story.roadStage(s)==='solo'&&!MatchSave.read(s)&&Object.hasOwn(Story.soloLabels,v)){
- stopYardShot();roadAim=v;roadShotResult=null;render();$('[data-action="roadKick"]')?.focus({preventScroll:true});return
+ stopYardShot();roadAim=v;roadShotResult=null;render();$('[data-action="roadKick:ground"], [data-action="roadKick"]')?.focus({preventScroll:true});return
 }
 if(k==='replayYardShot'&&tab==='career'&&Story.roadStage(s)==='solo'&&!MatchSave.read(s)){
  if(!roadShotResult||roadAim||yardMotionReduced(Presentation.read(s)))return;
@@ -2489,13 +2489,11 @@ if(k==='replayYardShot'&&tab==='career'&&Story.roadStage(s)==='solo'&&!MatchSave
  if(shot){shot.replaceWith(shot.cloneNode(true));cueYardShot(roadShotResult);}
  return;
 }
-if((k==='roadKick'||k==='roadGuidedKick')&&tab==='career'&&Story.roadStage(s)==='solo'&&!Story.yardBallReceipt(s)&&!MatchSave.read(s)){
- const target=Story.soloTargets[s.campaign.solo.goals];
- const lane=k==='roadKick'?roadAim:!roadAim&&v===target?v:null;
- if(!lane)return;
- const next=structuredClone(s),result=Story.soloShot(next,lane);
+if(k==='roadKick'&&tab==='career'&&Story.roadStage(s)==='solo'&&!Story.yardBallReceipt(s)&&!MatchSave.read(s)&&roadAim){
+ if(v&&!['ground','loft'].includes(v))return;
+ const next=structuredClone(s),result=Story.soloShot(next,roadAim,v||'ground');
  if(result&&save(next)){
-  s=next;roadAim=null;roadShotResult=result;render();($('.yard-guided-kick')??$('.road-target:not(:disabled), button[data-action^="roadInvite:"]'))?.focus({preventScroll:true});
+  s=next;roadAim=null;roadShotResult=result;render();($('.yard-aim-pick')??$('.road-target:not(:disabled), button[data-action^="roadInvite:"]'))?.focus({preventScroll:true});
   cueYardShot(result);
  }
  else toast('Удар не записался. Попробуй ещё раз.');
