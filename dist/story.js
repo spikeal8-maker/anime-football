@@ -168,7 +168,7 @@ function borrowedBallReturn(s){
  if(b.returned===true)return 'returned';
  if(s.pendingMatch)return null;
  const stage=roadStage(s),score=c.results?.yard?.score;
- if(stage==='decision'&&Array.isArray(score)&&score.length===2&&score.every(x=>Number.isSafeInteger(x)&&x>=0))return 'available';
+ if((stage==='decision'||stage==='street'&&districtNext(s)?.districtKey==='D-G1')&&districtScore(score))return 'available';
  return ['yard-recruit','yard-captain','yard-role'].includes(stage)?'available':null;
 }
 function yardMatchBall(s){
@@ -178,9 +178,9 @@ function yardMatchBall(s){
 }
 function giveBackBall(s){
  if(borrowedBallReturn(s)!=='available')return false;
- const after=roadStage(s)==='decision',b=s.campaign.firstBall;
- b.returned=true;if(after)b.returnedAfterMatch=true;
- F.log(s,heroCopy(s,after?'Алекс вернул соседу одолженный мяч после дворового дерби.':'Алекс вернул соседу мяч, как обещал. На матч команда принесёт свой.'));
+ const stage=roadStage(s),after=stage==='decision'||stage==='street',b=s.campaign.firstBall;
+ b.returned=true;if(after)b.returnedAfterMatch=true;if(stage==='street')b.returnedBeforeCup=true;
+ F.log(s,heroCopy(s,stage==='street'?'По дороге на Кубок Алекс вернул соседу одолженный мяч.':after?'Алекс вернул соседу одолженный мяч после дворового дерби.':'Алекс вернул соседу мяч, как обещал. На матч команда принесёт свой.'));
  return true;
 }
 const soloLayouts=[{open:'left',keeper:'middle',barrier:'right'},{open:'right',keeper:'left',barrier:'middle'},{open:'middle',keeper:'right',barrier:'left'}];
@@ -812,8 +812,9 @@ function districtArrival(s,fixture){
  });
  const friend=Object.hasOwn(invites,c.solo?.invite??'')?c.solo.invite:null;
  const supporters=c.route==='open'&&!!yardNetFact(c);
- const echo=yardDebriefEcho(s);
- return {id:c.route,changes,friend:c.route==='open'?friend:null,supporters,...(echo?{echo}:{})};
+ const echo=yardDebriefEcho(s),loan=borrowedBallReturn(s);
+ const ball=loan==='available'?'available':loan==='returned'&&c.firstBall.returnedBeforeCup===true?'returned':null;
+ return {id:c.route,changes,friend:c.route==='open'?friend:null,supporters,...(echo?{echo}:{}),...(ball?{ball}:{})};
 }
 const districtResetPlans=Object.freeze({
  film:Object.freeze({label:'Разобрать передачу вместе',focus:8,energy:-6}),

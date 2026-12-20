@@ -2779,7 +2779,7 @@ if(k==='roadInvite'&&tab==='career'&&!MatchSave.read(s)){
 if(k==='giveBackYardBall'&&tab==='career'&&!MatchSave.read(s)){
  const next=structuredClone(s);
  if(Story.giveBackBall(next)){
-  if(save(next)){s=next;const after=next.campaign.firstBall.returnedAfterMatch===true;pairMotion=after?null:{returned:true};render();$(after?'.yard-aftermath [data-action^="roadChoice:"]':'.yard-lineup #yard-title')?.focus({preventScroll:true});}
+  if(save(next)){s=next;const after=next.campaign.firstBall.returnedAfterMatch===true;pairMotion=after?null:{returned:true};render();$(next.campaign.firstBall.returnedBeforeCup===true?'.yard-district [data-action="roadMatch:street"]':after?'.yard-aftermath [data-action^="roadChoice:"]':'.yard-lineup #yard-title')?.focus({preventScroll:true});}
   else toast('Возврат не сохранился. Попробуй ещё раз.');
  }
  return;
