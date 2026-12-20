@@ -2707,6 +2707,10 @@ if(k==='yardEffects'&&tab==='career'&&!MatchSave.read(s)){
 if(k==='roadAim'&&tab==='career'&&!Story.yardBallReceipt(s)&&Story.roadStage(s)==='solo'&&!MatchSave.read(s)&&Object.hasOwn(Story.soloLabels,v)){
  stopYardShot();roadAim=v;roadShotResult=null;render();$('[data-action="roadKick:ground"], [data-action="roadKick"]')?.focus({preventScroll:true});return
 }
+if(k==='roadAimBack'&&tab==='career'&&Story.roadStage(s)==='solo'&&!MatchSave.read(s)&&roadAim){
+ const previous=roadAim;roadAim=null;render();
+ root.querySelector('.yard-aim-choices [data-action="roadAim:'+previous+'"]')?.focus({preventScroll:true});return;
+}
 if(k==='replayYardShot'&&tab==='career'&&Story.roadStage(s)==='solo'&&!MatchSave.read(s)){
  if(!roadShotResult||roadAim||yardMotionReduced(Presentation.read(s)))return;
  const shot=root.querySelector('.yard-drill [data-shot]:not([data-shot="ready"]) .yard-art');

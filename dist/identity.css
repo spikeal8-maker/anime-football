@@ -1897,3 +1897,29 @@ body:has(#root>.story-opening):not(:has(#yard-mobile-nav[aria-expanded=true]))>#
 .city-kickoff-plans{margin:.35rem 0}
 .city-kickoff-plans summary{color:#e8d4aa;font-size:.81rem}
 .city-kickoff-plans .district-plan{margin:.25rem 0}
+
+
+/* One small, stable control dock; the rules don't push the field off-screen. */
+.yard-drill .yard-drill-bar{display:grid;grid-template-columns:minmax(0,1fr);gap:.32rem;align-content:start}
+.yard-drill-progress,.yard-drill-feedback{display:flex;gap:.5rem;align-items:center;justify-content:space-between;min-width:0}
+.yard-drill-progress .yard-training-goal{flex:1 1 auto}
+.yard-drill-progress b{flex:none;color:#ffe1a1;font-variant-numeric:tabular-nums}
+.yard-drill-controls:empty{display:none}
+.yard-drill-controls .yard-aim-choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.yard-drill-controls .yard-shot-types{display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) 44px}
+.yard-drill-controls :is(button,.yard-kick),.yard-aim-back{min-width:0;min-height:44px;justify-content:center;padding:4px 5px}
+.yard-aim-back svg{width:19px;height:19px}
+.yard-drill-help{font-size:.75rem;color:#e2e9d7;line-height:1.2}
+.yard-drill-help summary{min-height:44px;display:flex;align-items:center;cursor:pointer;width:max-content;max-width:100%;padding-inline:.25rem}
+.yard-drill-help summary::before{content:"▸";margin-inline-end:.4rem}
+.yard-drill-help[open] summary::before{content:"▾"}
+.yard-drill-help p{padding:0 .25rem .3rem}
+@media(max-width:480px){
+ .yard-drill-progress .yard-training-goal{font-size:clamp(.72rem,3.1vw,.87rem)}
+ .yard-drill-controls :is(.yard-aim-pick,.yard-kick){font-size:clamp(.74rem,3.3vw,.88rem)}
+ .yard-drill-controls .yard-kick svg{width:15px;height:15px}
+}
+@media(max-height:520px) and (orientation:landscape){
+ [data-opening-frame].yard-drill .yard-window{width:min(100%,calc((100svh - 88px) * 1.81818));justify-self:center}
+ .yard-drill .yard-drill-bar{width:100%;box-sizing:border-box}
+}
