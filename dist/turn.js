@@ -1054,8 +1054,10 @@ function half(g){
  if(g.phase==='extraStart')return flip(g,1,0);
  if(g.phase!=='half')return false;
  const before=g.districtFirstPlan?.kickoff;
- if(Plans.districtBreak(g)&&before!==g.m.playStyle&&Plans.valid(g.m.playStyle))
-  g.m.districtHalf={from:before,to:g.m.playStyle,score:[...g.m.score]};
+ if(Plans.districtBreak(g)&&before!==g.m.playStyle&&Plans.valid(g.m.playStyle)){
+  const boundary=g.timeline?.at(-1);
+  g.m.districtHalf={from:before,to:g.m.playStyle,score:[...g.m.score],...(Number.isSafeInteger(boundary?.event)?{event:boundary.event}:{})};
+ }
  const handoff=g.m.worldCoach;
  if(handoff?.from&&Plans.valid(handoff.from)&&Plans.valid(g.m.playStyle)&&g.m.playStyle!==handoff.from&&g.m.half===1){
   handoff.half={from:handoff.from,to:g.m.playStyle,score:[...g.m.score]};

@@ -1,4 +1,4 @@
-(function(root,factory){const c=factory();if(typeof module!=='undefined')module.exports=c;else root.MatchReport=c})(globalThis,()=>{
+(function(root,factory){const c=factory(()=>typeof module==='undefined'?root.Tactics:require('./tactics'));if(typeof module!=='undefined')module.exports=c;else root.MatchReport=c})(globalThis,tactics=>{
 function record(s,g,kind){
  const m=g?.m;if(g?.phase!=='end'||m?.phase!=='FINISHED'||!m.matchId)return false;
  if(kind==='short'&&m.storyFixture==='yard'&&s.campaign?.results?.yard?.matchId===m.matchId)kind='yard';
@@ -20,7 +20,13 @@ function record(s,g,kind){
   }
  }
  if(kind==='yard'||kind==='district')report.home='Двор Рэя';
- if(kind==='district')report.districtKey=m.storyDistrictKey;
+ if(kind==='district'){
+  report.districtKey=m.storyDistrictKey;
+  if(m.half===2&&m.districtHalf?.from===g.districtFirstPlan?.kickoff&&m.districtHalf?.to===m.playStyle){
+   const receipt=districtHalfReceipt(s,{...report,districtHalf:m.districtHalf});
+   if(receipt)report.districtHalf=receipt;
+  }
+ }
  const delay=m.stormDelay;
  if(m.weather==='гроза'&&delay?.resumed===true&&[4,5,6].includes(delay.round)&&delay.minute===delay.round*5)
   report.stormDelay={minute:delay.minute,round:delay.round};
@@ -151,6 +157,19 @@ function districtOpenArchive(s){
  });
  return targets.every(Boolean)&&targets[0].id!==targets[1].id&&targets[0].event!==targets[1].event?{report:r,targets}:null;
 }
+function districtHalfReceipt(s,r){
+ const key=r?.districtKey,t=r?.districtHalf,plans=tactics();
+ const row=s.campaign?.district?.group?.[key==='D-G2'?1:key==='D-G3'?2:-1];
+ const pair=a=>Array.isArray(a)&&a.length===2&&a.every(x=>Number.isSafeInteger(x)&&x>=0);
+ if(r?.kind!=='district'||r.partial!==false||!t||!plans?.valid(t.from)||!plans.valid(t.to)||t.from===t.to||
+   !row||row.key!==key||row.matchId!==r.id||row.day!==r.day||row.opponent!==r.opponent||
+   !pair(t.score)||!pair(row.score)||!pair(r.score)||r.score.some((x,i)=>x!==row.score[i]||x<t.score[i])||
+   !Array.isArray(r.turns)||!Number.isSafeInteger(t.event)||t.event<=0)return null;
+ const hits=r.turns.filter(x=>x?.event===t.event),last=hits[0];
+ if(hits.length!==1||last.minute!==45||!pair(last.score)||last.score.some((x,i)=>x!==t.score[i])||
+   !r.turns.slice(r.turns.indexOf(last)+1).some(x=>x?.event>t.event&&x.minute>45))return null;
+ return {from:t.from,to:t.to,score:[...t.score],event:t.event};
+}
 function districtOpponentRead(s,fixture){
  if(fixture?.districtKey!=='D-G2')return null;
  const row=s.campaign?.district?.group?.[0],r=typeof row?.matchId==='string'?find(s,row.matchId):null;
@@ -209,5 +228,5 @@ function savePractice(s,key,value){
 }
 const all=s=>s.matchReports??[];
 const find=(s,id)=>all(s).find(x=>x.id===id)??null;
-return {record,all,find,managerReport,cityReport,leagueReport,nationalDebutReport,recruitReport,seriesRows,goalMap,yardReport,districtScout,districtScoutArchive,districtOpenArchive,districtOpponentRead,districtScoutObjective,districtPassPending,districtPassMap,yardLearning,practiceKey,practiceSeed,practiceSample,practiceReceipt,savePractice}
+return {record,all,find,managerReport,cityReport,leagueReport,nationalDebutReport,recruitReport,seriesRows,goalMap,yardReport,districtScout,districtScoutArchive,districtOpenArchive,districtHalfReceipt,districtOpponentRead,districtScoutObjective,districtPassPending,districtPassMap,yardLearning,practiceKey,practiceSeed,practiceSample,practiceReceipt,savePractice}
 });
