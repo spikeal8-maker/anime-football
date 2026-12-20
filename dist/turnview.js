@@ -165,20 +165,32 @@ function restartDisplay(restart){
   (info.owner?'<span class="turn-restart-owner" data-side="'+info.team+'">'+info.owner+'</span>':'')+'</div>';
 }
 function yardMatchCue(g,options,allOptions=options,expanded=false){
- if(g.m.storyFixture!=='yard'||g.phase!=='choose'||g.round>=4)return '';
+ if(g.m.storyFixture!=='yard'||g.phase!=='choose')return '';
  const a=T.active(g),owner=T.own(g);
- if(!a||!owner)return '';
- if(g.restart&&g.restart.kind!=='kickoff')return '';
- if(owner.team===1)return g.restart?'Соперник разыгрывает мяч. Выбери действие под полем.':'Коснись своего игрока, чтобы выбрать защитника';
+ if(!a||!owner||g.restart&&g.restart.kind!=='kickoff')return '';
+ const early=g.round<4,visible=options??T.opts(g),all=allOptions??visible;
+ const ready=(id,list=visible)=>list.find(x=>x.id===id&&!x.tired);
+ if(owner.team===1){
+  if(g.restart)return early?'Соперник разыгрывает мяч. Выбери действие под полем.':'';
+  if(ready('tackle'))return 'Мяч у '+owner.name+'. Можно попробовать отбор или выбрать другого защитника.';
+  if(ready('close'))return 'Мяч у '+owner.name+'. Для отбора нужно подойти ближе.';
+  return early?'Коснись своего игрока, чтобы выбрать защитника':'';
+ }
  if(g.target){
   const usable=x=>x.to===g.target&&!x.tired&&!x.offside&&!x.returnFlag;
-  const pass=(options??T.opts(g)).find(usable);
-  if(pass)return 'Нажми «'+((expanded?pass.label:quickText[pass.id]?.[1])??pass.label??'Пас')+'» для передачи';
-  if(allOptions?.some(usable))return 'Передача этому партнёру есть в других действиях';
-  return 'Выбери другого адресата: этому игроку сейчас не отдать пас';
+  const pass=visible.find(usable);
+  if(pass)return early?'Нажми «'+((expanded?pass.label:quickText[pass.id]?.[1])??pass.label??'Пас')+'» для передачи':'';
+  if(all.some(usable))return 'Передача этому партнёру есть в других действиях';
+  if(early)return 'Выбери другого адресата: этому игроку сейчас не отдать пас';
+  return 'Этому партнёру сейчас не отдать пас. Выбери другого или сыграй сам.';
  }
- if(g.restart?.kind==='kickoff')return 'Выбери партнёра на поле и отдай первый пас';
- return 'Коснись партнёра для паса или свободного места для движения';
+ if(g.restart||g.round===0)return early?'Выбери партнёра на поле и отдай первый пас':'';
+ if(ready('shot')&&T.shotAimValue(g))return 'Ты в зоне удара. Пробей или сравни углы в прицеле.';
+ if(ready('shot',all)&&T.shotAimValue(g))return expanded?'Удар доступен в списке действий.':'Удар доступен в других действиях; угол можно выбрать в прицеле.';
+ const distance=T.attackDistance(g);
+ if(distance&&ready('run'))return 'Для удара ещё '+Math.ceil(distance.needed)+' м к воротам. Продвинься с мячом или сыграй пасом.';
+ if(all.some(x=>x.id==='shot'&&x.tired))return 'До ворот достаёшь, но на удар не хватает сил.';
+ return early?'Коснись партнёра для паса или свободного места для движения':'';
 }
 function yardKickoffGuide(g,moves){
  if(g.m?.storyFixture!=='yard'||g.phase!=='choose'||g.round!==0||g.serial!==1||g.restart&&g.restart.kind!=='kickoff'||!g.target||T.own(g)?.team!==0)return null;
