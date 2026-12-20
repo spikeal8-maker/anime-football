@@ -155,7 +155,7 @@ function justReceived(g,a){
  return g.afterPassRules===1&&!g.restart&&g.afterPass?.serial===g.serial&&g.afterPass.receiver===a.id&&own(g)?.id===a.id;
 }
 function yardReadPenalty(g,a,b){
- if(![1,2].includes(g.yardPatternRules)||g.m.storyFixture!=='yard'||g.restart||a.team!==0||b.team!==0||a.id===b.id||
+ if(![1,2,3].includes(g.yardPatternRules)||g.m.storyFixture!=='yard'||g.restart||a.team!==0||b.team!==0||a.id===b.id||
     !Array.isArray(g.timeline)||g.timeline.length<2)return 0;
  const matches=turn=>turn?.completedPass?.move==='pass'&&
   (turn.actorId===a.id&&turn.completedPass.to===b.id||turn.actorId===b.id&&turn.completedPass.to===a.id);
@@ -189,8 +189,8 @@ function passing(g,a,b){
  const linked=a.focusThree&&focused&&justReceived(g,a);
  const chance=linked?prob(passScore+7):pressured?(focusCurve?prob(passScore+pressureShift):clamp(basePass+.05,.04,.96)):firstFocus;
  const readSpot={x:a.x+(b.x-a.x)*.53,y:a.y+(b.y-a.y)*.53};
- const reader=g.yardPatternRules===2?near(readSpot,enemies.filter(e=>e.role!=='GK'&&dist(e,readSpot)<=4)):null;
- const readPenalty=flag||g.yardPatternRules===2&&!reader?0:Math.min(yardReadPenalty(g,a,b),Math.max(0,chance-.04));
+ const reader=g.yardPatternRules>=2?near(readSpot,enemies.filter(e=>e.role!=='GK'&&dist(e,readSpot)<=4)):null;
+ const readPenalty=flag||g.yardPatternRules>=2&&!reader?0:Math.min(yardReadPenalty(g,a,b),Math.max(0,chance-.04));
  const pass=metres<=31?command('pass','Пас в ноги',chance-readPenalty,{blocks:route,...(readPenalty>0?{patternPenalty:readPenalty,...(reader?{patternReader:reader.id}:{})}:{}),focusBonus:pressured||linked?0:chance-basePass,
   ...(linked&&chance>basePass?{linkFocusBonus:chance-basePass}:pressured&&chance>basePass?{pressureFocusBonus:chance-basePass}:{}),
   ...((focusCurve||linked)&&chance>basePass?{focusScoreBonus:linked?7:pressured?pressureShift:focusShift}:{})}):null;
@@ -679,6 +679,19 @@ function defendLane(g,a,o){
  if(blockOn(a,dst,crowd)||crowd.some(q=>dist(q,dst)<2.5))return null;
  return {dst,d,laneTarget:receiver.id};
 }
+function coverYardReturn(g,actor,completed){
+ const previous=g.timeline?.at(-1);
+ if(g.yardPatternRules!==3||g.m.storyFixture!=='yard'||completed?.move!=='pass'||
+    previous?.actorId!==completed.to||previous.completedPass?.to!==actor.id||previous.completedPass.move!=='pass')return null;
+ const receiver=own(g);if(receiver?.id!==completed.to||receiver.team!==0)return null;
+ // Reach the return lane instead of closing the receiver. The opponent uses its ordinary movement budget.
+ const spot={x:receiver.x+(actor.x-receiver.x)*.53,y:receiver.y+(actor.y-receiver.y)*.53};
+ const opponents=side(g.m,1).filter(e=>e.role!=='GK'&&awayCanSpend(g,e,4)&&dist(e,spot)<=speed(g,e)*.72+3);
+ const defender=near(spot,opponents);
+ if(!defender||!awaySpend(g,defender,4))return null;
+ position(defender,point(defender,spot.x,spot.y,speed(g,defender)*.72));
+ return {...note(g,1,'Чтение передачи',defender.name+' перекрыл обратный пас вместо прессинга'),covering:defender.id};
+}
 function reply(g,guard,anchorId=null,laneRead=null){
  const m=g.m,o=own(g),others=side(m,1),home=side(m,0),play=Plans.response(m,minutes(g));
  if(o.team===0){
@@ -726,7 +739,7 @@ function reply(g,guard,anchorId=null,laneRead=null){
  if(anchored)Stats.mark(m,p,'tackles');
  owner(g,p);return note(g,1,'Продвижение',anchored?'Якорь I: остановили обводку':'наш отбор',dribbleChance)
 }
-function support(g,o,skip){const grip=g.weatherFair===1?fieldGrip(g):1;for(const p of g.m.players){if(p.sentOff||p.id===o.id||p.id===skip)continue;const gx=dir(g.m,p)>0?4.8:100.2;if(keeper(g.m,p.team)?.id===p.id){position(p,point(p,gx,clamp(o.y,28.5,39.5),2.3*grip));continue}
+function support(g,o,skip,covering=null){const grip=g.weatherFair===1?fieldGrip(g):1;for(const p of g.m.players){if(p.sentOff||p.id===o.id||p.id===skip||p.id===covering)continue;const gx=dir(g.m,p)>0?4.8:100.2;if(keeper(g.m,p.team)?.id===p.id){position(p,point(p,gx,clamp(o.y,28.5,39.5),2.3*grip));continue}
  const q=Plans.shape(g.m,p,o,dir(g.m,p),minutes(g));
  position(p,point(p,q.x,q.y,2.4*grip))}}
 function adjustedEnergy(g,p,base){return base*F.effortFactor(p)*(g.m.weather==='жара'?F.weather['жара'].drain:1);}
@@ -872,8 +885,8 @@ function commit(g,version,id,expectedTo){
   outlet?{kind:'pass',actor:p.id,toward:{...mid.ball},...(outletPoint?{contact:outletPoint}:{})}:
   ['tackle','slide','wall','granite','shield'].includes(id)?{kind:id==='slide'?'slide':'tackle',actor:p.id,toward:{...before.ball},won:!interrupted&&before.owner!==p.id&&mid.owner===p.id}:
   ['save','hands','keeperwings','keeperguard'].includes(id)?{kind:'save',actor:p.id,toward:{...before.ball}}:null;
- const rivalRaw=forcedReply??(struck||interrupted?null:reply(g,id==='keeperdome'?'dome':id==='hold'||id==='close',id==='anchor'?p.id:null,id==='lane-read'?{id:p.id,target:option.laneTarget}:null));
- const {replay:replyMotion,...replyNote}=rivalRaw??{},rival=rivalRaw?replyNote:null;g.last={user,rival};
+ const rivalRaw=forcedReply??(struck||interrupted?null:coverYardReturn(g,p,completedPass)??reply(g,id==='keeperdome'?'dome':id==='hold'||id==='close',id==='anchor'?p.id:null,id==='lane-read'?{id:p.id,target:option.laneTarget}:null));
+ const {replay:replyMotion,covering,...replyNote}=rivalRaw??{},rival=rivalRaw?replyNote:null;g.last={user,rival};
  if(g.afterPassRules===1)g.afterPass=!restart&&!g.restart&&!interrupted&&!option.offside&&yes&&ordinaryPasses.has(id)&&option.to&&m.owner===option.to?
    {receiver:option.to,serial:g.serial+1}:null;
  if((g.defensiveHandoffRules===1||g.defensiveHandoffRules===2)){
@@ -883,7 +896,7 @@ function commit(g,version,id,expectedTo){
  g.cleanPassRun=id==='pass'&&!restart&&!option.offside&&yes&&own(g)?.team===0&&!g.restart?Math.min(2,(g.cleanPassRun===1||g.cleanPassRun===2?g.cleanPassRun:0)+1):0;
  if(sentCross&&m.owner===sentCross&&!g.restart)g.air={receiver:sentCross,serial:g.serial+1};
  if(m.score.join()!==oldScore)kick(g,m.score[0]>before.score[0]?1:0);
- else if(!g.restart) support(g,own(g),p.id);
+ else if(!g.restart) support(g,own(g),p.id,covering);
  const end=snap(g),previous=g.round;if(!extension)g.round++;m.time=m.duration*(minutes(g)/90);
  if(!g.timeline){g.timeline=[];g.timelinePartial=previous>0;}
  const compact=q=>q?{label:q.label,result:q.result,p:q.p??null}:null;
