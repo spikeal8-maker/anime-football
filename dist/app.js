@@ -355,6 +355,18 @@ function yardHuddle(stage){
  const ask=recruit?'Нужны вратарь и защитник. Выбери, кто придёт первым.':captain?'Кому доверить подсказки во время матча?':Story.heroAlias(s)?'Выбери: завершать атаки или вести розыгрыш.':'Выбери: Алекс завершает атаки или ведёт розыгрыш.';
  return YardPrologue.lineup(step,title,ask,list,Story.invites[s.campaign.solo?.invite],pairMotion?.finish?pairMotion.finish:null,recruit?[prep?.receipt?prep.plan.later:'',Story.pairFinishNote(s)].filter(Boolean).join(' '):'',Presentation.read(s).reduce,s.campaign.yardSettings?.recruit,pairMotion?.recruit,Story.borrowedBallReturn(s),pairMotion?.returned===true,s.campaign.yardSettings?.captain,pairMotion?.captain,recruit?Story.pairReceipt(s):null,recruit?Object.fromEntries(Object.keys(list).map(id=>[id,Story.yardRecruitPreview(s,id)])):null,Story.heroAlias(s));
 }
+function districtResetReport(state){
+ const first=state.campaign?.district?.group?.[0];
+ return typeof first?.matchId==='string'?MatchReport.find(state,first.matchId):null;
+}
+function districtResetCard(f){
+ const q=Story.districtReset(s,f,districtResetReport(s));if(!q)return '';
+ return '<details class="form-details district-reset"'+(q.selected?' open':'')+'><summary>'+reportEscape(q.name)+' · разговор перед вторым туром</summary>'+
+   '<p>Первый тур не задался, но на '+q.minute+'′ вы нашли друг друга передачей. Как подготовиться к следующей встрече?</p>'+
+   '<div class="row">'+Object.entries(Story.districtResetPlans).map(([id,x])=>'<button class="quiet" type="button" data-action="districtReset:'+id+'" aria-pressed="'+(q.selected===id)+'">'+
+   x.label+' · '+(id==='film'?'больше концентрации, меньше сил':'больше сил, меньше концентрации')+'</button>').join('')+
+   (q.selected?btn('districtReset:none','Без особой подготовки','quiet'):'')+'</div><p class="muted">Влияет только на товарища во втором туре, если он выйдет на поле.</p></details>';
+}
 function districtCard(){
  const d=s.campaign.district, f=Story.districtNext(s);
  if(!d)return '';
@@ -537,7 +549,7 @@ function career(){
   const read=MatchReport.districtOpponentRead(s,roadPlay);
   const signal=read?'<p class="road-choice-receipt"><b>Соперник разобрал первый матч.</b> '+read.count+' из '+read.total+
    (read.kind==='short'?' точных передач были короткими. Теперь он поднимает прессинг.':' точных передач шли на ход или навесом. Теперь он садится глубже.')+'</p>':'';
-  root.innerHTML=(roadPlay.districtKey==='D-G1'?openingFrame(districtScene):districtScene)+open+ready+signal+(ready&&!waiting?btn('openDistrictOpenReport','Два паса в протоколе','quiet'):'')+
+  root.innerHTML=(roadPlay.districtKey==='D-G1'?openingFrame(districtScene):districtScene)+open+ready+signal+districtResetCard(roadPlay)+(ready&&!waiting?btn('openDistrictOpenReport','Два паса в протоколе','quiet'):'')+
    '<details class="yard-district-more"><summary>Таблица и результаты</summary>'+districtCard()+'</details>';mountPracticeArt();return;
  }
  if(!waiting&&['city','city-debut'].includes(roadState)){
@@ -1725,6 +1737,7 @@ function start(first=false,fixture=null,cup=false,road=null){
  const practice=Story.matchCityTraining(s,m);if(practice)m.cityPractice=practice;
  if(first)s.chapterSeen=true;
  if(road){m.storyFixture=road.id;if(road.districtKey){m.storyDistrictKey=road.districtKey;m.storyDistrictKnockout=road.knockout===true;}m.homeName='Двор Рэя';m.opponentName=road.rival;m.venue=road.place;m.surface=road.arena;if(road.id==='yard'||road.districtKey)Story.applyYardSetup(s,m);if(road.id==='street'){m.rivalPlan=roadRivalPlan(road);Tactics.applyDistrict(s,road,m);const pitch=Story.auditionChoice(s,road);if(pitch&&pitch!=='none')m.audition=pitch;}}
+ if(road?.districtKey==='D-G2')Story.applyDistrictReset(s,road,districtResetReport(s),m);
  const kickoff=Tactical.create(m,{short:first,energyRules:2,weatherRules:1,groundRoll:1,weatherFair:1,windFlight:1,experienceCurve:1,experienceTwoRules:1,experienceThreeRules:1,focusCurve:1,willCurve:1,controlCurve:1,rhythmTwoRules:1,rhythmThreeRules:1,balanceTwoRules:1,afterPassRules:1,willThreeRules:1,defensiveHandoffRules:2,retreatRules:1,shadowRules:1,laneReadRules:1});
  if(road?.id==='yard'){kickoff.yardPatternRules=3;kickoff.shotAimRules=1;const ball=Story.yardMatchBall(s);if(ball)kickoff.yardBall=ball;const outlet=Story.yardSupport(s);if(outlet)kickoff.yardOutlet=outlet.id;const finish=Story.yardFinishDrill(s);if(finish)kickoff.yardFinish=finish.id;}
  if(road?.id==='yard'&&Object.hasOwn(Story.invites,s.campaign.solo?.invite??'')){
@@ -2813,6 +2826,12 @@ if(k==='districtPlan'&&tab==='career'&&!MatchSave.read(s)&&!TurnView.active()){
  if(!Tactics.pickDistrict(next,fixture,v))return;
  if(!save(next)){toast('Не удалось сохранить тактику. План не изменился.');return;}
  s=next;render();root.querySelector('[data-action="districtPlan:'+v+'"]')?.focus({preventScroll:true});return;
+}
+if(k==='districtReset'&&tab==='career'&&!MatchSave.read(s)&&!TurnView.active()){
+ const next=structuredClone(s),f=Story.roadFixture(next,'street');
+ if(Story.pickDistrictReset(next,f,districtResetReport(next),v)){if(save(next)){s=next;render();const details=$('.district-reset');if(details){details.open=true;details.querySelector('summary')?.focus({preventScroll:true});}}
+ else toast('Решение перед матчем не сохранилось.');}
+ return;
 }
 if(k==='roadMatch'&&tab==='career'){
  const f=Story.roadFixture(s,v);if(f)start(true,null,false,f);return
