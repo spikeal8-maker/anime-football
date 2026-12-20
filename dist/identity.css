@@ -1947,3 +1947,18 @@ body:has(#root>.story-opening):not(:has(#yard-mobile-nav[aria-expanded=true]))>#
  [data-opening-frame].yard-pair .yard-window{width:min(100%,calc((100svh - 88px) * 1.81818));justify-self:center}
  .yard-pair-controls .yard-pair-options button{font-size:clamp(.7rem,2.2vw,.9rem)}
 }
+
+/* Read the runner's feet before choosing a pass. Never move the actual target. */
+.yard-pair .pair-athlete-cel{opacity:0}
+.yard-pair .pair-athlete-cel[data-pair-cel="0"]{opacity:1}
+@media(prefers-reduced-motion:no-preference){
+ .yard-pair:not(.yard-short) :is([data-pair-intent=run][data-pair-action=ready],[data-pair-style=lead]) .pair-athlete-cel{animation:pair-reading-ready .72s steps(1,end) 1 both}
+ .yard-pair:not(.yard-short) :is([data-pair-intent=run][data-pair-action=ready],[data-pair-style=lead]) .pair-athlete-cel[data-pair-cel="1"]{animation-name:pair-reading-step-a}
+ .yard-pair:not(.yard-short) :is([data-pair-intent=run][data-pair-action=ready],[data-pair-style=lead]) .pair-athlete-cel[data-pair-cel="2"]{animation-name:pair-reading-step-b}
+ .yard-pair:not(.yard-short) [data-pair-intent=run][data-pair-action=ready] .yard-partner-friend :is(.yard-leg-front,.yard-leg-back){transform-origin:3px 8px;animation:pair-reading-footwork .72s ease-out 1 both}
+ .yard-pair:not(.yard-short) [data-pair-intent=run][data-pair-action=ready] .yard-partner-friend .yard-leg-back{animation-direction:reverse}
+}
+@keyframes pair-reading-ready{0%,83%,100%{opacity:1}17%{opacity:0}}
+@keyframes pair-reading-step-a{0%,39%,83%,100%{opacity:0}17%,61%{opacity:1}}
+@keyframes pair-reading-step-b{0%,17%,61%,100%{opacity:0}39%{opacity:1}83%{opacity:0}}
+@keyframes pair-reading-footwork{0%,100%{transform:none}25%{transform:rotate(15deg)}55%{transform:rotate(-14deg)}}

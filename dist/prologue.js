@@ -18,11 +18,11 @@ window.YardPrologue=(()=>{
  // Alex's near and support legs are drawn separately, with distinct shorts, socks and boots.
  const practiceSupport='<path d="M-8 8h7l-1 7-4 7-5-1 3-7Z" fill="#415b6a" stroke="#233540" stroke-width="1.1"/><path d="M-8 11h6l-1 3-5 1Z" fill="#778b91"/><path d="m-10 18 6 1-2 4-6-1Z" fill="#39565b"/><path d="m-12 21 6 1 .3 3-9.3 1-1-1.4 1.8-2Z" fill="#202e3b" stroke="#172832" stroke-width="1.05"/><path d="m-15 25 8.3-.7" stroke="#526969" stroke-width=".95"/>';
  const practiceStrike='<path d="M2 7l7-1 3 8-3 3-1 6-6-.8 1-7-3-4Z" fill="#567787" stroke="#263a45" stroke-width="1.15" stroke-linejoin="round"/><path d="m4 13 6-.7-.4 2.2-6 1.1Z" fill="#96a5a0"/><path d="m3 17 6-.3-1.5 6.2-5-.3Z" fill="#3e5861"/><path d="m3 21 6 .2 6 2.1.6 2.2-11 .5-2-1.6Z" fill="#273847" stroke="#182934" stroke-width="1.05"/><path d="m5 25 9-.25m-8-2 3 .1" stroke="#688783" stroke-width="1"/>';
- function player(x,y,kit,group,localLabel='',rightPose=false,illustration='',runReady=''){
+ function player(x,y,kit,group,localLabel='',rightPose=false,illustration='',runReady='',bodySet=''){
   const practiceActor=group==='yard-shooter'||group==='yard-neighbor-offer';
   const poses=runReady&&practiceArtSource(runReady)&&practiceArtSource(illustration)?
    '<g class="district-stance">'+practiceImage(runReady,-23,-55,46,80)+'</g><g class="district-stride">'+practiceImage(illustration,-23,-55,46,80)+'</g>':'';
-  const anime=practiceActor||illustration==='hero'?practiceSprites(group):illustration&&practiceArtSource(illustration)?'<g class="yard-anime-sprite">'+(poses||practiceImage(illustration,-23,-55,46,80))+'</g>':'';
+  const anime=bodySet?'<g class="yard-anime-sprite">'+bodySet+'</g>':practiceActor||illustration==='hero'?practiceSprites(group):illustration&&practiceArtSource(illustration)?'<g class="yard-anime-sprite">'+(poses||practiceImage(illustration,-23,-55,46,80))+'</g>':'';
   return '<g transform="translate('+x+' '+y+')" style="--yard-kit:'+kit+'"><g class="'+group+'">'+
    '<ellipse cx="0" cy="25" rx="14" ry="2.7" fill="#14292b" opacity=".58"/>'+
    (anime?'<g class="yard-practice-vector">':'')+'<g class="yard-leg-back">'+(practiceActor?practiceSupport:'<path d="M-4 6-6 15-9 21l5 2 5-7 1-8Z" fill="#4d5666" stroke="#222d3a" stroke-width="1.2"/><path d="m-8 20 5 2-1 3-10 1-1-2Z" fill="#202c39" stroke="#182934" stroke-width="1.1"/><path d="m-13 25 8-.4" stroke="#7c8b86" stroke-width="1"/>')+'</g>'+
@@ -790,6 +790,11 @@ window.YardPrologue=(()=>{
  }
  const pairXY=([x,y])=>[Math.round(133+x*3.95),Math.round(168+y*1.48)];
  const pairGroundXY=point=>{const [x,y]=pairXY(point);return [x,y+18];};
+ function pairBodyAtlas(key){
+  const src=practiceArtSource(key);if(!src)return '';
+  return [0,1,2].map(i=>'<svg class="pair-athlete-cel" data-pair-cel="'+i+'" x="-37" y="-52" width="74" height="77" viewBox="'+(i*256)+' 0 256 260" overflow="hidden" preserveAspectRatio="xMidYMax meet">'+
+   '<image href="'+src+'" data-yard-anime-image="'+key+'" x="0" y="0" width="768" height="260" preserveAspectRatio="none"/></svg>').join('');
+ }
  function pair(q,lesson,friend,extra,motion,feedback,short,ballId,savedPass=null,weather=null,weatherFX=true,alias=null){
   const sky=yardForecast(weather,weatherFX);
   const [ax,ay]=pairXY(q.our),[fx,fy]=pairXY(q.friend),[ox,oy]=pairGroundXY(q.open),[bx,by]=pairGroundXY(q.ball);
@@ -806,7 +811,10 @@ window.YardPrologue=(()=>{
   const aidArt=aid?'<g transform="translate('+Math.round((ax+fx)/2)+' '+(Math.max(ay,fy)+12)+')"><g class="yard-help-equipment">'+equipment+'</g></g>':'';
 
   const labelAtFeet=name=>'<text class="yard-pair-name" x="0" y="37" fill="#fff1d0" text-anchor="middle" font-family="system-ui,sans-serif" font-size="13" font-weight="750" paint-order="stroke" stroke="#20363b" stroke-width="2.5">'+name+'</text>';
-  const pose=(x,y,x0,y0,kit,cls,name,illustration,faceLeft=false)=>'<g data-pair-face="'+(faceLeft?'left':'right')+'" style="--yard-run-x:'+(x0-x)+'px;--yard-run-y:'+(y0-y)+'px">'+player(x,y,kit,cls,labelAtFeet(name),false,illustration)+'</g>';
+  const initialRun=friend.player==='P06'&&lesson===0&&q.answer==='lead';
+  const leoAtlas=initialRun||friend.player==='P06'&&style==='lead'?pairBodyAtlas('leo-derby-atlas'):'';
+  const faceLeft=initialRun?ox<fx:style==='lead'&&friend.player==='P06'?fx<fx0:false;
+  const pose=(x,y,x0,y0,kit,cls,name,illustration,left=false,atlas='')=>'<g data-pair-face="'+(left?'left':'right')+'" style="--yard-run-x:'+(x0-x)+'px;--yard-run-y:'+(y0-y)+'px">'+player(x,y,kit,cls,labelAtFeet(name),false,illustration,'',atlas)+'</g>';
   const token='<g transform="translate('+bx+' '+by+')"><g class="yard-pair-ball" style="--yard-from-x:'+(px-bx)+'px;--yard-from-y:'+(py-by)+'px"><ellipse cy="6" rx="7" ry="2" fill="#172720" opacity=".5"/>'+ballFace+'</g></g>';
   const map={feet:[fx,fy+18],lead:[ox,oy],left:[ax-73,ay+5],right:[ax+73,ay+5],centre:[336,ay+7],shot:[ox,oy],layoff:[fx,fy+18],hold:[bx,by+21]};
   const points=q.choices.filter(([id])=>Object.hasOwn(map,id)).map(([id])=>({
@@ -834,12 +842,12 @@ window.YardPrologue=(()=>{
   }).join('');
   const correctPreview=lesson<2?'<g class="yard-pair-answer" aria-hidden="true"><path d="M'+(lesson===1?ax:bx)+' '+(lesson===1?ay+18:by)+'L'+ox+' '+oy+'" stroke="#ffe6a2" stroke-width="1.5" stroke-dasharray="3 6" opacity=".74"/><circle class="yard-pair-target" cx="'+ox+'" cy="'+oy+'" r="11"/></g>':'';
   const decor='<g class="yard-pair-overlay">'+correctPreview+'<path d="m331 239 8-16 8 16Z" fill="#ef9d63" stroke="#594439"/>'+
-   pose(ax,ay,ax0,ay0,'#679fae','yard-partner-alex',escapeText(alias||'Алекс'),'hero',fx<ax)+pose(fx,fy,fx0+check,fy0,friend.player==='P10'?'#db765d':'#b9a0dc','yard-partner-friend',caption,friend.player==='P10'?'ren':'leo')+token+aidArt+guide+failedPath+'</g>';
+   pose(ax,ay,ax0,ay0,'#679fae','yard-partner-alex',escapeText(alias||'Алекс'),'hero',fx<ax)+pose(fx,fy,fx0+check,fy0,friend.player==='P10'?'#db765d':'#b9a0dc','yard-partner-friend',caption,friend.player==='P10'?'ren':'leo',faceLeft,leoAtlas)+token+aidArt+guide+failedPath+'</g>';
   const prompt=lesson===0?(friend.player==='P10'?caption+' ждёт пас на месте.':'Лео разгоняется мимо конуса.'):
    lesson===1?'Мяч у товарища. Найди место для обратного паса.':'Мяч вернулся. Реши, кто пробьёт.';
   const compact={hold:'Удержать',shot:'Пробить самому',layoff:'Отдать под удар'};
   const effect={shot:'Твоя уверенность',layoff:'Доверие товарища'};
-  return '<section class="yard-intro yard-pair'+(short?' yard-short':'')+'" aria-labelledby="yard-title"><div class="yard-window"'+ballLook(ballId)+' data-pair-action="'+(motion?.arrival?'arrival':motion?.from?'pass':aid?'help':'ready')+'" data-pair-style="'+style+'"'+(aid?' data-pair-help="'+aid+'"':'')+(failedPath?' data-pair-miss-motion="1"':'')+'>'+art(true,decor,sky.overlay,false,sky.backdrop,true)+
+  return '<section class="yard-intro yard-pair'+(short?' yard-short':'')+'" aria-labelledby="yard-title"><div class="yard-window"'+ballLook(ballId)+' data-pair-action="'+(motion?.arrival?'arrival':motion?.from?'pass':aid?'help':'ready')+'" data-pair-style="'+style+'"'+(lesson===0?' data-pair-intent="'+(initialRun?'run':'wait')+'"':'')+(aid?' data-pair-help="'+aid+'"':'')+(failedPath?' data-pair-miss-motion="1"':'')+'>'+art(true,decor,sky.overlay,false,sky.backdrop,true)+
    '<div class="yard-scrim"></div><div class="yard-title"><span>Двор · '+caption+' · '+(lesson+1)+'/3</span><h2 id="yard-title" tabindex="-1">'+q.title+'</h2></div></div>'+
    '<div class="yard-pair-controls"><p class="yard-pair-next"><strong>Связка для первого дерби · '+(lesson+1)+' из 3.</strong> '+prompt+'</p>'+
    '<div class="yard-places yard-pair-options" role="group" aria-label="Выбери ход" data-choice-count="'+q.choices.length+'">'+q.choices.map(([id,name],i)=>
