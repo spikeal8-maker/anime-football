@@ -171,6 +171,14 @@ function yardMatchCue(g,options,allOptions=options,expanded=false){
  if(g.restart?.kind==='kickoff')return 'Выбери партнёра на поле и отдай первый пас';
  return 'Коснись партнёра для паса или свободного места для движения';
 }
+function yardKickoffGuide(g,moves){
+ if(g.m?.storyFixture!=='yard'||g.phase!=='choose'||g.round!==0||g.serial!==1||g.restart&&g.restart.kind!=='kickoff'||!g.target||T.own(g)?.team!==0)return null;
+ const player=F.get(g.m,g.target);
+ if(!player||player.team!==0||player.sentOff)return null;
+ const move=moves.find(x=>x.to===player.id&&!x.tired&&!x.offside&&!x.returnFlag&&['pass','through','chip','loft'].includes(x.id));
+ if(!move)return null;
+ return {move,name:player.name,number:player.number};
+}
 function attackDirection(g,portrait){
  if(g?.phase!=='choose'||g.extension||g.restart?.kind==='pen')return null;
  if(g.m?.half!==1&&g.m?.half!==2)return null;
@@ -1410,6 +1418,7 @@ function ui(){
  R.morePages=paging.total;R.morePage=R.moreActions?paging.page:0;
  const variants=R.moreActions&&!R.picker;
  R.visibleMoves=variants?paging.moves:quick;
+ const firstPass=!R.picker&&!variants?yardKickoffGuide(g,R.visibleMoves):null;
  const command=(x,i)=>{
   const receiver=x.to?F.get(m,x.to):null,outlet=x.clearTo?F.get(m,x.clearTo):null;
   const [icon,short]=movementCaption(x,g.plan)??quickText[x.id]??[receiver?'pass':x.super?'aim':x.dst?'move':x.parts?'shot':'hold',x.label];
@@ -1419,7 +1428,9 @@ function ui(){
    (x.rhythmBonus?' · Ритм I':'')+(x.linkRhythmBonus?' · Ритм III':'')+(x.pressureRhythmBonus?' · Ритм II':'')+(x.willBonus?' · Воля I':'')+(x.linkWillBonus?' · Воля III':'')+(x.pressureWillBonus?' · Воля II':'')+(x.experienceBonus?' · Опыт I':'')+(x.linkExperienceBonus?' · Опыт III':'')+(x.pressureExperienceBonus?' · Опыт II':'')+(x.balanceBonus?' · Баланс I':'')+(x.pressureBalanceBonus?' · Баланс II':'')+(x.linkFocusBonus?' · Фокус III':'')+(x.pressureFocusBonus?' · Фокус II':'')+(chance==='ОФС'?' · офсайд':chance==='Позиция'?'':' · шанс '+Math.round(x.p*100)+'%');
   const label=buttonText(full),candidate=quickShortcut(x);
   const shortcut=!R.moreActions&&candidate&&!R.visibleMoves.slice(0,i).some(o=>quickShortcut(o)===candidate)?candidate:'';
-  return '<button class="turn-opt match-command'+((picked?x===picked:i===0)?' primary':'')+(x.super?' special':'')+'" data-turn="play:'+g.serial+':'+x.id+':'+(x.to||'')+'" title="'+label+(shortcut?' · '+(shortcut==='Space'?'Пробел':shortcut):'')+'" aria-label="'+label+'"'+(shortcut?' aria-keyshortcuts="'+shortcut+'"':'')+(x.tired?' disabled':'')+'><span class="match-command-icon">'+matchIcon(icon)+'<b>'+chance+'</b></span><span class="match-command-word">'+buttonText(R.moreActions?x.label:short)+'</span></button>';
+  const coached=firstPass?.move===x;
+  const word=coached?'Пас · №'+firstPass.number+' '+String(firstPass.name).split(' ')[0]:R.moreActions?x.label:short;
+  return '<button class="turn-opt match-command'+(coached?' match-first-pass':'')+((picked?x===picked:i===0)?' primary':'')+(x.super?' special':'')+'" data-turn="play:'+g.serial+':'+x.id+':'+(x.to||'')+'" title="'+label+(shortcut?' · '+(shortcut==='Space'?'Пробел':shortcut):'')+'" aria-label="'+label+'"'+(shortcut?' aria-keyshortcuts="'+shortcut+'"':'')+(x.tired?' disabled':'')+'><span class="match-command-icon">'+matchIcon(icon)+'<b>'+chance+'</b></span><span class="match-command-word">'+buttonText(word)+'</span></button>';
  };
  const pickText=attacking?(g.restart?.kind==='throwin'?'Кому вбросить':'Кому пасовать'):'Кем защищаться';
  const mini=(key,icon,label,extra='')=>'<button class="turn-pick match-icon-button" data-turn="'+key+'" title="'+label+'" aria-label="'+label+'" '+extra+'>'+matchIcon(icon)+'</button>';
@@ -1442,7 +1453,7 @@ function ui(){
  const directions=(!g.restart&&!R.picker&&!variants)?'<div id="turn-direction" class="match-direction"'+(R.movePad||g.plan?'':' hidden')+'>'+pad+distLabel+'</div>':'';
  const restartAims=!variants&&g.restart?.kind==='free'&&shots.length;
 
- const yardCue=!R.picker?yardMatchCue(g,R.visibleMoves,act,variants):'';
+ const yardCue=firstPass?'Первый ход: отдай мяч №'+firstPass.number+' ('+firstPass.name+'). Соперник ответит только после твоего действия.':!R.picker?yardMatchCue(g,R.visibleMoves,act,variants):'';
  const distance=!R.picker&&!variants&&m.storyFixture==='street'?T.attackDistance(g):null;
  const distanceHint=distance?'<p class="district-shot-range" aria-label="До ворот '+Math.ceil(distance.metres)+' м. Для удара нужно приблизиться на '+Math.ceil(distance.needed)+' м">До ворот <b>'+Math.ceil(distance.metres)+' м</b> · для удара ещё '+Math.ceil(distance.needed)+' м</p>':'';
 
