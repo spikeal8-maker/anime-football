@@ -140,9 +140,9 @@ window.YardPrologue=(()=>{
     '<button type="button" data-action="pickFirstBall:'+id+'" aria-label="'+place[0]+': '+choices[id].name+', '+(place[1]??choices[id].cost+' ◈')+'"'+(choices[id].cost>coins?' disabled':'')+'>'+icons[id]+'<span><b>'+place[0]+'</b><small>'+(place[1]??choices[id].cost+' ◈')+'</small></span></button>').join('')+'</div></div></section>';
  }
  const openingBeats=[
-  ['01 · Из дома','Вечер во дворе','Каждый вечер ты слышишь из окна, как во дворе играют в футбол. Сегодня выходишь посмотреть поближе.'],
-  ['02 · У поля','Чужая игра','У ограды ты видишь, как один из ребят катит мяч партнёру, а тот гасит пас внутренней стороной стопы. Завтра хочется самому выйти на поле, а не смотреть из-за сетки.','Игрок у линии','Откройся справа! Я тебе отдам.'],
-  ['03 · Первый выбор','Где взять мяч?','У соседа ещё горит свет. Можно постучать и попросить мяч на вечер, починить старый или купить свой. С чего ты начнёшь?']
+  ['01 · Из дома','Вечер во дворе','Площадку за домом хотят закрыть. Соседи устраивают дерби, чтобы показать, что двор ещё играет. Ты хочешь собрать свою команду и выйти на поле.'],
+  ['02 · У поля','Чужая игра','У ограды ты видишь: один отдаёт передачу, другой гасит пас. Чтобы собрать свою команду, начни с малого: достань мяч, попробуй три удара и позови друга на тренировку.','Игрок у линии','Откройся справа! Я тебе отдам.'],
+  ['03 · Первый выбор','Где взять мяч?','Выбери, как достать мяч для тренировки. Без трат: одолжить у соседа. Хочешь свой: подкачать старый или купить новый.']
  ];
  const escapeText=v=>String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
  function openingNarration(step){
@@ -150,7 +150,7 @@ window.YardPrologue=(()=>{
   return beat[2]+(beat[4]?' Игрок у линии кричит: «'+beat[4]+'»':'');
  }
  function openingAudioLabel(state){
-  return {pending:'Запускаем музыку…',playing:'Музыка включена',unavailable:'Браузер не запустил музыку. Нажми «Дальше», чтобы читать без звука.',muted:'Музыка выключена'}[state]??'';
+  return {pending:'Запускаем музыку…',playing:'Музыка включена',unavailable:'Браузер не запустил музыку. Можно продолжить без звука.',muted:'Музыка выключена'}[state]??'';
  }
  function openingSource(src){
   return typeof src==='string'&&(/^data:image\/webp;base64,[A-Za-z0-9+/=]+$/.test(src)||/^\/runtime\/intro-shot-[a-f0-9]{24}\.webp$/.test(src));
@@ -265,7 +265,7 @@ window.YardPrologue=(()=>{
    (beat[4]?'<p class="story-opening-dialogue"><strong>'+beat[3]+'</strong><span>«'+beat[4]+'»</span></p>':'')+
    (ready?nameField(name,'opening',draft)+openingBallOptions(coins,choices)+'<div class="story-opening-controls"><button type="button" class="story-opening-sound" data-action="yardEffects" aria-pressed="'+(volume>0)+'">Звуки тренировки <span aria-hidden="true">· '+(volume>0?'вкл.':'выкл.')+'</span></button>'+openingBack(i)+'<button type="button" class="story-opening-quiet" data-action="restartOpening">Повторить вступление</button></div>':
      '<div class="story-opening-controls">'+(playing?(audioState!=='muted'&&audioState!=='unavailable'?'<button type="button" class="story-opening-quiet" data-action="stopOpeningAudio">Выключить музыку</button>':'')+'<button type="button" class="story-opening-quiet" data-action="pauseOpening">Читать самому</button>':('<button type="button" class="story-opening-sound" data-action="replayYardIntro">'+icons.replay+(i===0?' Смотреть со звуком':' Продолжить со звуком')+'</button>'))+
-     openingBack(i)+'<button type="button" class="story-opening-next" data-action="nextOpening">Дальше '+icons.right+'</button></div>'+((playing||audioState==='unavailable')?'<p class="story-audio-status" id="story-audio-status" role="status">'+openingAudioLabel(audioState)+'</p>':'')+'<button type="button" class="story-opening-quiet" data-action="skipYardIntro">Сразу к выбору мяча</button>')+
+     openingBack(i)+'<button type="button" class="story-opening-next" data-action="nextOpening">'+(i===0?'Выйти во двор':'Выбрать мяч')+' '+icons.right+'</button></div>'+((playing||audioState==='unavailable')?'<p class="story-audio-status" id="story-audio-status" role="status">'+openingAudioLabel(audioState)+'</p>':'')+'<button type="button" class="story-opening-quiet" data-action="skipYardIntro">Сразу к выбору мяча</button>')+
    (!playing?'<button type="button" hidden class="story-opening-quiet story-opening-voice" data-action="readOpening" aria-pressed="false">'+(i===0?'Слушать вступление':'Озвучить сцену')+'</button>':'')+
    '</div></section>';
  }
@@ -704,6 +704,7 @@ window.YardPrologue=(()=>{
   const ownArrival=(arrival==='repair'||arrival==='buy')&&ballId===arrival&&!short&&!last&&!aim&&!invite;
   const carry=ownArrival?'<g class="yard-owned-carry" transform="translate(224 284)"><g class="yard-owned-carry-beat"><path d="M-11-12q9 1 12 10" fill="none" stroke="#e0a87e" stroke-width="4.5" stroke-linecap="round"/>'+ballFace+'</g></g>':'';
   const pos={left:232,middle:328,right:424};
+  const goalButton={left:'Пробить в левый угол',middle:'Пробить по центру',right:'Пробить в правый угол'};
   const finished=!!invite,lastLane=last&&Object.hasOwn(pos,last.lane)?last.lane:null;
   const hasAim=!finished&&Object.hasOwn(pos,aim);
   const wrongAim=hasAim&&aim!==target;
@@ -735,13 +736,15 @@ window.YardPrologue=(()=>{
     '<img src="'+portrait+'" alt="" decoding="async" data-friend-portrait="'+id+'"></span>':icon;
    return '<button type="button" data-action="roadInvite:'+id+'" aria-label="Позвать: '+p.name+'"'+(plan?' aria-describedby="yard-friend-'+id+'"':'')+'>'+face+'<span><b>'+p.name+'</b><small>'+inviteHints[id]+'</small>'+friendBenefit(id,plan)+'</span></button>';
   }).join('')+'</div>':'';
+  const objective=finished?'Выбери, кого позовёшь. Вместе разучите передачи перед дерби.':'Попади в три зоны ворот. Потом сможешь позвать друга и начать собирать команду на дерби.';
+  const guided=!finished&&!hasAim&&Object.hasOwn(goalButton,target)?'<button class="yard-guided-kick" type="button" data-action="roadGuidedKick:'+target+'" aria-describedby="yard-training-goal">'+icons.shot+'<span>'+goalButton[target]+'</span></button>':'';
   return '<section class="yard-intro yard-drill'+(borrowed?' yard-ball-arrived':'')+(ownArrival?' yard-own-ball-arrived':'')+(finished?' yard-invitation':'')+(!finished&&lastLane&&!short?' yard-reset-ball':'')+(finished&&lastLane&&last.hit?' yard-invitation-arrival':'')+(short?' yard-short':'')+'" aria-labelledby="yard-title"><div class="yard-window"'+ballLook(ballId)+' data-shot="'+(lastLane?(last.hit?'hit':'miss'):'ready')+'" style="--yard-end-x:'+x+'px;--yard-end-y:'+y+'px"'+reaction+netHit+'>'+art(true,'',sky.overlay+(borrowed?handoff():choiceArt+carry)+path+kickContact,false,sky.backdrop,true)+'<div class="yard-scrim"></div>'+
    '<div class="yard-title"><span>Глава 01 · Тренировка во дворе</span><h2 id="yard-title">'+(finished?'Кого позвать?':'Три удара до темноты')+'</h2>'+ballTag+'</div>'+
    (finished?'':'<button class="yard-drill-audio" type="button" data-action="yardEffects" aria-label="Звуки игры" aria-pressed="'+(volume>0)+'" title="'+(volume>0?'Выключить звуки игры':'Включить звуки игры')+'">'+svg('<path d="M4 9v6h4l5 4V5L8 9z"/>'
     +(volume>0?'<path d="M17 9q4 3 0 6m2-9q6 6 0 12"/>':'<path d="m17 10 4 4m0-4-4 4"/>'))+'</button>')+
    (borrowed?'<p class="yard-handoff-line" aria-hidden="true"><b>Сосед:</b> «'+(alias?escapeText(alias)+', вот мяч.':introduced?'Алекс, вот мяч.':'Вот мяч.')+' Попробуй попасть в левый угол».</p>':'')+
    (finished?'':'<div class="yard-goal-hotspots" role="group" aria-label="Зоны ворот">'+Object.entries(labels).map(([id,name])=>'<button type="button" data-action="roadAim:'+id+'" style="--yard-zone:'+100*pos[id]/640+'%" class="yard-zone'+(id===target?' road-target':'')+(completed.has(id)?' yard-zone-done':'')+'" aria-label="Целиться: '+name+(completed.has(id)?', цель пройдена':id===target?', текущая цель':'')+'" aria-pressed="'+(aim===id)+'"'+'><span aria-hidden="true">'+(completed.has(id)?'✓':'◎')+'</span></button>').join('')+'</div>')+'</div>'+
-   '<div class="yard-drill-bar">'+(finished?'':'<button type="button" data-action="roadKick" class="yard-kick"'+(!aim?' disabled':'')+'>'+icons.shot+'<span>Удар</span></button>')+
+   '<div class="yard-drill-bar"><p class="yard-training-goal" id="yard-training-goal">'+objective+'</p>'+guided+(finished?'':'<button type="button" data-action="roadKick" class="yard-kick"'+(!aim?' disabled hidden':'')+'>'+icons.shot+'<span>Удар</span></button>')+
    '<p role="status" class="yard-drill-cue"><strong>'+instruction+'</strong><small>'+cue+(savedNote?' · '+savedNote:'')+'</small></p><b aria-label="Попадания: '+goals+' из 3">'+goals+'/3</b>'+
    (!short&&lastLane&&!finished?'<button class="yard-drill-replay" type="button" data-action="replayYardShot" aria-label="Повторить анимацию последнего удара" title="Повторить анимацию удара">'+icons.replay+'</button>':'')+'</div>'+
    (finished?'<div class="yard-drill-next">'+choices+'</div>':'')+
@@ -795,7 +798,7 @@ window.YardPrologue=(()=>{
    pose(ax,ay,ax0,ay0,'#679fae','yard-partner-alex',escapeText(alias||'Алекс'),'hero',fx<ax)+pose(fx,fy,fx0+check,fy0,friend.player==='P10'?'#db765d':'#b9a0dc','yard-partner-friend',caption,friend.player==='P10'?'ren':'leo')+token+aidArt+guide+failedPath+'</g>';
   return '<section class="yard-intro yard-pair'+(short?' yard-short':'')+'" aria-labelledby="yard-title"><div class="yard-window"'+ballLook(ballId)+' data-pair-action="'+(motion?.arrival?'arrival':motion?.from?'pass':aid?'help':'ready')+'" data-pair-style="'+style+'"'+(aid?' data-pair-help="'+aid+'"':'')+(failedPath?' data-pair-miss-motion="1"':'')+'>'+art(true,decor,sky.overlay,false,sky.backdrop,true)+
    '<div class="yard-scrim"></div><div class="yard-title"><span>Двор · '+caption+' · '+(lesson+1)+'/3</span><h2 id="yard-title" tabindex="-1">'+q.title+'</h2></div></div>'+
-   '<div class="yard-pair-controls">'+feedbackBox+'<p class="yard-pair-next">'+q.text+'</p><div class="yard-places">'+q.choices.map(([id,name],i)=>'<button type="button" data-action="roadPair:'+id+'" data-pair-cue="'+(i+1)+'">'+icons[id]+'<b>'+name+'</b><small class="yard-pair-cue" aria-hidden="true">'+(i+1)+'</small></button>').join('')+'</div>'+
+   '<div class="yard-pair-controls">'+feedbackBox+'<p class="yard-pair-next"><strong>Связка для первого дерби · '+(lesson+1)+' из 3.</strong> '+q.text+'</p><div class="yard-places">'+q.choices.map(([id,name],i)=>'<button type="button" data-action="roadPair:'+id+'" data-pair-cue="'+(i+1)+'">'+icons[id]+'<b>'+name+'</b><small class="yard-pair-cue" aria-hidden="true">'+(i+1)+'</small></button>').join('')+'</div>'+
    replay+extra+'</div></section>';
  }
  function lineup(step,title,ask,list,friend,finish,note,short,chosen,arrival,loan,returned,captain,captainArrival,pairReceipt=null,recruitPreview=null,alias=null){
