@@ -1,6 +1,6 @@
 (()=>{
  const $=id=>document.getElementById(id),k='rising-field-seat-v1',recentKey='rising-field-recent-guest-v1',NS='http://www.w3.org/2000/svg';
- let seat=null,v=null,timer=0,busy=false,committed=false,hintBusy=false,inviteBusy=false,terminal=false,signedIn=false,syncing=false,playerMotion=null,roomsRequest=0,lastMotion=null;
+ let seat=null,v=null,timer=0,busy=false,committed=false,hintBusy=false,inviteBusy=false,terminal=false,signedIn=false,syncing=false,playerMotion=null,roomsRequest=0,lastMotion=null,fieldWriteEpoch=0;
  const artModeKey='rising-field-full-team-art-v1';
  let fullTeamArt=false;
  try{fullTeamArt=localStorage.getItem(artModeKey)==='1';}catch{}
@@ -433,10 +433,12 @@
   }catch{return null;}
  }
  async function refresh(){
-  if(!seat||busy||terminal||navigator.onLine===false)return;const before=seat;busy=true;if(syncing)paintRetry();
+  if(!seat||busy||committed||terminal||navigator.onLine===false)return;
+  const before=seat,epoch=fieldWriteEpoch,current=()=>seat===before&&epoch===fieldWriteEpoch;
+  busy=true;if(syncing)paintRetry();
   try{
    const joining=seat.guest&&!seat.joined,[r,d]=await req(joining?'/join':'',joining?'POST':'GET');
-   if(seat!==before)return;
+   if(!current())return;
    if(!r.ok){
     if(d.error==='sign_in'){
      terminal=true;$('guest-signin').hidden=false;notice('Войди через ChatGPT, чтобы занять место в этой комнате.'+(inviteOnlyInUrl?' После входа снова открой исходную ссылку от друга.':''));
@@ -446,7 +448,7 @@
      terminal=true;notice('Гостевое место принадлежит другому аккаунту.');
     }else if(r.status===404){
      const expired=await missingAccountSession(before);
-     if(seat!==before)return;
+     if(!current())return;
      if(expired===null){lost('Не удалось проверить вход. Сверь матч после восстановления связи.');return;}
      terminal=true;
      if(expired){$('guest-signin').hidden=false;notice('Вход истёк. Войди в тот же аккаунт ChatGPT, чтобы продолжить матч.');}
@@ -462,12 +464,13 @@
    if(joining){seat.joined=true;if(d.accounts){seat.accounts=true;delete seat.token;}preserveInvite();}apply(d);
    if(recovered)render();
    if(!committed)status();
-  }catch{if(seat===before)lost('Нет связи. Матч можно продолжить после подключения.');}
+  }catch{if(current())lost('Нет связи. Матч можно продолжить после подключения.');}
   finally{busy=false;if(syncing)paintRetry();schedule();}
  }
  async function move(action,extra){
   if(!v?.joined||v.done||v.side!==v.sideToAct||committed||syncing||terminal||navigator.onLine===false)return;
-  const before=seat,requestedTurn=v.turn;committed=true;render();
+  const before=seat,requestedTurn=v.turn;++fieldWriteEpoch;
+  committed=true;render();
   try{const [r,d]=await req('/move','POST',{turn:requestedTurn,actor:Number($('actor').value),action,...extra});if(seat!==before)return;
     if((r.ok||r.status===409)&&Array.isArray(d.players)){
      apply(d);
