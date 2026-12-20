@@ -19,5 +19,41 @@
   F.matchCondition(s,m,won?1:-1,{finalVictory:won});F.leagueCityFinish(s,m);F.log(s,'Мировой финал · '+(won?'победа':'поражение')+' · +'+earned+' ◈');
   return receipt;
  }
- return {next,available,record};
+ function finalForPath(s){
+  return s.worldFinals?.find(x=>typeof x?.id==='string'&&x.id&&Number.isSafeInteger(x.season)&&x.season>0&&
+   Number.isSafeInteger(x.day)&&x.day>=0&&typeof x.won==='boolean'&&score(x.score))??null;
+ }
+ function path(s){
+  const final=finalForPath(s);if(!final||!Array.isArray(s.p))return null;
+  const hero=s.p.find(x=>x.id==='P09');if(!hero)return null;
+  const youth=s.p.filter(x=>x.id!=='P09'&&/^[A-Za-z0-9_-]{1,36}$/.test(x.id)&&x.role!=='GK'&&Number.isFinite(x.age)&&x.age<=23);
+  const raw=(Array.isArray(s.worldPaths)?s.worldPaths:[]).find(x=>x?.finalId===final.id),role=raw?.role==='mentor'||raw?.role==='player'?raw.role:null;
+  const selected=role?(raw.id==='P09'&&role==='player'||role==='mentor'&&/^[A-Za-z0-9_-]{1,36}$/.test(raw.id??'')&&raw.id!=='P09'?raw:null):null;
+  const member=selected?s.p.find(x=>x.id===selected.id):null;
+  return {final,hero,youth,selected,member};
+ }
+ function choosePath(s,role,id){
+  const p=path(s);
+  if(!p||s.pendingMatch||p.selected?.done||!['player','mentor'].includes(role))return false;
+  const member=role==='player'&&id==='P09'?p.hero:role==='mentor'?p.youth.find(x=>x.id===id):null;
+  if(!member||p.selected?.id===id&&p.selected?.role===role)return false;
+  const updated={finalId:p.final.id,role,id,day:s.day,done:null};
+  s.worldPaths=[updated,...(Array.isArray(s.worldPaths)?s.worldPaths:[]).filter(x=>x&&x.finalId!==p.final.id)].slice(0,16);
+  return true;
+ }
+ function settlePath(s,report){
+  const p=path(s),q=p?.selected,mate=p?.member;
+  if(!q||q.done||!mate||report?.kind!=='league'||report.partial===true||!Array.isArray(report.turns)||
+   typeof report.id!=='string'||!Number.isSafeInteger(report.day)||report.day<=Math.max(q.day-1,p.final.day)||
+   !s.league?.results?.some(x=>x.matchId===report.id&&x.day===report.day))return null;
+  const event=report.turns.find(x=>x?.actorId==='P09'&&Number.isSafeInteger(x.minute)&&x.minute>=0&&x.minute<=150&&
+   Number.isSafeInteger(x.event)&&x.event>0&&(q.role==='player'?x.goal==='our'&&/^гол(?:$|[ !·])/i.test(x.our?.result??''):
+    x.completedPass?.to===mate.id&&['pass','through','cross'].includes(x.completedPass.move)));
+  const skill=q.role==='player'?'shot':'hold',before=mate.skills?.[skill];
+  if(!event||!Number.isFinite(before)||before<0||before>100)return null;
+  mate.skills[skill]=Math.min(100,before+1);
+  q.done={matchId:report.id,minute:event.minute,event:event.event,skill,before,after:mate.skills[skill]};
+  return q.done;
+ }
+ return {next,available,record,path,choosePath,settlePath};
 });
