@@ -263,7 +263,15 @@ function cueYardShot(result){
   ()=>tab==='career'&&roadShotResult===result&&!document.hidden&&!!root.querySelector('.yard-drill'),yardMotionReduced(settings));
 }
 let roadAim=null,roadShotResult=null,pairFeedback=false,pairMotion=null,yardBallArrival=null,yardNetMotion=null;
-const openingFrame=markup=>(markup.includes('class="story-opening"')?markup:Story.heroCopy(s,markup)).replace(' aria-labelledby="yard-title"',' data-opening-frame aria-labelledby="yard-title"');
+function openingRoadMarker(stage){
+ const milestones=['Первый мяч','Тренировка','Товарищи','Команда','Дерби'];
+ const stages={'first-ball':0,'pump-ball':0,solo:1,invite:2,pair:2,'yard-recruit':3,'yard-captain':3,'yard-role':3,yard:4,decision:4};
+ if(!Object.hasOwn(stages,stage))return '';
+ const i=stages[stage];
+ const text=stage==='decision'?'Дерби сыграно':(i+1)+' из '+milestones.length+' · '+milestones[i];
+ return '<aside class="opening-road-marker" aria-label="Дорога к первому матчу"><span>'+text+'</span><ol aria-hidden="true">'+milestones.map((name,n)=>'<li title="'+name+'" data-step="'+(n===i?'current':n<i?'complete':'later')+'"></li>').join('')+'</ol></aside>';
+}
+const openingFrame=markup=>openingRoadMarker(Story.roadStage(s))+(markup.includes('class="story-opening"')?markup:Story.heroCopy(s,markup)).replace(' aria-labelledby="yard-title"',' data-opening-frame aria-labelledby="yard-title"');
 function firstBallScene(stage){
  if(stage==='first-ball')return YardPrologue.opening(s.coins,Story.firstBalls,openingStep,openingPlaying,openingAudioState,Presentation.read(s).volume,Story.heroAlias(s),openingNameDraft);
  const entry=yardBallArrival==='repair';yardBallArrival=null;
