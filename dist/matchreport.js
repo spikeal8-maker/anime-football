@@ -22,6 +22,7 @@ function record(s,g,kind){
  if(kind==='yard'||kind==='district')report.home='Двор Рэя';
  if(kind==='district'){
   report.districtKey=m.storyDistrictKey;
+  if(report.districtKey==='D-TRY'&&['link','finish'].includes(m.audition))report.audition=m.audition;
   if(m.half===2&&m.districtHalf?.from===g.districtFirstPlan?.kickoff&&m.districtHalf?.to===m.playStyle){
    const receipt=districtHalfReceipt(s,{...report,districtHalf:m.districtHalf});
    if(receipt)report.districtHalf=receipt;

@@ -948,8 +948,11 @@ function commit(g,version,id,expectedTo){
  const measuredPass=m.storyFixture==='street'&&m.storyDistrictKey==='D-G1'&&p.id==='P09'&&completedPass&&
    outletPoint?.kind==='receive'&&outletPoint.id===completedPass.to;
  const passMap=measuredPass?{from:{x:before.ball.x,y:before.ball.y},to:{x:mid.ball.x,y:mid.ball.y}}:null;
+ const audition=m.storyFixture==='street'&&m.storyDistrictKey==='D-TRY'&&p.id==='P09'&&p.team===0&&attack&&!restart?
+   m.audition==='finish'&&goalSide==='our'&&shotResult==='гол'?'finish':
+   m.audition==='link'&&completedPass&&foe&&dist(before.p[p.id],before.p[foe.id])<5?'link':null:null;
  const replyGoal=goalSide==='rival'&&rival?.label==='Удар соперника'?{x:(m.half===1?0:105),y:34}:null;
- g.timeline.push({event:g.serial,minute:Math.floor(minutes(g)),actor:p.name,actorId:p.id,...(completedPass?{completedPass}:{}),our:compact(user),reply:compact(rival),goal:goalSide,score:[...m.score],...(shotMap?{shotMap}:{}),...(passMap?{passMap}:{})});
+ g.timeline.push({event:g.serial,minute:Math.floor(minutes(g)),actor:p.name,actorId:p.id,...(completedPass?{completedPass}:{}),...(audition?{audition}:{}),our:compact(user),reply:compact(rival),goal:goalSide,score:[...m.score],...(shotMap?{shotMap}:{}),...(passMap?{passMap}:{})});
  g.serial++;g.phase='show';
  g.fx={before,mid,end,user,rival,special:!!option.super,move:option.id,to:option.to??null,actor:p.id,foe:shotBlocker?.id??foe.id,shotResult,...(motion?{motion}:{}),...(replyGoal?{replyGoal}:{}),...(replyMotion?{replyMotion}:{}),...(yardOutletMove?{yardOutletMove}:{}),elapsed:0,duration:option.super?1.38:.82};
  if(exitPoint)mid.ball=exitPoint;

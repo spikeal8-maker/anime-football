@@ -406,6 +406,18 @@ function districtStakes(s,road){
  return '<div class="district-stakes" aria-label="Выход из группы"><b>Что даст счёт?</b><small>Если '+reportEscape(home)+' — '+reportEscape(away)+' '+score.join(':')+'</small><ul>'+
   sample.map(score=>{const row=read(score);return '<li><b>'+score.join(':')+'</b> '+(row.qualifies?'Полуфинал':'Просмотр')+' <small>· '+row.rank+'-е место</small></li>';}).join('')+'</ul></div>';
 }
+function auditionPicker(road){
+ const plan=Story.auditionChoice(s,road);if(plan===null)return '';
+ return '<fieldset class="district-plan audition-plan"><legend>Что показать тренеру?</legend><div>'+
+  Object.entries(Story.auditionPlans).map(([id,[name]])=>'<button type="button" data-action="auditionPlan:'+id+'" aria-pressed="'+(plan===id)+'">'+name+'</button>').join('')+
+  '</div><p role="status">'+Story.auditionPlans[plan][1]+'</p></fieldset>';
+}
+function auditionCityReceipt(finalDistrict){
+ const q=s.campaign?.auditionCredit;
+ if(!q||finalDistrict?.kind!=='trial'||finalDistrict.matchId!==q.matchId||!['link','finish'].includes(q.key)||!Number.isFinite(q.gain)||q.gain<0||q.gain>4)return '';
+ return '<p class="road-choice-receipt"><b>Тренер запомнил:</b> '+(q.key==='link'?'пас под опекой':'твой гол')+' на '+q.minute+'′.'+
+  (q.gain>0?' '+(q.key==='link'?'Концентрация':'Уверенность')+' +'+fmt(q.gain)+'.':'')+'</p>';
+}
 function districtLiveStake(s,g){
  if(g.m.storyDistrictKey!=='D-G3')return null;
  const q=Story.districtQualification(s,{id:g.m.storyFixture,districtKey:g.m.storyDistrictKey},g.m.score);
@@ -499,7 +511,7 @@ function career(){
   const previous=Story.districtPrevious(s,roadPlay),report=previous&&MatchReport.find(s,previous.matchId);
   const weather=roadWeather(s.day,roadPlay);
   hud(weather);
-  const districtScene=YardPrologue.district({...roadPlay,tactics:roadRivalPlan(roadPlay)},points,Presentation.read(s).reduce,weather,Presentation.read(s).weatherFX,Story.districtArrival(s,roadPlay),previous,report?.kind==='district',Tactics.rivals[roadRivalPlan(roadPlay)],groupProgress,MatchReport.districtScout(s,roadPlay),s.campaign?.yardSettings?.role,Story.heroAlias(s),districtStakes(s,roadPlay)+districtPlanPicker(roadPlay));
+  const districtScene=YardPrologue.district({...roadPlay,tactics:roadRivalPlan(roadPlay)},points,Presentation.read(s).reduce,weather,Presentation.read(s).weatherFX,Story.districtArrival(s,roadPlay),previous,report?.kind==='district',Tactics.rivals[roadRivalPlan(roadPlay)],groupProgress,MatchReport.districtScout(s,roadPlay),s.campaign?.yardSettings?.role,Story.heroAlias(s),districtStakes(s,roadPlay)+districtPlanPicker(roadPlay)+auditionPicker(roadPlay));
   const open=s.campaign.route==='open'&&roadPlay.districtKey==='D-G1'?
    '<p class="road-choice-receipt"><b>Задача открытой тренировки:</b> отдай героем точный пас двум разным партнёрам. Если получится, оба выйдут увереннее в следующий тур.</p>':'';
   const achieved=roadPlay.districtKey==='D-G2'?MatchReport.districtOpenArchive(s):null;
@@ -520,7 +532,7 @@ function career(){
   const debutRole=plan?.slots.find(slot=>slot.id==='P09')?.role;
   const roleAtKickoff=plan?{yard:yardRole?positionNames[yardRole]:null,city:debutRole?positionNames[debutRole]:null}:null;
   root.innerHTML=YardPrologue.cityEntry(Story.cityRoutes,s.coins,s.campaign.city?.route,f,!!next,s.campaign.district?.finish,Presentation.read(s).reduce,finalDistrict,report?.kind==='district',Presentation.read(s).weatherFX,s.campaign.city,{borrow:Story.cityGearPreview(s,'borrow'),repair:Story.cityGearPreview(s,'repair')},readiness,roleAtKickoff,roadState==='city-debut'?cityRoleControls():'',Story.heroAlias(s))+
-   '<details class="yard-district-more"><summary>Итоги Кубка районов</summary>'+districtCard()+'</details>'+'<div class="home-links city-entry-links">'+(blocked?'':btn('goteam','Состав','quiet'))+btn('openLeague','Календарь','quiet')+'</div>';mountPracticeArt();return;
+   auditionCityReceipt(finalDistrict)+'<details class="yard-district-more"><summary>Итоги Кубка районов</summary>'+districtCard()+'</details>'+'<div class="home-links city-entry-links">'+(blocked?'':btn('goteam','Состав','quiet'))+btn('openLeague','Календарь','quiet')+'</div>';mountPracticeArt();return;
  }
  const debut=Story.cityDebrief(s);
  if(!waiting&&roadState==='pro'&&debut){
@@ -1581,7 +1593,7 @@ function finalizeMatch(g){
    const reward=applyMatchResult(match,kind);
    const report=MatchReport.record(next,terminal,kind);
    if(report?.kind==='yard')Story.settleYardLink(next,report);
-   if(report?.kind==='district')Story.settleOpenDistrict(next,report);
+   if(report?.kind==='district'){Story.settleOpenDistrict(next,report);Story.settleAudition(next,report);}
    if(report?.kind==='league'){WorldFinal.settlePath(next,report);WorldFinal.settleManager(next,match,report);WorldFinal.settleCoach(next,match,report);WorldFinal.settleMentorTrack(next,report);}
    if(report&&match.official===true&&next.league?.results?.at(-1)?.matchId===report.id)PairDrill.followup(next,report);
    return reward;
@@ -1612,7 +1624,7 @@ function openMatch(p,locked=false){
  tab=p.kind==='network'?'club-network':p.kind==='community'?'city':p.kind==='cup'?'cup':(p.kind==='league'||p.kind==='world')?'league':'career';
  document.body.classList.add('in-turn');
  TurnView.shell(root,p.g.m,{restore:p.g,short:p.kind==='short',presentation:Presentation.read(s),
-  districtObjective:p.kind==='short'?g=>MatchReport.districtScoutObjective(s,g)??Story.openDistrictObjective(s,g)??districtLiveStake(s,g):null,
+  districtObjective:p.kind==='short'?g=>MatchReport.districtScoutObjective(s,g)??Story.openDistrictObjective(s,g)??Story.auditionObjective(g)??districtLiveStake(s,g):null,
   districtPassPending:p.kind==='short'?g=>MatchReport.districtPassPending(s,g):null,
   heroAlias:Story.heroAlias(s),
   cityObjective:p.kind==='league'?m=>Story.cityMatchObjective(s,m):null,
@@ -1648,7 +1660,7 @@ function start(first=false,fixture=null,cup=false,road=null){
  if((m.fixture||m.cupKey||m.worldKey)&&!first)m.cityFixture={id:psel().id,day:s.day,key:fixture.key,kickoff:Stadium.kickoffMinute(fixture),participants:true};
  if(m.fixture&&Story.roadStage(s)==='city-debut')m.storyCity=true;
  if(first)s.chapterSeen=true;
- if(road){m.storyFixture=road.id;if(road.districtKey){m.storyDistrictKey=road.districtKey;m.storyDistrictKnockout=road.knockout===true;}m.homeName='Двор Рэя';m.opponentName=road.rival;m.venue=road.place;m.surface=road.arena;if(road.id==='yard'||road.districtKey)Story.applyYardSetup(s,m);if(road.id==='street'){m.rivalPlan=roadRivalPlan(road);Tactics.applyDistrict(s,road,m);}}
+ if(road){m.storyFixture=road.id;if(road.districtKey){m.storyDistrictKey=road.districtKey;m.storyDistrictKnockout=road.knockout===true;}m.homeName='Двор Рэя';m.opponentName=road.rival;m.venue=road.place;m.surface=road.arena;if(road.id==='yard'||road.districtKey)Story.applyYardSetup(s,m);if(road.id==='street'){m.rivalPlan=roadRivalPlan(road);Tactics.applyDistrict(s,road,m);const pitch=Story.auditionChoice(s,road);if(pitch&&pitch!=='none')m.audition=pitch;}}
  const kickoff=Tactical.create(m,{short:first,energyRules:2,weatherRules:1,groundRoll:1,weatherFair:1,windFlight:1,experienceCurve:1,experienceTwoRules:1,experienceThreeRules:1,focusCurve:1,willCurve:1,controlCurve:1,rhythmTwoRules:1,rhythmThreeRules:1,balanceTwoRules:1,afterPassRules:1,willThreeRules:1,defensiveHandoffRules:2,retreatRules:1,shadowRules:1,laneReadRules:1});
  if(road?.id==='yard'){kickoff.yardPatternRules=3;const ball=Story.yardMatchBall(s);if(ball)kickoff.yardBall=ball;const outlet=Story.yardSupport(s);if(outlet)kickoff.yardOutlet=outlet.id;}
  if(road?.id==='yard'&&Object.hasOwn(Story.invites,s.campaign.solo?.invite??'')){
@@ -2707,6 +2719,12 @@ if(k==='roadEnable'&&tab==='career'&&!s.campaign&&!MatchSave.read(s)){
  return;
 }
 if(k==='roadView'&&tab==='career'){const panel=$('.road-map');panel?.scrollIntoView({block:'start'});panel?.querySelector('button')?.focus({preventScroll:true});return;}
+if(k==='auditionPlan'&&tab==='career'&&!MatchSave.read(s)&&!TurnView.active()){
+ const next=structuredClone(s);
+ if(!Story.pickAudition(next,Story.roadFixture(next,'street'),v))return;
+ if(!save(next)){toast('Не удалось сохранить цель. Прежний выбор остался.');return;}
+ s=next;render();root.querySelector('[data-action="auditionPlan:'+v+'"]')?.focus({preventScroll:true});return;
+}
 if(k==='districtPlan'&&tab==='career'&&!MatchSave.read(s)&&!TurnView.active()){
  const next=structuredClone(s),fixture=Story.roadFixture(next,'street');
  if(!Tactics.pickDistrict(next,fixture,v))return;

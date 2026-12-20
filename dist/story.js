@@ -871,6 +871,48 @@ function settleOpenDistrict(s,report){
  c.openDistrict={matchId:report.id,targets:edits.map(({player,...x})=>x)};
  return c.openDistrict;
 }
+const auditionPlans=Object.freeze({
+ none:['Без задания','Играй как хочешь. Итог просмотра всё равно открывает путь в город.'],
+ link:['Пас под давлением','№9 должен отдать точный пас с игры, когда соперник ближе 5 м. Концентрация +4.'],
+ finish:['Забить самому','Забей с игры героем №9. Уверенность +4.']
+});
+function auditionChoice(s,f){
+ const previous=f?.districtKey==='D-TRY'?districtPrevious(s,f):null;
+ if(!previous)return null;
+ const saved=s.campaign.auditionPlan;
+ return saved?.previous===previous.matchId&&Object.hasOwn(auditionPlans,saved.key)?saved.key:'none';
+}
+function pickAudition(s,f,key){
+ if(s.pendingMatch||!Object.hasOwn(auditionPlans,key))return false;
+ const current=auditionChoice(s,f);
+ if(current===null||current===key)return false;
+ s.campaign.auditionPlan={previous:districtPrevious(s,f).matchId,key};return true;
+}
+function auditionEvent(key,turns){
+ if(!['link','finish'].includes(key)||!Array.isArray(turns))return null;
+ return turns.find(x=>x?.actorId==='P09'&&x.audition===key&&Number.isSafeInteger(x.event)&&x.event>0&&
+   Number.isSafeInteger(x.minute)&&x.minute>=0&&x.minute<=90&&turns.filter(y=>y?.event===x.event).length===1&&
+   (key==='finish'?x.goal==='our':typeof x.completedPass?.to==='string'&&x.completedPass.to!=='P09'))??null;
+}
+function auditionObjective(g){
+ const m=g?.m,key=m?.audition;
+ if(m?.storyFixture!=='street'||m.storyDistrictKey!=='D-TRY'||!['link','finish'].includes(key))return null;
+ const hit=auditionEvent(key,g.timeline);
+ return hit?'Тренер отметил твой эпизод · '+hit.minute+'′':key==='link'?'Твоя цель: точный пас №9 под опекой':'Твоя цель: гол с игры за №9';
+}
+function settleAudition(s,report){
+ const c=s.campaign,r=districtFinish(s),last=c?.district?.knockout?.at(-1),key=c?.auditionPlan?.key;
+ const prev=c?.district?.knockout?.at(-2)??c?.district?.group?.at(-1);
+ if(c?.auditionCredit||r?.kind!=='trial'||c.auditionPlan?.previous!==prev?.matchId||r.matchId!==report?.id||last.day!==report.day||
+    last.opponent!==report.opponent||report.kind!=='district'||report.districtKey!=='D-TRY'||report.partial!==false||
+    report.audition!==key||!districtScore(report.score)||r.score.some((n,i)=>n!==report.score[i]))return null;
+ const e=auditionEvent(key,report.turns),p=hero(s);
+ const stat=key==='link'?'focus':'conf',before=p?.[stat];
+ if(!e||!Number.isFinite(before)||before<0||before>100)return null;
+ const after=F.clamp(before+4);
+ p[stat]=after;c.auditionCredit={matchId:r.matchId,key,event:e.event,minute:e.minute,gain:after-before};
+ return c.auditionCredit;
+}
 function recordRoad(s,m){
  const id=m.storyFixture;
  if(!roadFixture(s,id)||m.phase!=='FINISHED'||typeof m.matchId!=='string'||!m.matchId
@@ -882,5 +924,5 @@ function recordRoad(s,m){
  F.log(s,id==='yard'?'Дворовой матч сыгран. Пора выбрать, что делать с командой.':'Кубок районов сыгран. Начинается путь городского клуба.');
  return true;
 }
-return {chapters,find,entry,hero,normalizeHeroName,heroAlias,nameHero,heroCopy,status,next,chapterProgress,effects,choicePreview,choose,callback,road,routes,beginRoad,prepareRoadIntro,firstBalls,pickFirstBall,pumpFirstBall,yardBallReceipt,deferYardBallReceipt,dismissYardBallReceipt,borrowedBallReturn,yardMatchBall,giveBackBall,roadStage,roadFixture,chooseRoad,roadRouteText,roadRoutePreview,openDistrictObjective,settleOpenDistrict,recordRoad,soloTargets,soloLabels,soloChallenge,soloReading,soloWind,soloGoalLanes,soloShot,soloMastery,applySoloMastery,savedSoloShot,invites,invitePreview,inviteRoad,cityRoutes,cityGearPreview,cityDecision,recordCity,cityDebrief,cityTrialProgress,cityRoleObjective,cityMatchObjective,cityRoleMilestones,cityMatchCredit,recordCityTraining,recordCityFollowup,stationFixture,nationalEntry,friendPrep,helpFriend,pairScene,savedPairPass,pairChoice,pairFinishNote,pairReceipt,yardTrainingLink,yardSupport,settleYardLink,yardLinkGrowth,yardCaptains,yardRoles,yardRecruits,yardRecruitPreview,yardCaptainChoices,pickYard,canReviseYardRole,reviseYardRole,reviseYardCaptain,yardDebrief,pickYardDebrief,yardNet,tieYardNet,applyYardSetup,districtSaveValid,districtTable,districtQualification,districtCalendar,districtArrival,districtOpeningPreview,districtPrevious,districtNext,districtFinish};
+return {chapters,find,entry,hero,normalizeHeroName,heroAlias,nameHero,heroCopy,status,next,chapterProgress,effects,choicePreview,choose,callback,road,routes,beginRoad,prepareRoadIntro,firstBalls,pickFirstBall,pumpFirstBall,yardBallReceipt,deferYardBallReceipt,dismissYardBallReceipt,borrowedBallReturn,yardMatchBall,giveBackBall,roadStage,roadFixture,chooseRoad,roadRouteText,roadRoutePreview,openDistrictObjective,settleOpenDistrict,auditionPlans,auditionChoice,pickAudition,auditionObjective,settleAudition,recordRoad,soloTargets,soloLabels,soloChallenge,soloReading,soloWind,soloGoalLanes,soloShot,soloMastery,applySoloMastery,savedSoloShot,invites,invitePreview,inviteRoad,cityRoutes,cityGearPreview,cityDecision,recordCity,cityDebrief,cityTrialProgress,cityRoleObjective,cityMatchObjective,cityRoleMilestones,cityMatchCredit,recordCityTraining,recordCityFollowup,stationFixture,nationalEntry,friendPrep,helpFriend,pairScene,savedPairPass,pairChoice,pairFinishNote,pairReceipt,yardTrainingLink,yardSupport,settleYardLink,yardLinkGrowth,yardCaptains,yardRoles,yardRecruits,yardRecruitPreview,yardCaptainChoices,pickYard,canReviseYardRole,reviseYardRole,reviseYardCaptain,yardDebrief,pickYardDebrief,yardNet,tieYardNet,applyYardSetup,districtSaveValid,districtTable,districtQualification,districtCalendar,districtArrival,districtOpeningPreview,districtPrevious,districtNext,districtFinish};
 });
