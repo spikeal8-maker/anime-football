@@ -37,6 +37,8 @@ function pickDistrict(s,f,plan){
 function applyDistrict(s,f,m){
  const plan=districtChoice(s,f);
  if(!valid(plan)||m?.storyFixture!=='street'||m.storyDistrictKey!==f.districtKey)return false;
+ const original=valid(m.playStyle)?m.playStyle:'balanced';
+ if(original!==plan)m.districtTactic={original,plan};
  m.playStyle=plan;return true;
 }
 const rivals=Object.freeze({

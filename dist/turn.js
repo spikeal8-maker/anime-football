@@ -557,6 +557,20 @@ function shotLane(g,id,options=opts(g)){
  const position=q=>({id:q.id,x:q.x,y:q.y});
  return {from:position(a),to,blockers:blockers.map(position),chance:o.p};
 }
+function districtPassComparison(g,o){
+ const m=g.m,plan=m.districtTactic;
+ if(g.phase!=='choose'||g.restart||m.storyFixture!=='street'||m.storyDistrictKey!=='D-G2'||!plan||plan.plan!==m.playStyle||
+   !Plans.valid(plan.plan)||!Plans.valid(plan.original)||plan.plan===plan.original||!ordinaryPasses.has(o.id)||
+   o.offside||o.returnFlag||o.tired||o.to!==g.target)return null;
+ const a=active(g),b=get(m,o.to);
+ if(!a||!b||a.team!==0||b.team!==0||a.id===b.id||own(g)?.id!==a.id||b.sentOff)return null;
+ const quote=passing(g,a,b).options.find(q=>q.id===o.id);
+ if(!quote||quote.offside||quote.p!==o.p)return null;
+ const baseline=passing({...g,m:{...m,playStyle:plan.original}},a,b).options.find(q=>q.id===o.id);
+ if(!baseline||baseline.offside)return null;
+ const from=Math.round(baseline.p*100),to=Math.round(quote.p*100);
+ return from===to?null:{from,to};
+}
 function explainOption(g,o){
  const a=active(g),receiver=o.to?get(g.m,o.to):null;
  if(o.id==='lane-read')return {type:'lane-read',to:get(g.m,o.laneTarget).name,metres:o.d};
@@ -568,7 +582,8 @@ function explainOption(g,o){
   ['В створ, без блока и сейва',o.p],['Мимо',1-hit],['Блок соперника',hit*block],['Сейв вратаря',hit*(1-block)*save]
  ]};}
  if(o.combo)return {type:'combo',first:o.p1,second:o.p2,offside:o.offside||o.returnFlag,to:receiver?.name??''};
- if(receiver)return {type:'pass',to:receiver.name,metres:dist(a,receiver),blockers:o.blocks??null,offside:o.offside===true,chance:o.p,focusBonus:o.focusBonus||0, ...(o.focusScoreBonus?{focusScoreBonus:o.focusScoreBonus}:{}), ...(o.pressureFocusBonus?{pressureFocusBonus:o.pressureFocusBonus}:{}), ...(o.linkFocusBonus?{linkFocusBonus:o.linkFocusBonus}:{}), ...(o.experienceBonus?{experienceBonus:o.experienceBonus}:{}), ...(o.linkExperienceBonus?{linkExperienceBonus:o.linkExperienceBonus}:{}),...(o.pressureExperienceBonus?{pressureExperienceBonus:o.pressureExperienceBonus}:{}), ...(o.experienceScoreBonus?{experienceScoreBonus:o.experienceScoreBonus}:{}), ...(o.windDrift?{windDrift:Math.abs(o.windDrift)}:{})};
+ const planComparison=receiver?districtPassComparison(g,o):null;
+ if(receiver)return {type:'pass',...(planComparison?{districtPlan:planComparison}:{}),to:receiver.name,metres:dist(a,receiver),blockers:o.blocks??null,offside:o.offside===true,chance:o.p,focusBonus:o.focusBonus||0, ...(o.focusScoreBonus?{focusScoreBonus:o.focusScoreBonus}:{}), ...(o.pressureFocusBonus?{pressureFocusBonus:o.pressureFocusBonus}:{}), ...(o.linkFocusBonus?{linkFocusBonus:o.linkFocusBonus}:{}), ...(o.experienceBonus?{experienceBonus:o.experienceBonus}:{}), ...(o.linkExperienceBonus?{linkExperienceBonus:o.linkExperienceBonus}:{}),...(o.pressureExperienceBonus?{pressureExperienceBonus:o.pressureExperienceBonus}:{}), ...(o.experienceScoreBonus?{experienceScoreBonus:o.experienceScoreBonus}:{}), ...(o.windDrift?{windDrift:Math.abs(o.windDrift)}:{})};
  if(o.foulOnMiss)return {type:'tackle',chance:o.p,foul:(1-o.p)*o.foulOnMiss};
  return {type:'plain',chance:o.p,...(o.rhythmBonus?{rhythmBonus:o.rhythmBonus}:{}),...(o.linkRhythmBonus?{linkRhythmBonus:o.linkRhythmBonus}:{}),...(o.pressureRhythmBonus?{pressureRhythmBonus:o.pressureRhythmBonus}:{}),...(o.balanceBonus?{balanceBonus:o.balanceBonus}:{}),...(o.pressureBalanceBonus?{pressureBalanceBonus:o.pressureBalanceBonus}:{}),...(o.controlScoreBonus?{controlScoreBonus:o.controlScoreBonus}:{})};
 }

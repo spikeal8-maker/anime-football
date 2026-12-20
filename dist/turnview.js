@@ -1344,6 +1344,7 @@ function oddsPanel(g,options){
   else if(e.type==='combo')detail='→ '+buttonText(e.to)+' · первый пас '+pc(e.first)+' · ответный '+pc(e.second)+' при точном первом'+(e.offside?' · есть офсайд':'');
   else if(e.type==='tackle')detail='Чистый отбор '+pc(e.chance)+' · фол '+pc(e.foul);
   else detail=e.chance===1?'Команда выполняется без случайного исхода.':'Шанс действия '+pc(e.chance)+(e.rhythmBonus?' · Ритм I: +'+Number((e.rhythmBonus*100).toFixed(1))+' п. п. на удержание.':'')+(e.linkRhythmBonus?' · Ритм III: +'+Number((e.linkRhythmBonus*100).toFixed(1))+' п. п. после приёма мяча.':'')+(e.pressureRhythmBonus?' · Ритм II: +'+Number((e.pressureRhythmBonus*100).toFixed(1))+' п. п. на удержание под опекой.':'')+(e.pressureBalanceBonus?' · Баланс II: +'+Number((e.pressureBalanceBonus*100).toFixed(1))+' п. п. на обводку из-под опеки.':'')+(e.balanceBonus?' · Баланс I: +'+Number((e.balanceBonus*100).toFixed(1))+' п. п. к обводке.':'')+(e.controlScoreBonus?' (+'+e.controlScoreBonus+' к расчёту)':'');
+  if(e.districtPlan)detail+=' · Наш план: '+e.districtPlan.to+'% вместо '+e.districtPlan.from+'% при обычной тактике на этой позиции.';
   return '<li><b>'+buttonText(o.label)+'</b><small>'+detail+(o.tired?' · не хватает энергии':'')+'</small></li>';
  }).join('')+'</ul></section>';
 }
