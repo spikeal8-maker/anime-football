@@ -1428,7 +1428,13 @@ function matchBanner(p,onHome=false){
  const score=interrupted?(validBefore?pre.join(' : ')+' · до хода':'Счёт откроется после розыгрыша'):
   m.score.join(' : ')+(shots?' · пенальти '+shots.join(' : '):'');
  const headline=onHome?'h1':'h2';
- return '<section class="panel match-resume'+(onHome?' home-resume':'')+'" aria-label="Сохранённый матч"><div class="match-resume-context"><div class="eyebrow">'+label+'</div><'+headline+'>'+reportEscape(m.homeName||'Атлетик Рэй')+' <span>против</span> '+reportEscape(m.opponentName||'Норд Юнайтед')+'</'+headline+'><p class="match-resume-score">'+score+'</p></div><div class="match-resume-action">'+btn('resumeMatch',g.phase==='end'?(p.settled?'Открыть итог матча':'Завершить сохранение'):interrupted?'Досмотреть ход':'Продолжить матч','primary')+'</div>'+(details?'<div class="match-resume-details">'+details+'</div>':'')+'</section>';
+ const kinds={league:'Лига',cup:'Кубок',world:'Мировой финал',community:'Общественный кубок',friendly:'Товарищеский матч',short:'Сюжетный матч',network:'Межклубный матч'};
+ const competition=m.storyDistrictKey||m.storyFixture==='street'?'Кубок районов':m.storyFixture==='yard'?'Дворовое дерби':Object.hasOwn(kinds,p.kind)?kinds[p.kind]:null;
+ const venue=typeof m.venue==='string'&&m.venue.trim()?m.venue.trim():null;
+ const ground=['солнце','дождь','снег','гроза','жара','туман','ветер'].includes(m.weather)?m.weather:null;
+ const context=[competition,venue,ground].filter(Boolean).map(reportEscape).join(' · ');
+ const meta=context?'<p class="match-resume-meta">'+context+'</p>':'';
+ return '<section class="panel match-resume'+(onHome?' home-resume':'')+'" aria-label="Сохранённый матч"><div class="match-resume-context"><div class="eyebrow">'+label+'</div><'+headline+'>'+reportEscape(m.homeName||'Атлетик Рэй')+' <span>против</span> '+reportEscape(m.opponentName||'Норд Юнайтед')+'</'+headline+'>'+meta+'<p class="match-resume-score">'+score+'</p></div><div class="match-resume-action">'+btn('resumeMatch',g.phase==='end'?(p.settled?'Открыть итог матча':'Завершить сохранение'):interrupted?'Досмотреть ход':'Продолжить матч','primary')+'</div>'+(details?'<div class="match-resume-details">'+details+'</div>':'')+'</section>';
 }
 function applyMatchResult(match,kind){
  if(kind==='network'){const r=ClubNetwork.recordMatch(s,match);return r?r.after-r.before:0;}

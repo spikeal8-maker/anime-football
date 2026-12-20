@@ -676,3 +676,5 @@ body.in-turn>#tabs{display:none}
 .club-standings :is(th,td):not(:nth-child(2)){white-space:nowrap;font-variant-numeric:tabular-nums}.club-standings th:nth-child(2){overflow-wrap:anywhere}.club-standing-rule{font-size:.75rem;margin:.45rem 0}
 
 .fixture-field-step{font-size:.88rem;line-height:1.35;color:#dbe5f6}.fixture-field-step b{color:#f3db9c}
+
+.match-resume-meta{margin:.2rem 0;color:#c6e4dc;font-size:clamp(.72rem,2.9vw,.86rem);line-height:1.25;overflow-wrap:anywhere}
