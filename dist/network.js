@@ -179,6 +179,23 @@
   const c=state(s);if(!c||!verdict(s))return [];
   return c.players.flatMap((p,i)=>p.loan?[]:[growthPlan(c,p,i)]).filter(p=>p.retire||p.delta!==0);
  }
+ function mentorOptions(s){
+  const c=state(s);if(!c||!rollPlan(s))return [];
+  const eligible=new Map();
+  for(const p of growthPreview(s).filter(x=>x.retire)){
+   const info=c.players.find(x=>x.id===p.id);if(info)eligible.set(p.id,{id:p.id,name:p.name,role:info.role,leaving:true});
+  }
+  for(const p of (Array.isArray(c.retired)?c.retired:[]).slice(0,16))
+   if(typeof p?.id==='string'&&typeof p.name==='string'&&['ВР','ЗЩ','ПЗ','НП'].includes(p.role)&&!eligible.has(p.id))
+    eligible.set(p.id,{id:p.id,name:p.name,role:p.role,leaving:false});
+  return [...eligible.values()];
+ }
+ function selectMentor(s,id){
+  const c=state(s),options=mentorOptions(s);
+  if(!c||!options.some(x=>x.id===id)||c.nextMentor?.season===season(c)&&c.nextMentor.id===id)return false;
+  c.nextMentor={id,season:season(c)};
+  return true;
+ }
  function renew(c,n){
   const oldPlayers=c.players,founders=names[leagueIndex(c.id)],selected=new Set(c.lineup),next=[],records=[];
   const now=new Set(oldPlayers.map(x=>x.name)),rosterIds=new Map();
@@ -242,10 +259,13 @@
  function roll(s,n){
   const c=state(s),plan=rollPlan(s);if(!plan||n!==plan.r.season)return false;
   const {r,nextSeason,schedule}=plan;
+  const candidate=c.nextMentor?.season===n?mentorOptions(s).find(x=>x.id===c.nextMentor.id):null;
   if(!returnLoan(s,c))return false;
   const finances=seasonBudget(c);
   if(finances)c.financeArchive=[{season:n,...finances},...(Array.isArray(c.financeArchive)?c.financeArchive:[]).filter(x=>x.season!==n)].slice(0,12);
   renew(c,nextSeason);
+  if(candidate)c.mentor={id:candidate.id,name:candidate.name,role:candidate.role,since:nextSeason};
+  delete c.nextMentor;
   const summary=finances?{...r,cash:[finances.before,finances.income,finances.wage,finances.training]}:r;
   const rounds=roundEntries(c);
   c.archive=[rounds?{...summary,rounds}:summary,...(Array.isArray(c.archive)?c.archive:[])].slice(0,4096);
@@ -394,5 +414,5 @@
   return settleRound(s,c,f,[own,theirs],{mode:'simulated',...preview});
  }
 
- return {offers,plans,gate,purchasePath,worldClubOpportunity,quote,acquire,state,purchaseReceipt,age,selectPlan,swap,next,play,simulationChances,seasonObjective,loanOptions,loanPreview,loanPlayer,lineupReady,lineupStatus,lineupPreview,clinicPrice,clinicOptions,trainYoung,roundBudget,seasonBudget,fixtureConditions,createMatch,canRecord,recordMatch,standings,verdict,growthPreview,rollPreview,roll,archiveLookup,archiveBudget,archivedRounds,honours,season,level,levels,wages};
+ return {offers,plans,gate,purchasePath,worldClubOpportunity,quote,acquire,state,purchaseReceipt,age,selectPlan,swap,next,play,simulationChances,seasonObjective,loanOptions,loanPreview,loanPlayer,lineupReady,lineupStatus,lineupPreview,clinicPrice,clinicOptions,trainYoung,roundBudget,seasonBudget,fixtureConditions,createMatch,canRecord,recordMatch,standings,verdict,growthPreview,mentorOptions,selectMentor,rollPreview,roll,archiveLookup,archiveBudget,archivedRounds,honours,season,level,levels,wages};
 });

@@ -802,6 +802,12 @@ function networkPage(){
  const growth=ClubNetwork.growthPreview(s);
  const rollover=growth.length?'<details class="form-details"><summary>Что изменится в составе</summary><ul>'+growth.map(p=>'<li>'+reportEscape(p.name)+' · '+(p.retire?'завершит карьеру, придёт выпускник':p.apps+' матчей в старте · рейтинг '+(p.delta>0?'+':'')+p.delta+(p.coached?' · с наставником':''))+'</li>').join('')+'</ul></details>':'';
 
+ const mentorPool=ClubNetwork.mentorOptions(s),nextMentor=mentorPool.find(x=>x.id===c.nextMentor?.id&&c.nextMentor?.season===n);
+ const mentorChoice=mentorPool.length?'<details class="form-details"'+(nextMentor?' open':'')+'><summary>Наставник следующего сезона</summary>'+
+  '<p>Выбранный ветеран помогает молодым на своей позиции после трёх выходов в старте. Текущий сезон не пересчитывается.</p>'+
+  (nextMentor?'<p role="status">Выбран: '+reportEscape(nextMentor.name)+' · '+reportEscape(nextMentor.role)+'.</p>':'')+
+  '<div class="road-choices">'+mentorPool.map(q=>'<button type="button" class="quiet" data-action="networkMentor:'+reportEscape(q.id)+'" aria-pressed="'+(nextMentor?.id===q.id)+'">'+
+   reportEscape(q.name)+' · '+reportEscape(q.role)+(q.leaving?' · завершает карьеру':'')+'</button>').join('')+'</div></details>':'';
  const table=clubStandingsTable(ClubNetwork.standings(s));
  const financeLabel=b=>'начальный бюджет '+reportEscape(b.before)+' ◈ · доход +'+reportEscape(b.income)+' ◈ · выплаты −'+reportEscape(b.wage)+' ◈'+(b.training?' · занятия −'+reportEscape(b.training)+' ◈':'')+' · остаток '+reportEscape(b.after)+' ◈';
  const seasonMoney=ClubNetwork.seasonBudget(c);
@@ -825,7 +831,7 @@ function networkPage(){
  const purchase=ClubNetwork.purchaseReceipt(s);
  const purchaseNote=purchase?'<details class="panel form-details"><summary>Покупка клуба · день '+purchase.day+'</summary><p>Атлетик Рэй: '+purchase.before+' → '+purchase.after+' ◈ (−'+purchase.price+' ◈). Стартовый бюджет «'+reportEscape(x.name)+'»: '+purchase.openingBudget+' ◈.</p></details>':'';
  root.innerHTML=heading+clubPortfolio(League.next(s),f,s.coins,c.budget,x.name)+purchaseNote+YardPrologue.secondClubArrival(x,c,Presentation.read(s).reduce)+'<div class="season-grid"><section class="panel"><h2>'+x.name+'</h2><p>'+x.place+' · '+ClubNetwork.levels[ClubNetwork.level(c)]+' · Сезон '+n+'<br>Тренер: '+x.coach+' · '+x.pitch+'</p>'+roster+loanInfo+generations+'</section><section class="panel"><h2>Следующий матч</h2><p>Выбери состав и установку. Сыграй пошагово или доверь матч тренеру.</p>'+plan+strategy+prep+
-  (f?'<p>Тур '+f.round+'/6 · '+(f.home?'Дома':'В гостях')+' · '+f.op+' · день '+f.day+'</p>'+forecast+(!pending&&!mustWait&&!sameDay&&lineupStatus==='ready'&&c.budget>=ClubNetwork.wages(c)?(btn('networkKickoff:'+f.key,'Играть матч','primary')+btn('networkPlay:'+f.key,'Симулировать тур','quiet')):'<p class="muted">'+(pending?'Сначала закончи сохранённый матч.':mustWait?'До тура нужно дождаться дня '+f.day+'.':sameDay?'Следующий тур нельзя провести в тот же день.':lineupStatus==='loan'?'Арендованный игрок сможет выйти с дня '+reportEscape(c.loan.availableFrom)+'.':lineupStatus==='invalid'?'В стартовом составе нужны 11 разных игроков на своих позициях.':'Не хватает средств на выплаты.')+'</p>')+(mustWait&&!pending?btn('advance','Следующий день','quiet'):''):verdict?'<p>Итог сезона: '+verdict.rank+'-е место.</p>'+following+rollover+(transition?btn('networkRoll:'+n,'Начать сезон '+transition.nextSeason,'primary'):''):'')+result+mission+table+achievements+seasonFinance+archive+
+  (f?'<p>Тур '+f.round+'/6 · '+(f.home?'Дома':'В гостях')+' · '+f.op+' · день '+f.day+'</p>'+forecast+(!pending&&!mustWait&&!sameDay&&lineupStatus==='ready'&&c.budget>=ClubNetwork.wages(c)?(btn('networkKickoff:'+f.key,'Играть матч','primary')+btn('networkPlay:'+f.key,'Симулировать тур','quiet')):'<p class="muted">'+(pending?'Сначала закончи сохранённый матч.':mustWait?'До тура нужно дождаться дня '+f.day+'.':sameDay?'Следующий тур нельзя провести в тот же день.':lineupStatus==='loan'?'Арендованный игрок сможет выйти с дня '+reportEscape(c.loan.availableFrom)+'.':lineupStatus==='invalid'?'В стартовом составе нужны 11 разных игроков на своих позициях.':'Не хватает средств на выплаты.')+'</p>')+(mustWait&&!pending?btn('advance','Следующий день','quiet'):''):verdict?'<p>Итог сезона: '+verdict.rank+'-е место.</p>'+following+rollover+mentorChoice+(transition?btn('networkRoll:'+n,'Начать сезон '+transition.nextSeason,'primary'):''):'')+result+mission+table+achievements+seasonFinance+archive+
    '<details class="form-details"><summary>Календарь второго клуба</summary><ol>'+c.schedule.map(y=>{const r=c.results.find(z=>z.key===y.key),b=ClubNetwork.roundBudget(r);
     const label=reportEscape(y.op)+' · день '+reportEscape(y.day)+(r?' · '+r.score.join(' : '):'');
     return '<li>'+(b?'<details class="club-round-budget"><summary>'+label+'</summary>'+clubRoundSummary(r,y)+'<p>До тура '+b.before+' ◈'+(b.training?' · занятие −'+b.training+' ◈':'')+' · доход +'+b.income+' ◈ · выплаты −'+b.wage+' ◈ · остаток '+b.after+' ◈</p></details>':label)+'</li>';
@@ -2276,6 +2282,9 @@ if(tab==='club-network'&&k==='networkLoanCancel'){
  const id=networkLoanSelection;networkLoanSelection=null;render();
  const summary=$('#network-loan-summary');if(summary?.parentElement)summary.parentElement.open=true;
  if(id)$('[data-action="networkLoanPreview:'+id+'"]')?.focus();return;
+}
+if(tab==='club-network'&&k==='networkMentor'&&/^[a-zA-Z0-9_-]{1,90}$/.test(v)&&!MatchSave.read(s)){
+ const next=structuredClone(s);if(ClubNetwork.selectMentor(next,v)){if(save(next)){s=next;render();$('[data-action="networkMentor:'+v+'"]')?.focus({preventScroll:true});}else toast('Назначение наставника не сохранилось.');}return;
 }
 if(tab==='club-network'&&['buySecond','networkPlan','networkSwap','networkPlay','networkRoll','networkLoan','networkClinic'].includes(k)&&!MatchSave.read(s)){
  const next=structuredClone(s), ok=k==='buySecond'?(v===networkOffer&&ClubNetwork.acquire(next,v)):k==='networkPlan'?ClubNetwork.selectPlan(next,v):k==='networkSwap'?ClubNetwork.swap(next,v,j):k==='networkRoll'?ClubNetwork.roll(next,+v):k==='networkLoan'?(v===networkLoanSelection&&ClubNetwork.loanPlayer(next,v)):k==='networkClinic'?ClubNetwork.trainYoung(next,v,j):ClubNetwork.play(next,v);
