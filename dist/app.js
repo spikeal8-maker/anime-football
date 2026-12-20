@@ -580,17 +580,21 @@ function worldCard(l){
 function worldPathCard(){
  const q=WorldFinal.path(s);if(!q)return '';
  const r=q.selected,done=r?.done;
- const chosen=r?(r.role==='player'?'Продолжать играть':r.role==='manager'?'Руководить составом':q.member?'Стать наставником: '+reportEscape(q.member.name):'Игрок больше не в составе. Выбери другого.'):'';
- const goal=r?.role==='manager'?(s.reserve?.some(x=>x.id===r.recruit?.id)?'Поставь новичка в стартовый состав и закончи матч лиги.':'Подпиши новичка из академии или на рынке. Если покупаешь, оставь в кассе хотя бы 450 ◈.') :r?.role==='player'?'Забей героем в матче лиги. Награда: +1 к удару.':'Отдай героем точный пас подопечному в матче лиги. Награда для него: +1 к контролю мяча.';
- const choices=s.pendingMatch||done?'':'<div class="world-path-actions">'+btn('worldPath:player:P09','Продолжать играть','quiet')+btn('worldPath:manager:club','Руководить составом','quiet')+
+ const chosen=r?(r.role==='player'?'Продолжать играть':r.role==='manager'?'Руководить составом':r.role==='coach'?'Стать играющим тренером':q.member?'Стать наставником: '+reportEscape(q.member.name):'Игрок больше не в составе. Выбери другого.'):'';
+ const goal=r?.role==='manager'?(s.reserve?.some(x=>x.id===r.recruit?.id)?'Поставь новичка в стартовый состав и закончи матч лиги.':'Подпиши новичка из академии или на рынке. Если покупаешь, оставь в кассе хотя бы 450 ◈.') :r?.role==='coach'?'Выйди героем в старте матча лиги и смени план в перерыве. Если команда впереди, сохрани лидерство; иначе улучши разницу голов.':r?.role==='player'?'Забей героем в матче лиги. Награда: +1 к удару.':'Отдай героем точный пас подопечному в матче лиги. Награда для него: +1 к контролю мяча.';
+ const choices=s.pendingMatch||done?'':'<div class="world-path-actions">'+btn('worldPath:player:P09','Продолжать играть','quiet')+btn('worldPath:manager:club','Руководить составом','quiet')+btn('worldPath:coach:P09','Играющий тренер','quiet')+
   q.youth.map(x=>btn('worldPath:mentor:'+x.id,'Наставник · '+reportEscape(x.name),'quiet')).join('')+'</div>';
  const manager=r?.role==='manager',signed=manager&&r?.recruit&&(done||s.reserve?.some(x=>x.id===r.recruit.id))?r.recruit:null;
  const routes=manager&&!done?'<div class="world-path-actions">'+(signed?btn('worldRecruit:team','Открыть состав','quiet'):btn('worldRecruit:academy','В академию','quiet')+btn('worldRecruit:market','На рынок','quiet'))+'</div>':'';
+ const cp=r?.role==='coach'&&(done??r.lastPlan);
+ const coaching=cp&&Tactics.valid(cp.from)&&Tactics.valid(cp.to)&&Array.isArray(cp.half)&&Array.isArray(cp.score)?
+   '<p role="status">'+(done?'Тренерская задача выполнена':'План испытан; задача пока не выполнена')+' · '+Tactics.read(cp.from).name+' → '+Tactics.read(cp.to).name+
+   ' · перерыв '+cp.half.join(':')+' · итог '+cp.score.join(':')+'</p>':'';
  const evidence=manager&&done&&Array.isArray(done.score)?'<p role="status">Дебют в старте · '+reportEscape(signed?.name??'Новичок')+' · '+done.score.join(':')+' · контракт '+done.fee+' ◈</p>'+(MatchReport.managerReport(s,r)?btn('openManagerDebut','Протокол дебюта','quiet'):''):done&&Number.isSafeInteger(done.minute)&&Number.isFinite(done.before)&&Number.isFinite(done.after)?
   '<p role="status">Цель выполнена · '+done.minute+'′ · '+(done.skill==='shot'?'удар':'контроль мяча')+' '+done.before+' → '+done.after+'</p>':'';
  return '<section class="panel world-career-path" aria-labelledby="world-path-title"><h2 id="world-path-title" tabindex="-1">Кем быть после финала?</h2>'+
-  '<p>Можно остаться игроком, взять под крыло молодого футболиста или руководить составом. Состав, бюджет и твой прогресс не сбрасываются.</p>'+
-  (r?'<p><b>'+chosen+'</b></p>'+(!done?'<p>'+goal+'</p>':''):'')+(signed&&!done?'<p>Новичок: '+reportEscape(signed.name)+' · контракт '+signed.fee+' ◈</p>':'')+evidence+routes+choices+'</section>';
+  '<p>Можно остаться игроком, взять под крыло молодого футболиста, стать играющим тренером или руководить составом. Состав, бюджет и твой прогресс не сбрасываются.</p>'+
+  (r?'<p><b>'+chosen+'</b></p>'+(!done?'<p>'+goal+'</p>':''):'')+(signed&&!done?'<p>Новичок: '+reportEscape(signed.name)+' · контракт '+signed.fee+' ◈</p>':'')+evidence+coaching+routes+choices+'</section>';
 }
 function fixtureWeather(f){return '<p class="muted">Прогноз: '+F.weather[f.weather].icon+' '+cap(f.weather)+' · '+f.venue+'</p>'+weatherBriefing(f.weather);}
 function fixtureFooting(f){
@@ -1508,7 +1512,7 @@ function finalizeMatch(g){
    const reward=applyMatchResult(match,kind);
    const report=MatchReport.record(next,terminal,kind);
    if(report?.kind==='yard')Story.settleYardLink(next,report);
-   if(report?.kind==='league'){WorldFinal.settlePath(next,report);WorldFinal.settleManager(next,match,report);}
+   if(report?.kind==='league'){WorldFinal.settlePath(next,report);WorldFinal.settleManager(next,match,report);WorldFinal.settleCoach(next,match,report);}
    if(report&&match.official===true&&next.league?.results?.at(-1)?.matchId===report.id)PairDrill.followup(next,report);
    return reward;
   });
@@ -1570,7 +1574,7 @@ function start(first=false,fixture=null,cup=false,road=null){
  if(!first)m.rivalPlan=Tactics.rivalKey(opponent?.style||'Контратаки');
  m.arena=arena;if(fixture){m.surface=fixture.surface??m.arena;if(fixture.place)m.fixturePlace=fixture.place;m.kickoffLight=Stadium.fixtureLight(fixture);}m.opponentName=opponent?.name||'Норд Юнайтед';if(fixture?.community)m.communityKey=fixture.key;else if(fixture?.neutral)m.worldKey=fixture.key;else if(cup)m.cupKey=fixture.key;else m.fixture=fixture?.key;m.stadium=Stadium.snapshot(s,fixture);if(m.stadium)m.homeSupport=Stadium.crowdSupport(m);
  if(!first){if(!Squad.dress(s,m,s.formation,!!fixture&&!fixture.community)){toast('Для официального матча не хватает доступных игроков.');return}m.starter=m.control}m.venue=fixture?.venue||(s.day%2?'Аврора':'Северный порт');
- if(m.fixture&&!first){const debut=WorldFinal.managerKickoff(s,m);if(debut)m.managerDebut=debut;}
+ if(m.fixture&&!first){const debut=WorldFinal.managerKickoff(s,m);if(debut)m.managerDebut=debut;const coaching=WorldFinal.coachKickoff(s,m);if(coaching)m.worldCoach=coaching;}
  if((m.fixture||m.cupKey||m.worldKey)&&!first)m.cityFixture={id:psel().id,day:s.day,key:fixture.key,kickoff:Stadium.kickoffMinute(fixture),participants:true};
  if(m.fixture&&Story.roadStage(s)==='city-debut')m.storyCity=true;
  if(first)s.chapterSeen=true;

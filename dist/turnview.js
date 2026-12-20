@@ -1545,7 +1545,9 @@ function ui(){
    (out?'<p class="half-fit-note">Если оставить на поле: '+energyLine(T.halftimeFitness(g,out).now,T.halftimeFitness(g,out).after)+kickoffWeatherNote(out,m.weather)+'</p>':candidates.length?'<p class="half-fit-note">Слева энергия сейчас, справа после отдыха.</p>':'<p class="half-fit-note">Нет подходящих запасных на эти позиции.</p>')+
    '<div class="turn-player-grid">'+players+'</div>'+(out?button('subback','Назад к составу','quiet'):'')+'</section>':'';
   const cur=Tactics.read(m.playStyle);
-  const tactic=show?'<section class="match-tactics"><strong>Тактика второго тайма</strong><small>'+cur.description+'</small><div class="row">'+Object.entries(Tactics.plans).map(([k,v])=>'<button data-turn="plan:'+k+'" aria-pressed="'+(v===cur)+'">'+v.name+'</button>').join('')+'</div></section>':'';
+  const coach=m.worldCoach&&Tactics.valid(m.worldCoach.from)?
+   '<p class="muted">Задача играющего тренера: смени тактику и '+(m.score[0]>m.score[1]?'сохрани лидерство':'улучши разницу голов')+'.</p>':'';
+  const tactic=show?'<section class="match-tactics"><strong>Тактика второго тайма</strong>'+coach+'<small>'+cur.description+'</small><div class="row">'+Object.entries(Tactics.plans).map(([k,v])=>'<button data-turn="plan:'+k+'" aria-pressed="'+(v===cur)+'">'+v.name+'</button>').join('')+'</div></section>':'';
   const saved=show&&m.subs.length?'<div class="turn-sub-log">'+m.subs.map(e=>'↑ '+e.in+' · ↓ '+e.out).join('<br>')+'</div>':'';
   const leader=show?Squad.matchCaptain(m):null,talk=g.captainTalk;
   const captain=leader?'<section class="match-tactics captain-talk"><strong>Капитан · '+leader.name+'</strong>'+(talk?'<small role="status" tabindex="-1">'+talk.name+' поддержал игроков на поле: мотивация +'+talk.mot+', стресс −'+talk.stress+'.</small>':'<small>Один разговор за матч; настрой меняется только у партнёров на поле.</small>'+button('rally','Поддержать команду','quiet'))+'</section>':'';

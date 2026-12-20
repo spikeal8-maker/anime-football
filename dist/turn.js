@@ -1015,6 +1015,10 @@ function halftimeFitness(g,p){
 function half(g){
  if(g.phase==='extraStart')return flip(g,1,0);
  if(g.phase!=='half')return false;
+ const handoff=g.m.worldCoach;
+ if(handoff?.from&&Plans.valid(handoff.from)&&Plans.valid(g.m.playStyle)&&g.m.playStyle!==handoff.from&&g.m.half===1){
+  handoff.half={from:handoff.from,to:g.m.playStyle,score:[...g.m.score]};
+ }
  for(const p of g.m.players){
   const recovery=halftimeEnergy(g,p);if(!recovery)continue;
   const restore=Math.min(recovery,p.spent);p.spent-=restore;p.energy+=recovery-restore;
