@@ -179,6 +179,28 @@ function yardKickoffGuide(g,moves){
  if(!move)return null;
  return {move,name:player.name,number:player.number};
 }
+function derbyTradeoff(g,move){
+ if(g.m?.storyFixture!=='yard'||g.phase!=='choose'||g.round>=4||T.own(g)?.team!==0||
+  g.restart&&g.restart.kind!=='kickoff'||!move||move.tired||move.offside||move.returnFlag)return null;
+ const a=T.active(g);if(!a)return null;
+ const meters=(x)=>Number.isFinite(x)?Math.max(0,Math.round(x)):0;
+ const energy=T.actionEnergy(g,move).actor;
+ if(!Number.isFinite(energy))return null;
+ const suffix=energy?' · −'+Number(energy.toFixed(1)).toLocaleString('ru-RU')+' энергии':'';
+ if(move.id==='hold')return {title:'Удержать',note:'Мяч останется у тебя при успехе'+suffix};
+ if(move.id==='run'){
+  const step=meters(move.d);
+  return {title:move.label==='Обводка'?'Обвести':'Продвинуться',note:(step?'С мячом: '+step+' м':'Не отдаёшь мяч')+suffix};
+ }
+ if(!['pass','through','loft'].includes(move.id)||!move.to)return null;
+ const b=F.get(g.m,move.to);if(!b||b.team!==0||b.sentOff)return null;
+ const name='№'+b.number+' '+String(b.name).split(' ')[0];
+ if(move.id==='through'){
+  const d=move.landing?meters(F.dist(b,move.landing)):0;
+  return {title:'На ход · '+name,note:(d?'Игрок побежит на '+d+' м':'Игрок получит мяч на ходу')+suffix};
+ }
+ return {title:(move.id==='loft'?'Верхом · ':'Пас · ')+name,note:(move.id==='loft'?'Через линию защиты':'Партнёр примет в ноги')+suffix};
+}
 function attackDirection(g,portrait){
  if(g?.phase!=='choose'||g.extension||g.restart?.kind==='pen')return null;
  if(g.m?.half!==1&&g.m?.half!==2)return null;
@@ -1412,7 +1434,16 @@ function ui(){
 
  const preferred=attacking&&g.target?recommendedPass(g,g.target,R.openTargets,R.targetOrder):null;
  const picked=preferred&&act.find(x=>x.id===preferred.id&&x.to===g.target&&!x.tired);
- const [quick,more]=splitQuickActions(act,picked,m.storyFixture==='street'&&attacking&&!g.restart);
+ let [quick,more]=splitQuickActions(act,picked,m.storyFixture==='street'&&attacking&&!g.restart);
+ const advancePass=more.find(x=>x.id==='through'&&derbyTradeoff(g,x));
+ if(advancePass&&!quick.some(x=>x.id==='shot'||x.id==='header')){
+  const replace=quick.length===4?quick.findIndex(x=>!['run','hold','pass','through'].includes(x.id)&&x!==picked):-1;
+  if(quick.length<4||replace>=0){
+   const former=replace>=0?quick[replace]:null;
+   quick=replace>=0?quick.map((x,i)=>i===replace?advancePass:x):[...quick,advancePass];
+   more=more.filter(x=>x!==advancePass);if(former)more.unshift(former);
+  }
+ }
  if(!more.length)R.moreActions=false;
  const paging=pageOptions(more,R.morePage);
  R.morePages=paging.total;R.morePage=R.moreActions?paging.page:0;
@@ -1428,9 +1459,9 @@ function ui(){
    (x.rhythmBonus?' · Ритм I':'')+(x.linkRhythmBonus?' · Ритм III':'')+(x.pressureRhythmBonus?' · Ритм II':'')+(x.willBonus?' · Воля I':'')+(x.linkWillBonus?' · Воля III':'')+(x.pressureWillBonus?' · Воля II':'')+(x.experienceBonus?' · Опыт I':'')+(x.linkExperienceBonus?' · Опыт III':'')+(x.pressureExperienceBonus?' · Опыт II':'')+(x.balanceBonus?' · Баланс I':'')+(x.pressureBalanceBonus?' · Баланс II':'')+(x.linkFocusBonus?' · Фокус III':'')+(x.pressureFocusBonus?' · Фокус II':'')+(chance==='ОФС'?' · офсайд':chance==='Позиция'?'':' · шанс '+Math.round(x.p*100)+'%');
   const label=buttonText(full),candidate=quickShortcut(x);
   const shortcut=!R.moreActions&&candidate&&!R.visibleMoves.slice(0,i).some(o=>quickShortcut(o)===candidate)?candidate:'';
-  const coached=firstPass?.move===x;
-  const word=coached?'Пас · №'+firstPass.number+' '+String(firstPass.name).split(' ')[0]:R.moreActions?x.label:short;
-  return '<button class="turn-opt match-command'+(coached?' match-first-pass':'')+((picked?x===picked:i===0)?' primary':'')+(x.super?' special':'')+'" data-turn="play:'+g.serial+':'+x.id+':'+(x.to||'')+'" title="'+label+(shortcut?' · '+(shortcut==='Space'?'Пробел':shortcut):'')+'" aria-label="'+label+'"'+(shortcut?' aria-keyshortcuts="'+shortcut+'"':'')+(x.tired?' disabled':'')+'><span class="match-command-icon">'+matchIcon(icon)+'<b>'+chance+'</b></span><span class="match-command-word">'+buttonText(word)+'</span></button>';
+  const trade=!variants?derbyTradeoff(g,x):null;
+  const word=trade?.title??(R.moreActions?x.label:short);
+  return '<button class="turn-opt match-command'+(trade?' match-tradeoff':'')+((!trade&&(picked?x===picked:i===0))?' primary':'')+(x.super?' special':'')+'" data-turn="play:'+g.serial+':'+x.id+':'+(x.to||'')+'" title="'+label+(shortcut?' · '+(shortcut==='Space'?'Пробел':shortcut):'')+'" aria-label="'+label+'"'+(shortcut?' aria-keyshortcuts="'+shortcut+'"':'')+(x.tired?' disabled':'')+'><span class="match-command-icon">'+matchIcon(icon)+'<b>'+chance+'</b></span><span class="match-command-word">'+buttonText(word)+(trade?'<small class="match-tradeoff-note">'+buttonText(trade.note)+'</small>':'')+'</span></button>';
  };
  const pickText=attacking?(g.restart?.kind==='throwin'?'Кому вбросить':'Кому пасовать'):'Кем защищаться';
  const mini=(key,icon,label,extra='')=>'<button class="turn-pick match-icon-button" data-turn="'+key+'" title="'+label+'" aria-label="'+label+'" '+extra+'>'+matchIcon(icon)+'</button>';
@@ -1453,7 +1484,7 @@ function ui(){
  const directions=(!g.restart&&!R.picker&&!variants)?'<div id="turn-direction" class="match-direction"'+(R.movePad||g.plan?'':' hidden')+'>'+pad+distLabel+'</div>':'';
  const restartAims=!variants&&g.restart?.kind==='free'&&shots.length;
 
- const yardCue=firstPass?'Первый ход: отдай мяч №'+firstPass.number+' ('+firstPass.name+'). Соперник ответит только после твоего действия.':!R.picker?yardMatchCue(g,R.visibleMoves,act,variants):'';
+ const yardCue=firstPass?'Выбери, что важнее: сохранить мяч, продвинуться или сыграть на партнёра. Соперник ответит только после твоего действия.':!R.picker?yardMatchCue(g,R.visibleMoves,act,variants):'';
  const distance=!R.picker&&!variants&&m.storyFixture==='street'?T.attackDistance(g):null;
  const distanceHint=distance?'<p class="district-shot-range" aria-label="До ворот '+Math.ceil(distance.metres)+' м. Для удара нужно приблизиться на '+Math.ceil(distance.needed)+' м">До ворот <b>'+Math.ceil(distance.metres)+' м</b> · для удара ещё '+Math.ceil(distance.needed)+' м</p>':'';
 
