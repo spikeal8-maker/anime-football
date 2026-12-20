@@ -818,7 +818,7 @@ window.YardPrologue=(()=>{
   const failedPath=failedPoint&&!short&&(failed==='feet'||failed==='lead')?'<g transform="translate('+bx+' '+by+')" aria-hidden="true"><g class="yard-pair-error-ball" style="--yard-miss-x:'+(Math.round((failedPoint[0]-bx)*.62))+'px;--yard-miss-y:'+(Math.round((failedPoint[1]-by)*.62))+'px">'+ballFace+'</g></g>':'';
   const missHint=failed==='feet'?'Лео уже бежит: пас в ноги отстаёт. Попробуй отдать на ход.':
    failed==='lead'?'Товарищ ждёт мяч на месте. Попробуй короткий пас в ноги.':
-   failed==='hold'?'Удержание не завершает связку. Ударь в свободный угол.':
+   failed==='hold'?'Удержание не завершает связку. Пробей сам или отдай под удар.':
    failed==='centre'||failed==='left'||failed==='right'?'Конус закрывает путь к мячу. Откройся с другой стороны.':
    'Посмотри на поле и попробуй другой ход.';
   const receipt=style||savedPass;
@@ -832,12 +832,20 @@ window.YardPrologue=(()=>{
    const hit=hitRadius>=12?'<circle class="yard-pair-hit" cx="'+x+'" cy="'+y+'" r="'+hitRadius+'" fill="transparent"/>':'';
    return '<g class="yard-pair-guide" data-pair-guide="'+(i+1)+'"'+(id===failed?' data-pair-missed="true"':'')+(hit?' data-action="roadPair:'+id+'"':'')+'><path d="M'+start.join(' ')+'L'+x+' '+y+'" fill="none" stroke="#ffecaf" stroke-width="2" stroke-dasharray="4 4"/><circle cx="'+x+'" cy="'+y+'" r="9" fill="#254b46" stroke="#e8ffc9" stroke-width="1.5"/><text x="'+x+'" y="'+(y+3)+'" text-anchor="middle" font-size="9" font-family="system-ui,sans-serif" font-weight="800" fill="#fff9dd">'+(i+1)+'</text>'+hit+'</g>';
   }).join('');
-  const decor='<g class="yard-pair-overlay"><path d="M'+bx+' '+by+'L'+ox+' '+oy+'" stroke="#ffe6a2" stroke-width="1.5" stroke-dasharray="3 6" opacity=".74"/><path d="m331 239 8-16 8 16Z" fill="#ef9d63" stroke="#594439"/><circle class="yard-pair-target" cx="'+ox+'" cy="'+oy+'" r="11"/>'+
+  const correctPreview=lesson<2?'<g class="yard-pair-answer" aria-hidden="true"><path d="M'+(lesson===1?ax:bx)+' '+(lesson===1?ay+18:by)+'L'+ox+' '+oy+'" stroke="#ffe6a2" stroke-width="1.5" stroke-dasharray="3 6" opacity=".74"/><circle class="yard-pair-target" cx="'+ox+'" cy="'+oy+'" r="11"/></g>':'';
+  const decor='<g class="yard-pair-overlay">'+correctPreview+'<path d="m331 239 8-16 8 16Z" fill="#ef9d63" stroke="#594439"/>'+
    pose(ax,ay,ax0,ay0,'#679fae','yard-partner-alex',escapeText(alias||'Алекс'),'hero',fx<ax)+pose(fx,fy,fx0+check,fy0,friend.player==='P10'?'#db765d':'#b9a0dc','yard-partner-friend',caption,friend.player==='P10'?'ren':'leo')+token+aidArt+guide+failedPath+'</g>';
+  const prompt=lesson===0?(friend.player==='P10'?caption+' ждёт пас на месте.':'Лео разгоняется мимо конуса.'):
+   lesson===1?'Мяч у товарища. Найди место для обратного паса.':'Мяч вернулся. Реши, кто пробьёт.';
+  const compact={hold:'Удержать',shot:'Пробить самому',layoff:'Отдать под удар'};
+  const effect={shot:'Твоя уверенность',layoff:'Доверие товарища'};
   return '<section class="yard-intro yard-pair'+(short?' yard-short':'')+'" aria-labelledby="yard-title"><div class="yard-window"'+ballLook(ballId)+' data-pair-action="'+(motion?.arrival?'arrival':motion?.from?'pass':aid?'help':'ready')+'" data-pair-style="'+style+'"'+(aid?' data-pair-help="'+aid+'"':'')+(failedPath?' data-pair-miss-motion="1"':'')+'>'+art(true,decor,sky.overlay,false,sky.backdrop,true)+
    '<div class="yard-scrim"></div><div class="yard-title"><span>Двор · '+caption+' · '+(lesson+1)+'/3</span><h2 id="yard-title" tabindex="-1">'+q.title+'</h2></div></div>'+
-   '<div class="yard-pair-controls">'+feedbackBox+'<p class="yard-pair-next"><strong>Связка для первого дерби · '+(lesson+1)+' из 3.</strong> '+q.text+'</p><div class="yard-places">'+q.choices.map(([id,name],i)=>'<button type="button" data-action="roadPair:'+id+'" data-pair-cue="'+(i+1)+'">'+icons[id]+'<b>'+name+'</b><small class="yard-pair-cue" aria-hidden="true">'+(i+1)+'</small></button>').join('')+'</div>'+
-   replay+extra+'</div></section>';
+   '<div class="yard-pair-controls"><p class="yard-pair-next"><strong>Связка для первого дерби · '+(lesson+1)+' из 3.</strong> '+prompt+'</p>'+
+   '<div class="yard-places yard-pair-options" role="group" aria-label="Выбери ход" data-choice-count="'+q.choices.length+'">'+q.choices.map(([id,name],i)=>
+    '<button type="button" data-action="roadPair:'+id+'" data-pair-cue="'+(i+1)+'"><small class="yard-pair-cue" aria-hidden="true">'+(i+1)+'</small><span><b>'+((lesson===2&&compact[id])||name)+'</b>'+
+    (lesson===2&&effect[id]?'<small class="yard-pair-effect">'+effect[id]+'</small>':'')+'</span></button>').join('')+'</div>'+
+   '<div class="yard-pair-feedback">'+feedbackBox+replay+'</div><details class="yard-pair-hint"><summary>Подсказка</summary><p>'+q.text+'</p></details>'+extra+'</div></section>';
  }
  function lineup(step,title,ask,list,friend,finish,note,short,chosen,arrival,loan,returned,captain,captainArrival,pairReceipt=null,recruitPreview=null,alias=null){
   const [a,b]=pairXY(finish?.from??[48,68]),[f,g]=pairXY(finish?.friend??[66,60]);

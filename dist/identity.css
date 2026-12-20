@@ -1659,8 +1659,8 @@ body:has(#root>.story-opening):not(:has(#yard-mobile-nav[aria-expanded=true]))>#
 @media(max-width:365px){.yard-friend-portrait{flex-basis:35px;width:35px;height:43px}.yard-drill-invites button{gap:5px}}
 
 
-.yard-pair-controls>.yard-pair-result{margin:0 0 6px;padding:4px 7px;border-inline-start:2px solid #afd397;background:#80ab6730;color:#e7f5d3;line-height:1.24}
-.yard-pair-controls>.yard-pair-result[data-pair-result="retry"]{border-color:#e6a77f;background:#aa5c3e38;color:#ffdfc7}
+.yard-pair-feedback>.yard-pair-result{margin:0 0 6px;padding:4px 7px;border-inline-start:2px solid #afd397;background:#80ab6730;color:#e7f5d3;line-height:1.24}
+.yard-pair-feedback>.yard-pair-result[data-pair-result="retry"]{border-color:#e6a77f;background:#aa5c3e38;color:#ffdfc7}
 
 .yard-recruit-portrait img{transform:none;object-fit:cover}
 
@@ -1922,4 +1922,28 @@ body:has(#root>.story-opening):not(:has(#yard-mobile-nav[aria-expanded=true]))>#
 @media(max-height:520px) and (orientation:landscape){
  [data-opening-frame].yard-drill .yard-window{width:min(100%,calc((100svh - 88px) * 1.81818));justify-self:center}
  .yard-drill .yard-drill-bar{width:100%;box-sizing:border-box}
+}
+
+/* Leave the spatial decision to the player; reveal the example path only on request. */
+.yard-pair-answer{display:none;pointer-events:none}
+.yard-pair:has(.yard-pair-hint[open]) .yard-pair-answer{display:inline}
+.yard-pair-controls .yard-pair-options{gap:.3rem}
+.yard-pair-options[data-choice-count="3"]{grid-template-columns:repeat(3,minmax(0,1fr))}
+.yard-pair-controls .yard-pair-options button{min-width:0;min-height:44px;padding:.25rem .35rem;gap:.24rem;white-space:normal;text-align:left}
+.yard-pair-options button b{display:block;overflow-wrap:anywhere;line-height:1.15}
+.yard-pair-options button .yard-pair-effect{display:block;margin-top:.15rem;line-height:1.15;color:#cde4cf}
+.yard-pair-feedback{display:flex;align-items:center;gap:.3rem;justify-content:space-between}
+.yard-pair-feedback:empty{display:none}
+.yard-pair-feedback>.yard-pair-result{margin:.3rem 0;color:#e7f5d3;line-height:1.2;flex:1 1 auto}
+.yard-pair-feedback>.yard-pair-result[data-pair-result=retry]{color:#ffdfc7}
+.yard-pair-feedback>.yard-pair-replay{flex:none;min-height:44px}
+.yard-pair-hint summary{min-height:44px;display:flex;align-items:center}
+.yard-pair-hint summary::before{content:"▸";margin-inline-end:.4rem}
+.yard-pair-hint[open] summary::before{content:"▾"}
+.yard-pair-hint p{margin:.15rem 0 .25rem;font-size:.82rem;color:#d3e3d6}
+.yard-pair:has(button[data-pair-cue="3"]:focus-visible) .yard-pair-guide[data-pair-guide="3"] :is(path,circle,text){opacity:1}
+@media(hover:hover){.yard-pair:has(button[data-pair-cue="3"]:hover) .yard-pair-guide[data-pair-guide="3"] :is(path,circle,text){opacity:1}}
+@media(max-height:520px) and (orientation:landscape){
+ [data-opening-frame].yard-pair .yard-window{width:min(100%,calc((100svh - 88px) * 1.81818));justify-self:center}
+ .yard-pair-controls .yard-pair-options button{font-size:clamp(.7rem,2.2vw,.9rem)}
 }
