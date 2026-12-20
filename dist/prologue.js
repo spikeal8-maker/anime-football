@@ -621,12 +621,14 @@ window.YardPrologue=(()=>{
   const medal=movement==='champion'?'<g transform="translate(323 223)"><g class="yard-season-medal"><path d="M-12-13h24l-3 15-9 5-9-5zM0 7v9m-8 0H8" fill="#ffcf69" stroke="#725436" stroke-width="2"/><path d="M-12-10h-6v6l8 5m22-11h6v6l-8 5" fill="none" stroke="#ffe4a4" stroke-width="2"/></g></g>':movement==='up'?'<g transform="translate(319 223)"><g class="yard-season-medal"><path d="m-22 17 21-24 11 9 16-18m-15 0h15v15" fill="none" stroke="#e8edb0" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></g></g>':'';
   return '<div class="yard-intro yard-season-close'+(short?' yard-short':'')+'" data-season-verdict="'+movement+'"><div class="yard-window">'+art(true,flags+team+coach+medal)+'<div class="yard-scrim"></div><div class="yard-title"><span>Итог сезона '+number+'</span><h2>'+title+'</h2></div></div></div>';
  }
- function yardReturnArt(){
+ function yardReturnArt(alias=null,after=false){
   const src=practiceArtSource('yard-return-ball');
-  return src?'<figure class="yard-return-art"><img src="'+src+'" alt="Герой возвращает старый футбольный мяч соседу у освещённого подъезда" width="1040" height="585" loading="lazy" decoding="async"></figure>':'';
+  const player=escapeText(String(alias??'').trim()||'Герой');
+  const caption=after?player+' вернул одолженный мяч после дерби.':player+' сдержал обещание. На дерби команда принесёт свой мяч.';
+  return src?'<figure class="yard-return-art"><img src="'+src+'" alt="Герой возвращает старый футбольный мяч соседу у освещённого подъезда" width="1040" height="585" loading="lazy" decoding="async"><figcaption>'+caption+'</figcaption></figure>':'';
  }
- function yardReturnReceipt(){
-  const art=yardReturnArt();
+ function yardReturnReceipt(alias=null,after=false){
+  const art=yardReturnArt(alias,after);
   return art?'<details class="yard-return-memory"><summary>Сцена возврата мяча</summary>'+art+'</details>':'';
  }
  function aftermath(result,routes,short,debrief,report,friend,net,netMotion,lesson,weather,effects,routePreview,heroAlias,nextDistrict,loan=null){
@@ -659,7 +661,7 @@ window.YardPrologue=(()=>{
    ?'<button class="yard-episode quiet" type="button" data-action="openYardReview">'+icons.replay+'<span><b>Разобрать эпизод</b><small>'+lesson.minute+'′ · '+lesson.title+'</small></span></button>':'';
   const netAction=net?.done?'<p class="yard-net-receipt" role="status">Сетка на месте.'+(net.bond?' Поддержка команды +'+net.bond+'.':'')+'</p>':net&&net.done===false?'<button class="yard-give-back quiet" type="button" data-action="tieYardNet">'+icons.hold+'Натянуть сетку</button>':'';
   const ballReturn=loan==='available'?'<button class="yard-give-back quiet" type="button" data-action="giveBackYardBall">'+icons.replay+'Вернуть мяч соседу</button>':
-   loan==='returned-after'?'<p class="yard-net-receipt" role="status">Мяч возвращён соседу после дерби.</p>'+yardReturnReceipt():'';
+   loan==='returned-after'?'<p class="yard-net-receipt" role="status">Мяч возвращён соседу после дерби.</p>'+yardReturnReceipt(heroAlias,true):'';
   const figures='<g class="yard-aftermath-team" data-yard-reaction="'+(win?'celebrate':draw?'shake':'support')+'">'+
    player(273,249,'#679fae','yard-aftermath-alex')+player(other,241,mate,'yard-aftermath-friend')+gesture+'</g>'+
    '<g class="yard-aftermath-sofia"><g transform="translate(398 220) scale(1.1)">'+reporter(false)+'</g></g>'+
@@ -839,7 +841,7 @@ window.YardPrologue=(()=>{
   const figures=prospects+entrant+neighbor+renCaptain+player(a,b,'#679fae','yard-lineup-alex','',false,'hero')+player(f,g,renHere?'#db765d':'#b9a0dc','yard-lineup-friend',renHere?armband('ren'):'',false,renHere?'ren':'leo')+goalFx+ground+
    '<g transform="translate('+bx+' '+by+')"><g class="yard-lineup-ball" style="--yard-from-x:'+(a-bx)+'px;--yard-from-y:'+(b+19-by)+'px"><circle r="7.6" fill="#fff3cf" stroke="#3f4d45"/>'+balls+'</g></g>'+
    '<g fill="#fff1d0" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="750" font-size="13" paint-order="stroke" stroke="#20363b" stroke-width="2.5"><text x="'+a+'" y="'+(b+37)+'">'+who+'</text><text x="'+f+'" y="'+(g+37)+'">'+label+'</text></g>';
-  const icon=step==='recruit'?'borrow':step==='captain'?'hold':'shot',returnArt=returnedScene?yardReturnArt():'';
+  const icon=step==='recruit'?'borrow':step==='captain'?'hold':'shot',returnArt=returnedScene?yardReturnArt(alias):'';
   const titleBox='<span>Двор · Собираем команду</span><h2 id="yard-title" tabindex="-1">'+title+'</h2>';
   return '<section class="yard-intro yard-pair yard-lineup'+(short?' yard-short':'')+'" aria-labelledby="yard-title">'+
    (returnArt?'<header class="yard-return-heading">'+titleBox+'</header><div class="yard-window yard-return-painted" data-lineup-shot="return">'+returnArt+'</div>':
@@ -850,7 +852,7 @@ window.YardPrologue=(()=>{
    (step==='recruit'&&pairReceipt?'<p class="road-choice-receipt"><b>Связка с '+(pairReceipt.friend===friend?.name&&friend?.player==='P10'?'Реном':'Лео')+': сыгранность '+(pairReceipt.delta?pairReceipt.before+' → '+pairReceipt.after+' из 6':'уже 6 из 6')+'.</b> Этот показатель учитывается для их совместных приёмов в матче.</p>':'')+'<p>'+ask+'</p><div class="yard-places">'+Object.entries(list).map(([id,c])=>'<button type="button" data-action="yardSetup:'+step+':'+id+'" title="'+c.line.replace(/&/g,'&amp;').replace(/"/g,'&quot;')+'">'+(step==='recruit'?recruitIcon(id):icons[icon])+(step==='recruit'?'<span><b>'+c.name+'</b><small>'+shortRecruit(id)+'</small>'+ratings(id)+'</span>':step==='captain'?'<span><b>'+c.name+'</b><small>'+captainHint[id]+'</small></span>':step==='role'?'<span><b>'+c.name+'</b><small>'+roleHint[id]+'</small></span>':'<b>'+c.name+'</b>')+'</button>').join('')+'</div>'+
    '<details><summary>Что изменит выбор</summary>'+Object.values(list).map(c=>'<p><strong>'+c.name+'</strong> · '+c.line+'</p>').join('')+'</details>'+(note?'<p class="road-choice-receipt">'+note+'</p>':'')+
    (loan==='available'?'<button type="button" class="yard-give-back quiet" data-action="giveBackYardBall">'+icons.replay+'Вернуть мяч соседу</button>':
-    loan==='returned'?'<p class="road-choice-receipt" role="status">Мяч вернулся соседу. На матч команда принесёт свой.</p>'+(returnArt?'':yardReturnReceipt()):'')+'</div></section>';
+    loan==='returned'?'<p class="road-choice-receipt" role="status">Мяч вернулся соседу. На матч команда принесёт свой.</p>'+(returnArt?'':yardReturnReceipt(alias)):'')+'</div></section>';
  }
  return {pitchAthlete,scene,opening,openingPassFrame,openingPassCue,mountOpeningPass,replayOpeningPass,pauseOpeningPass,nameField,openingNarration,openingAudioLabel,workshop,market,borrowedBall,kickoff,district,districtStandings,districtCalendar,cityEntry,cityCoachBrief,cityResult,nationalKickoff,secondClubArrival,seasonClose,aftermath,drill,pair,lineup};
 })();
