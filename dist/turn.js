@@ -155,7 +155,7 @@ function justReceived(g,a){
  return g.afterPassRules===1&&!g.restart&&g.afterPass?.serial===g.serial&&g.afterPass.receiver===a.id&&own(g)?.id===a.id;
 }
 function yardReadPenalty(g,a,b){
- if(g.yardPatternRules!==1||g.m.storyFixture!=='yard'||g.restart||a.team!==0||b.team!==0||a.id===b.id||
+ if(![1,2].includes(g.yardPatternRules)||g.m.storyFixture!=='yard'||g.restart||a.team!==0||b.team!==0||a.id===b.id||
     !Array.isArray(g.timeline)||g.timeline.length<2)return 0;
  const matches=turn=>turn?.completedPass?.move==='pass'&&
   (turn.actorId===a.id&&turn.completedPass.to===b.id||turn.actorId===b.id&&turn.completedPass.to===a.id);
@@ -188,8 +188,10 @@ function passing(g,a,b){
  const pressured=a.focusTwo&&focused&&pressure;
  const linked=a.focusThree&&focused&&justReceived(g,a);
  const chance=linked?prob(passScore+7):pressured?(focusCurve?prob(passScore+pressureShift):clamp(basePass+.05,.04,.96)):firstFocus;
- const readPenalty=flag?0:Math.min(yardReadPenalty(g,a,b),Math.max(0,chance-.04));
- const pass=metres<=31?command('pass','Пас в ноги',chance-readPenalty,{blocks:route,...(readPenalty>0?{patternPenalty:readPenalty}:{}),focusBonus:pressured||linked?0:chance-basePass,
+ const readSpot={x:a.x+(b.x-a.x)*.53,y:a.y+(b.y-a.y)*.53};
+ const reader=g.yardPatternRules===2?near(readSpot,enemies.filter(e=>e.role!=='GK'&&dist(e,readSpot)<=4)):null;
+ const readPenalty=flag||g.yardPatternRules===2&&!reader?0:Math.min(yardReadPenalty(g,a,b),Math.max(0,chance-.04));
+ const pass=metres<=31?command('pass','Пас в ноги',chance-readPenalty,{blocks:route,...(readPenalty>0?{patternPenalty:readPenalty,...(reader?{patternReader:reader.id}:{})}:{}),focusBonus:pressured||linked?0:chance-basePass,
   ...(linked&&chance>basePass?{linkFocusBonus:chance-basePass}:pressured&&chance>basePass?{pressureFocusBonus:chance-basePass}:{}),
   ...((focusCurve||linked)&&chance>basePass?{focusScoreBonus:linked?7:pressured?pressureShift:focusShift}:{})}):null;
  const loft=metres>12&&metres<=64?command('loft','Длинный пас',prob(.70*ef(g,a,'pass')+.17*ef(g,a,'hold')+.13*ef(g,b,'hold')-ef(g,foe,'tackle')+16+style.long-metres*.30-airRoute*4-crowded*9-passWeather(m.weather,a,b,true)),{blocks:airRoute,...drift}):null;
@@ -200,7 +202,10 @@ function passing(g,a,b){
  const experienceK=freePath?(linkedExperience?10:pressure?(g.experienceTwoRules===1&&a.experienceTwo?8:0):(a.experienceMove?6:0)):0;
  const useScore=g.experienceCurve===1||experienceK>=8;
  const improved=experienceK?(useScore?prob(throughScore+experienceK):clamp(throughBase+.06,.04,.96)):throughBase;
- const through=improved===null?null:command('through','Пас на ход',improved,{landing:q,blocks:late,...(improved>throughBase?
+ // A defender nearby can hunt the familiar pass, but cannot also occupy a different lane.
+ const bypass=reader&&readPenalty>0&&freePath&&!blockersOn(a,q,[readSpot]).length;
+ const throughChance=bypass?Math.min(.96,improved+.08):improved;
+ const through=improved===null?null:command('through','Пас на ход',throughChance,{landing:q,blocks:late,...(throughChance>improved?{patternBypass:throughChance-improved}:{}),...(improved>throughBase?
    {...(linkedExperience?{linkExperienceBonus:improved-throughBase}:experienceK===8?{pressureExperienceBonus:improved-throughBase}:{experienceBonus:improved-throughBase}),...(useScore?{experienceScoreBonus:experienceK}:{})}:{})});
  const special=!m.superUsed[a.id]&&a.energy-a.spent>=24;
  const split=through&&special&&a.role==='MF'?command('split','Пас вразрез',clamp(throughBase+.16,.04,.96),{landing:q,blocks:late,super:true}):null;
@@ -807,7 +812,7 @@ function commit(g,version,id,expectedTo){
    else if(patternRead){
     const defenders=side(m,1).filter(x=>x.role!=='GK');
     const mid={x:p.x+(receiver.x-p.x)*.53,y:p.y+(receiver.y-p.y)*.53};
-    const interceptor=blockersOn(p,receiver,defenders).sort((x,y)=>dist(x,mid)-dist(y,mid))[0]??near(mid,defenders)??foe;
+    const interceptor=(option.patternReader?get(m,option.patternReader):null)??blockersOn(p,receiver,defenders).sort((x,y)=>dist(x,mid)-dist(y,mid))[0]??near(mid,defenders)??foe;
     if(dist(interceptor,mid)<=4)position(interceptor,mid);
     owner(g,interceptor);res='Перехват: соперник прочитал повторный пас';
    }else if(!restart&&Math.min(receiver.y,68-receiver.y)<6&&rand(g)<.44){
