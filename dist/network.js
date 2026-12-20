@@ -328,6 +328,21 @@
   if(!number(after)||after!==row.budget||old&&old.after!==after)return null;
   return {before,income,wage,training,after};
  }
+ function playerTemperament(c,p){
+  if(!c||!p||typeof p.id!=='string')return null;
+  if(p.loan&&c.loan?.profile?.id===p.id){const guest=c.loan.profile;return {trait:guest.trait,like:guest.like,dislike:guest.dislike};}
+  const pots=c.id==='harbor'?['дождь','солнце','ветер','туман','жара','снег']:['солнце','дождь','туман','снег','ветер','жара'];
+  const mark=Array.from(p.id).reduce((n,x)=>(n*33+x.charCodeAt(0))>>>0,0);
+  const i=mark%pots.length;
+  return {trait:['собранный','выносливый','азартный','спокойный'][mark%4],like:pots[i],dislike:pots[(i+2+(mark%2))%pots.length]};
+ }
+ const coachWeather=(t,w)=>t?.like===w?2:t?.dislike===w?-2:0;
+ function lineupWeatherEffect(s,id){
+  const c=state(s),f=fixtureConditions(s),p=c?.players?.find(x=>x.id===id),t=playerTemperament(c,p);
+  if(!f||!t)return null;
+  const modifier=coachWeather(t,f.weather);
+  return {...t,disposition:modifier>0?'preferred':modifier<0?'disliked':'neutral',weather:f.weather,modifier};
+ }
  function lineupPreview(s){
   const c=state(s),f=next(s);
   if(!c||c.lineup.length!==11||new Set(c.lineup).size!==11)return [];
@@ -391,7 +406,7 @@
   if(s.pendingMatch||!eligible(s,c,f,key)||!number(seed))return null;
   const lineup=c.lineup.map(id=>c.players.find(x=>x.id===id));
   if(lineup.length!==11||lineup.some(x=>!x||!Object.hasOwn(matchRoles,x.role)))return null;
-  const ours=lineup.map(x=>[x.id,x.name,age(x,c.players.indexOf(x)),matchRoles[x.role],x.rating,'собранный','солнце','гроза']);
+  const ours=lineup.map(x=>[x.id,x.name,age(x,c.players.indexOf(x)),matchRoles[x.role],x.rating,...Object.values(playerTemperament(c,x))]);
   const them=ours.map((x,i)=>['rival-'+c.id+'-'+i,names[1-leagueIndex(c.id)][i],22,x[3],64+level(c)*5+(f.round+i*3)%8,'тактик','ветер','жара']);
   const {arena,venue,weather}=fixtureConditions(s),temp=F.newCareer(ours);
   if(c.loan){const at=temp.p.findIndex(x=>x.id===c.loan.profile.id);
@@ -418,7 +433,8 @@
   const c=state(s),f=next(s);
   if(!c||!f||!Object.hasOwn(plans,plan)||!lineupReady(s,c))return null;
   const players=c.lineup.map(id=>c.players.find(x=>x.id===id));if(players.some(x=>!number(x.rating)))return null;
-  const avg=xs=>xs.reduce((a,x)=>a+x.rating,0)/xs.length;
+  const weather=fixtureConditions(s).weather;
+  const avg=xs=>xs.reduce((a,x)=>a+x.rating+coachWeather(playerTemperament(c,x),weather),0)/xs.length;
   const attack=plan==='attack',caution=plan==='caution',lvl=level(c);
   const atk=avg(players.filter(x=>x.role==='НП'||x.role==='ПЗ')),def=avg(players.filter(x=>x.role==='ЗЩ'||x.role==='ВР'));
   return {attackChance:Math.max(.08,Math.min(.83,.23+(atk-65)*.012+(f.home?.08:0)-lvl*.055+(attack?.12:caution?-.06:0))),
@@ -433,5 +449,5 @@
   return settleRound(s,c,f,[own,theirs],{mode:'simulated',...preview});
  }
 
- return {offers,plans,gate,purchasePath,worldClubOpportunity,quote,acquire,state,purchaseReceipt,age,selectPlan,swap,next,play,simulationChances,seasonObjective,loanOptions,loanPreview,loanPlayer,recallPreview,recallLoan,lineupReady,lineupStatus,lineupPreview,clinicPrice,clinicOptions,trainYoung,roundBudget,seasonBudget,fixtureConditions,createMatch,canRecord,recordMatch,standings,verdict,growthPreview,mentorOptions,selectMentor,rollPreview,roll,archiveLookup,archiveBudget,archivedRounds,honours,season,level,levels,wages};
+ return {offers,plans,gate,purchasePath,worldClubOpportunity,quote,acquire,state,purchaseReceipt,age,selectPlan,swap,next,play,simulationChances,seasonObjective,loanOptions,loanPreview,loanPlayer,recallPreview,recallLoan,lineupReady,lineupStatus,lineupPreview,clinicPrice,clinicOptions,lineupWeatherEffect,trainYoung,roundBudget,seasonBudget,fixtureConditions,createMatch,canRecord,recordMatch,standings,verdict,growthPreview,mentorOptions,selectMentor,rollPreview,roll,archiveLookup,archiveBudget,archivedRounds,honours,season,level,levels,wages};
 });

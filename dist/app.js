@@ -778,7 +778,11 @@ function networkPage(){
  const map=ClubNetwork.lineupPreview(s);
  const lineBoard=map.length===11?'<div class="lineup-map second-club-board" role="img" aria-label="Стартовые 11 на своей половине поля. Имена под полем."><span class="lineup-map-goal" aria-hidden="true"></span>'+
   map.map(p=>'<span class="lineup-token" aria-hidden="true" data-tone="'+(p.trained?'ready':p.loan?'risk':'normal')+'" style="--lineup-x:'+(8+p.x/56*84)+'%;--lineup-y:'+(8+p.y/68*84)+'%">'+p.number+'</span>').join('')+'</div>':'';
- const roster='<details class="form-details"><summary>Старт и запас · '+c.players.length+' игроков</summary>'+lineBoard+'<ol>'+c.lineup.map(id=>{const a=c.players.find(p=>p.id===id);if(!a)return '';return '<li>'+reportEscape(a.role)+' · '+reportEscape(a.name)+' · возраст '+ClubNetwork.age(a,c.players.indexOf(a))+' · рейтинг '+reportEscape(a.rating)+(a.loan?' · аренда':'')+c.players.filter(p=>p.role===a.role&&!c.lineup.includes(p.id)&&(!p.loan||s.day>=c.loan.availableFrom)).map(b=>' '+btn('networkSwap:'+reportEscape(a.id)+':'+reportEscape(b.id),'Вместо него '+reportEscape(b.name)+' · возраст '+ClubNetwork.age(b,c.players.indexOf(b)),'quiet')).join('')+'</li>';}).join('')+'</ol></details>';
+ const fit=id=>{
+  const q=ClubNetwork.lineupWeatherEffect(s,id);if(!q)return '';
+  return q.modifier>0?' · любит эту погоду':q.modifier<0?' · не любит эту погоду':'';
+ };
+ const roster='<details class="form-details"><summary>Старт и запас · '+c.players.length+' игроков</summary>'+lineBoard+'<ol>'+c.lineup.map(id=>{const a=c.players.find(p=>p.id===id);if(!a)return '';return '<li>'+reportEscape(a.role)+' · '+reportEscape(a.name)+' · возраст '+ClubNetwork.age(a,c.players.indexOf(a))+' · рейтинг '+reportEscape(a.rating)+fit(a.id)+(a.loan?' · аренда':'')+c.players.filter(p=>p.role===a.role&&!c.lineup.includes(p.id)&&(!p.loan||s.day>=c.loan.availableFrom)).map(b=>' '+btn('networkSwap:'+reportEscape(a.id)+':'+reportEscape(b.id),'Вместо него '+reportEscape(b.name)+' · возраст '+ClubNetwork.age(b,c.players.indexOf(b))+fit(b.id),'quiet')).join('')+'</li>';}).join('')+'</ol></details>';
  const loanList=ClubNetwork.loanOptions(s);
  const loanQuote=ClubNetwork.loanPreview(s,networkLoanSelection),recall=ClubNetwork.recallPreview(s);
  const recallOpen=recall&&networkRecallSelection?.id===recall.id&&networkRecallSelection.day===recall.day&&networkRecallSelection.starts===recall.starts;
