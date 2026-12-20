@@ -338,8 +338,8 @@ function soloScene(){
  const ballId=s.campaign.firstBall?.id;
  const origin=reportEscape(Story.heroCopy(s,Object.hasOwn(Story.firstBalls,ballId??'')?Story.firstBalls[ballId].text:'Сосед одолжил Алексу мяч.'));
  const arrival=yardBallArrival;yardBallArrival=null;
- return YardPrologue.drill(solo.goals,roadAim,targets[solo.goals],labels,roadShotResult,stage==='invite'?Story.invites:null,Presentation.read(s).reduce,origin,arrival,ballId,Story.soloTargets,Presentation.read(s).volume,
-  stage==='invite'?Object.fromEntries(Object.keys(Story.invites).map(id=>[id,Story.invitePreview(s,id)])):null,Boolean(Story.heroAlias(s)),!roadAim&&!roadShotResult?Story.savedSoloShot(s):null,F.forecastWeather(s.day),Presentation.read(s).weatherFX,Story.heroAlias(s),stage==='solo'?Story.soloChallenge(solo.goals):null);
+ return YardPrologue.drill(solo.goals,roadAim,targets[solo.goals],labels,roadShotResult,stage==='invite'?Story.invites:null,Presentation.read(s).reduce,origin,arrival,ballId,Story.soloGoalLanes(s),Presentation.read(s).volume,
+  stage==='invite'?Object.fromEntries(Object.keys(Story.invites).map(id=>[id,Story.invitePreview(s,id)])):null,Boolean(Story.heroAlias(s)),!roadAim&&!roadShotResult?Story.savedSoloShot(s):null,F.forecastWeather(s.day),Presentation.read(s).weatherFX,Story.heroAlias(s),stage==='solo'?{...Story.soloChallenge(solo.goals),drift:Story.soloWind(s)}:null);
 }
 function pairStory(){
  const q=Story.pairScene(s),story=s.campaign.solo,friend=Story.invites[story.invite];
