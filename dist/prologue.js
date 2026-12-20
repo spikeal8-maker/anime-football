@@ -237,10 +237,10 @@ window.YardPrologue=(()=>{
   }).catch(()=>{if(canvas.isConnected)canvas.dataset.mounted='fallback';});
  }
  function openingBallOptions(coins,choices){
-  const detail={borrow:'На один вечер. После тренировки можно вернуть.',repair:'Сначала подкачать. Мяч останется у тебя.',buy:'Свой мяч сразу. После покупки останется '};
+  const detail={borrow:'На один вечер. После тренировки можно вернуть.',repair:'Сначала подкачать. В дерби пас на ход короче.',buy:'Свой мяч сразу. После покупки останется '};
   return '<div class="story-opening-places" aria-label="Первый мяч">'+Object.entries(label).map(([id,place])=>{
    const option=choices[id],funded=coins>=option.cost,price=option.cost?option.cost+' ◈':'Бесплатно';
-   const note=id==='buy'?(funded?detail.buy+(coins-option.cost)+' ◈.':'Не хватает '+(option.cost-coins)+' ◈.'):detail[id];
+   const note=id==='buy'?(funded?detail.buy+(coins-option.cost)+' ◈. В дерби пас на ход дальше.':'Не хватает '+(option.cost-coins)+' ◈.'):detail[id];
    return '<button type="button" data-action="pickFirstBall:'+id+'" aria-label="'+place[0]+': '+option.name+', '+price+'" aria-describedby="first-ball-note-'+id+'"'+(funded?'':' disabled')+'>'+icons[id]+
     '<span class="story-ball-option"><span class="story-ball-price"><b>'+place[0]+'</b><small>'+price+'</small></span><span class="story-ball-detail" id="first-ball-note-'+id+'">'+note+'</span></span></button>';
   }).join('')+'</div><p class="story-first-ball-hint">Любой мяч открывает одну и ту же тренировку.</p>';
@@ -352,6 +352,7 @@ window.YardPrologue=(()=>{
    '<text x="'+x+'" y="'+(y+32)+'" fill="#fff1d0" text-anchor="middle" font-family="system-ui,sans-serif" font-size="12" font-weight="750" paint-order="stroke" stroke="#23313b" stroke-width="3">'+name+'</text></g>';
   const ballOrigins={team:'Соседу вернули мяч. На матч команда принесла свой.',borrow:'На поле тот самый мяч, который одолжил сосед.',repair:alias?'На поле старый мяч из мастерской.':'На поле старый мяч, который Алекс подкачал в мастерской.',buy:alias?'На поле подержанный мяч с рынка.':'На поле подержанный мяч, который Алекс купил для двора.'};
   const matchBall=Object.hasOwn(ballOrigins,ballSource)?ballSource:null;
+  const ballPlay={repair:'Мяч на ход катится ближе: проще не отдать его под дальнего защитника.',buy:'Мяч на ход катится дальше: можно забежать за ближнего защитника, но дальний может закрыть точку приёма.'};
   const teamTrim=matchBall==='team'?'<path d="M-6-2q6-4 12 0m-11 5q5 3 10 0" fill="none" stroke="#477d91" stroke-width="2"/>':'';
   const figures='<g class="yard-enter-team">'+squad('alex',esc(alias||'Алекс'),alexX,alexY,'#679fae',midfield?'midfield':'forward')+
    squad('theo','Тео',theoX,theoY,'#77b2b0',midfield?'forward':'midfield')+squad('ren','Рен',298,270,'#db765d','forward')+(friend==='leo'?squad('leo','Лео',341,226,'#b9a0dc','midfield'):'')+
@@ -370,7 +371,7 @@ window.YardPrologue=(()=>{
    '<p class="yard-kickoff-sign">Двор Рэя <span>×</span> '+esc(fixture.rival)+'</p>'+(motion(setup?.captain)?'<p class="yard-reader">'+signals[setup.captain][1]+'</p>':'')+'</div>'+
    '<div class="yard-actions yard-derby-actions"><div class="yard-places"><button type="button" data-action="roadMatch:yard">'+icons.shot+'<b>Сыграть во дворе</b></button></div>'+
    '<div class="yard-derby-context"><p>Площадку хотят закрыть. София пришла узнать, что команда сделает дальше.</p>'+
-   (matchBall?'<p class="yard-kickoff-plan">'+ballOrigins[matchBall]+'</p>':'')+
+   (matchBall?'<p class="yard-kickoff-plan">'+ballOrigins[matchBall]+(ballPlay[matchBall]?' '+ballPlay[matchBall]:'')+'</p>':'')+
    (captain&&role?'<p class="yard-kickoff-plan"><b>'+esc(captain)+'</b> капитан. '+esc(role)+(alias?'. Ты начнёшь с мячом.':'. Алекс начнёт с мячом.')+'</p>':'')+
    (trainingLink&&trainingLink.id===friend&&Number.isInteger(trainingLink.level)&&trainingLink.level>=0&&trainingLink.level<=6&&['ren','leo'].includes(friend)?
     '<p class="yard-kickoff-plan"><b>'+esc(alias||'Алекс')+' и '+(friend==='ren'?'Рен':'Лео')+': '+trainingLink.level+'/6</b> · сыгранность после дворовой тренировки.</p>':'')+

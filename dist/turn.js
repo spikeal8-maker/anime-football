@@ -165,7 +165,9 @@ function passing(g,a,b){
  const m=g.m,style=Plans.read(m.playStyle),enemies=side(m,1),foe=near(a,enemies),metres=dist(a,b),forward=(b.x-a.x)*dir(m,a);
  const crowded=enemies.filter(x=>dist(x,b)<5).length;
  // Rolling ground balls travel farther on wet grass and stop earlier in snow.
- const roll=g.groundRoll===1?Math.sqrt(F.weather['солнце'].roll/(F.weather[m.weather]?.roll??F.weather['солнце'].roll)):1;
+ const weatherRoll=g.groundRoll===1?Math.sqrt(F.weather['солнце'].roll/(F.weather[m.weather]?.roll??F.weather['солнце'].roll)):1;
+ // The match ball changes rolling lead distance, not the player's skills or the ordinary short pass.
+ const roll=weatherRoll*(m.storyFixture==='yard'?(g.yardBall==='repair'?.78:g.yardBall==='buy'?1.22:1):1);
  const route=blockOn(a,b,enemies),rx=clamp(b.x+dir(m,a)*5.5*roll,1.3,103.7), q={x:rx,y:b.y};const late=blockOn(a,q,enemies);
  const flag=Ref.offside(g.m.ball,b,enemies,dir(m,a),g.restart?.kind||'');
  const command=(id,label,p, extra={})=>({id,label,p,to:b.id,offside:flag,...extra});
