@@ -336,7 +336,7 @@ window.YardPrologue=(()=>{
   return {overlay,backdrop:enabled!==false&&back?'<g class="yard-weather-backdrop">'+back+'</g>':'',label:'<p class="yard-weather-pin"><span aria-hidden="true">'+icon+'</span> '+name+'</p>'};
  }
  const yardKickoffSlots={forward:[313,232],midfield:[242,249]};
- function kickoff(fixture,captain,role,short,setup,weather,effects,friend,ballSource,mayRevise=false,trainingLink=null,captainChoices=null,alias=null,outlet=null,finish=null){
+ function kickoff(fixture,captain,role,short,setup,weather,effects,friend,ballSource,mayRevise=false,trainingLink=null,captainChoices=null,alias=null,outlet=null,finish=null,personalGoal=null){
   const esc=v=>String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
   const chosen=setup?.recruit, midfield=setup?.role==='midfield', [alexX,alexY]=yardKickoffSlots[midfield?'midfield':'forward'];
   const [theoX,theoY]=yardKickoffSlots[midfield?'forward':'midfield'];
@@ -375,6 +375,7 @@ window.YardPrologue=(()=>{
    (captain&&role?'<p class="yard-kickoff-plan"><b>'+esc(captain)+'</b> капитан. '+esc(role)+(alias?'. Ты начнёшь с мячом.':'. Алекс начнёт с мячом.')+'</p>':'')+
    (trainingLink&&trainingLink.id===friend&&Number.isInteger(trainingLink.level)&&trainingLink.level>=0&&trainingLink.level<=6&&['ren','leo'].includes(friend)?
     '<p class="yard-kickoff-plan"><b>'+esc(alias||'Алекс')+' и '+(friend==='ren'?'Рен':'Лео')+': '+trainingLink.level+'/6</b> · сыгранность после дворовой тренировки.</p>':'')+
+   (personalGoal?'<p class="yard-kickoff-plan"><b>Задача дерби:</b> '+esc(personalGoal)+'. Счёт не закрывает путь в Кубок.</p>':'')+
    (finish?.name?'<p class="yard-kickoff-plan"><b>'+esc(finish.name)+':</b> «Если примешь мой пас рядом с воротами, можешь сразу пробить, как на тренировке».</p>':'')+
    (outlet?.name?'<p class="yard-kickoff-plan"><b>'+esc(outlet.name)+':</b> «Если удержишь мяч, подойду ближе под короткий пас».</p>':'')+
    (mayRevise?'<button type="button" class="quiet yard-revise-role" data-action="reviseYardRole">Изменить '+(alias?'свою позицию':'позицию Алекса')+'</button>':'')+
