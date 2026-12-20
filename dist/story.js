@@ -346,7 +346,7 @@ function cityDebutObjective(s,m){
 const cityDebutPlans=Object.freeze({
  team:Object.freeze(['Оставить как есть','Твой обычный командный план.']),
  block:Object.freeze(['Закрыть центр','Защита садится глубже и плотнее. Передачи вперёд рискованнее.']),
- wide:Object.freeze(['Растянуть по флангам','Игроки шире открываются, навесы точнее. Короткий пас в центре сложнее.'])
+ wide:Object.freeze(['Растянуть по флангам','Навесы точнее, короткий пас в центре сложнее. Если №9 удержит мяч, партнёр может один раз открыться на свободном краю.'])
 });
 function cityDebutFixture(s){
  const l=s.league;
@@ -368,7 +368,7 @@ function applyCityDebutPlan(s,m){
  if(m?.official!==true||m.storyCity!==true||m.rivalPlan!=='center')return false;
  const plan=cityDebutPlan(s,m.fixture);
  if(!plan||plan==='team')return false;
- m.playStyle=plan;return true;
+ m.playStyle=plan;m.cityOpeningPlan=plan;return true;
 }
 function recordCity(s,m){
  if(roadStage(s)!=='city-debut'||m.storyCity!==true||m.phase!=='FINISHED')return false;

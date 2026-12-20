@@ -1112,8 +1112,8 @@ function drawReadPass(c,p,lane,contrast=false){
  c.lineWidth=1.7;c.strokeStyle=contrast?'#ffffff':'#ffd87c';c.stroke();c.restore();return true;
 }
 function drawYardSupportPath(c,p,fx,contrast=false){
- const id=fx?.yardOutletMove;
- if(!['P06','P10'].includes(id)||!(fx.duration>0)||!Number.isFinite(fx.elapsed)||fx.elapsed/fx.duration<.48)return false;
+ const metro=fx?.metroOutletMove,id=metro??fx?.yardOutletMove;
+ if(!(metro?/^[A-Za-z0-9_-]{1,32}$/.test(id):['P06','P10'].includes(id))||!(fx.duration>0)||!Number.isFinite(fx.elapsed)||fx.elapsed/fx.duration<.48)return false;
  const from=fx.mid?.p?.[id],to=fx.end?.p?.[id];
  const inside=q=>Number.isFinite(q?.x)&&Number.isFinite(q?.y)&&q.x>=0&&q.x<=105&&q.y>=0&&q.y<=68;
  if(!inside(from)||!inside(to)||Math.hypot(to.x-from.x,to.y-from.y)<.2)return false;
@@ -1226,7 +1226,7 @@ function paint(ambient=false){
    c.beginPath();c.arc(x,y,13,0,Math.PI*2);c.stroke();c.restore();
   }
  }
- if(g.m.storyFixture==='yard'&&(g.phase==='show'||R.review))drawYardSupportPath(c,p,R.review?.fx??g.fx,R.opts.presentation?.contrast===true);
+ if((g.m.storyFixture==='yard'||g.m.storyCity)&&(g.phase==='show'||R.review))drawYardSupportPath(c,p,R.review?.fx??g.fx,R.opts.presentation?.contrast===true);
  const q=R.m.players.filter(p=>!p.sentOff).map(p=>({...p,...s.p[p.id]})).sort((a,b)=>p.v(a.x,a.y)[1]-p.v(b.x,b.y)[1]);
  const target=hints?.target??null;
  for(const x of q){sprite(c,p,x,x.id===s.who,x.id===s.owner,s.gait?.[x.id],s.poses?.[x.id],picking&&ambience>0?(1+Math.sin(ambience*3+x.slot*.73+x.team*1.2))/2:0);}

@@ -769,6 +769,9 @@ function reply(g,guard,anchorId=null,laneRead=null){
 }
 function support(g,o,skip,covering=null,askOutlet=false){
  const grip=g.weatherFair===1?fieldGrip(g):1,limit=2.4*grip,enemy=askOutlet?side(g.m,1):[];
+ const m=g.m,tryMetro=askOutlet&&!g.metroOutletUsed&&m.storyCity===true&&m.official===true&&m.rivalPlan==='center'&&
+  m.cityOpeningPlan==='wide'&&m.playStyle==='wide'&&o.id==='P09'&&o.team===0;
+ const widening=[];
  let response=null;
  for(const p of g.m.players){
   if(p.sentOff||p.id===o.id||p.id===skip||p.id===covering)continue;
@@ -781,7 +784,19 @@ function support(g,o,skip,covering=null,askOutlet=false){
    const best=candidates.sort((a,b)=>blockOn(o,a,enemy)-blockOn(o,b,enemy)||dist(o,a)-dist(o,b))[0];
    if(best){position(p,best);g.yardOutletUsed=true;response={id:p.id,name:p.name};continue;}
   }
-  position(p,point(p,normal.x,normal.y,limit));
+  const baseline=point(p,normal.x,normal.y,limit);
+  if(tryMetro&&p.team===0&&['MF','FW'].includes(p.role)&&Math.abs(p.y-34)>=10&&dist(p,o)>=7){
+   const direction=p.y<34?-1:1,extra=point(p,baseline.x,p.y+direction*7,limit);
+   if(Math.abs(extra.y-34)>Math.abs(baseline.y-34)+.6&&dist(o,extra)<=31)widening.push({p,baseline,extra});
+  }
+  position(p,baseline);
+ }
+ if(tryMetro){
+  const open=widening.filter(({p,baseline,extra})=>blockOn(o,baseline,enemy)>0&&!blockOn(o,extra,enemy)&&
+   enemy.every(e=>dist(e,extra)>=3)&&!Ref.offside(m.ball,extra,enemy,dir(m,o))&&
+   side(m,0).every(q=>q===p||dist(q,extra)>2))
+   .sort((a,b)=>dist(o,a.extra)-dist(o,b.extra)||a.p.id.localeCompare(b.p.id))[0];
+  if(open){position(open.p,open.extra);g.metroOutletUsed=true;return {id:open.p.id,name:open.p.name,metro:true};}
  }
  return response;
 }
@@ -949,11 +964,12 @@ function commit(g,version,id,expectedTo){
  }
  g.cleanPassRun=id==='pass'&&!restart&&!option.offside&&yes&&own(g)?.team===0&&!g.restart?Math.min(2,(g.cleanPassRun===1||g.cleanPassRun===2?g.cleanPassRun:0)+1):0;
  if(sentCross&&m.owner===sentCross&&!g.restart)g.air={receiver:sentCross,serial:g.serial+1};
- let yardOutletMove=null;
+ let yardOutletMove=null,metroOutletMove=null;
  if(m.score.join()!==oldScore)kick(g,m.score[0]>before.score[0]?1:0);
  else if(!g.restart){
   const outlet=support(g,own(g),p.id,covering,id==='hold'&&yes&&!restart);
-  if(outlet){yardOutletMove=outlet.id;user.result+=' · '+outlet.name+' приблизился под короткий пас';}
+  if(outlet?.metro){metroOutletMove=outlet.id;user.result+=' · '+outlet.name+' открылся на фланге';}
+  else if(outlet){yardOutletMove=outlet.id;user.result+=' · '+outlet.name+' приблизился под короткий пас';}
  }
  const end=snap(g),previous=g.round;if(!extension)g.round++;m.time=m.duration*(minutes(g)/90);
  if(!g.timeline){g.timeline=[];g.timelinePartial=previous>0;}
@@ -969,7 +985,7 @@ function commit(g,version,id,expectedTo){
  const replyGoal=goalSide==='rival'&&rival?.label==='Удар соперника'?{x:(m.half===1?0:105),y:34}:null;
  g.timeline.push({event:g.serial,minute:Math.floor(minutes(g)),actor:p.name,actorId:p.id,...(completedPass?{completedPass}:{}),...(audition?{audition}:{}),our:compact(user),reply:compact(rival),goal:goalSide,score:[...m.score],...(shotMap?{shotMap}:{}),...(passMap?{passMap}:{})});
  g.serial++;g.phase='show';
- g.fx={before,mid,end,user,rival,special:!!option.super,move:option.id,to:option.to??null,actor:p.id,foe:shotBlocker?.id??foe.id,shotResult,...(motion?{motion}:{}),...(replyGoal?{replyGoal}:{}),...(replyMotion?{replyMotion}:{}),...(yardOutletMove?{yardOutletMove}:{}),elapsed:0,duration:option.super?1.38:.82};
+ g.fx={before,mid,end,user,rival,special:!!option.super,move:option.id,to:option.to??null,actor:p.id,foe:shotBlocker?.id??foe.id,shotResult,...(motion?{motion}:{}),...(replyGoal?{replyGoal}:{}),...(replyMotion?{replyMotion}:{}),...(yardOutletMove?{yardOutletMove}:{}),...(metroOutletMove?{metroOutletMove}:{}),elapsed:0,duration:option.super?1.38:.82};
  if(exitPoint)mid.ball=exitPoint;
  else if(contact)mid.ball={...contact.point};
  else if(shotResult)mid.ball={x:attackX(m,option.pen?o:p),y:shotResult.startsWith('мимо')?(option.goalY===undefined?25:option.goalY<34?27:41):(option.goalY??34)};
