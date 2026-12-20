@@ -298,6 +298,9 @@ body.in-turn{background:#0e1614}
 .match-aims{display:flex;justify-content:flex-start;flex-wrap:wrap;gap:3px}
 #turn-panel .match-aims .turn-pick{display:flex;align-items:center;gap:3px;padding:3px 6px;min-height:44px;font-size:.73rem;line-height:1.13}
 .match-aims .match-icon{width:15px;height:15px}
+.match-angle-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));max-width:320px}
+#turn-panel .match-angle-options .turn-pick{justify-content:center;flex-wrap:wrap;column-gap:5px;min-width:0}
+.match-angle-options b{font-variant-numeric:tabular-nums}
 .match-aim-result{display:block;color:#d9ecb6;font-size:.74rem;line-height:1.18;margin-top:3px}
 @media (min-width:761px) and (hover:hover) and (pointer:fine){
  #turn-panel .match-aims .turn-pick{min-height:36px}

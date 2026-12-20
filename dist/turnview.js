@@ -117,6 +117,15 @@ function defendingPlayers(g,nearby=null){
  return g.m.players.filter(p=>p.team===0&&!p.sentOff&&(!nearby||nearby.includes(p.id)))
   .sort((a,b)=>F.dist(a,ball)-F.dist(b,ball)||a.number-b.number);
 }
+function shotAimPanel(g,options){
+ const names={near:'Ближний',center:'Центр',far:'Дальний'};
+ const choices=T.shotAimChoices(g,options);
+ return choices.length?'<div class="match-aims match-angle-options" role="group" aria-label="Куда пробить">'+choices.map(({id,selected,chance,blockers})=>{
+  const odds=Math.round(chance*100)+'%',name=names[id];
+  const description=name+' · шанс гола '+odds+(blockers?' · защитников на линии: '+blockers:' · линия свободна');
+  return '<button class="turn-pick" type="button" data-turn="shotAim:'+id+'" aria-pressed="'+selected+'" aria-label="'+description+'" title="'+description+'"><span>'+name+'</span><b>'+odds+'</b></button>';
+ }).join('')+'</div>':'';
+}
 function nearestDefender(g){
  if(g.phase!=='choose'||g.restart||T.own(g)?.team!==1)return null;
  const first=defendingPlayers(g)[0];
@@ -1480,8 +1489,7 @@ function ui(){
  const shotButtons=shots.length?'<div class="match-aims" role="group" aria-label="Линия удара на поле">'+shots.map(o=>{
   const [short,name]=shotNames[o.id];return '<button class="turn-pick" data-turn="shotLane:'+o.id+'" aria-label="'+name+'" title="'+name+'" aria-pressed="'+(o.id===shotId)+'">'+matchIcon('shot')+'<span>'+short+'</span></button>';
  }).join('')+'</div>':'';
- const shotAimButtons=aimMode&&shotId==='shot'?'<div class="match-aims" role="group" aria-label="Куда пробить">'+[['near','Ближний'],['center','Центр'],['far','Дальний']].map(([id,label])=>
-  '<button class="turn-pick" type="button" data-turn="shotAim:'+id+'" aria-pressed="'+(aimMode===id)+'">'+label+'</button>').join('')+'</div>':'';
+ const shotAimButtons=aimMode&&shotId==='shot'?shotAimPanel(g,act):'';
  const shotHint=shot?'<span class="match-aim-result" role="status">Гол '+Math.round(shot.chance*100)+'% · '+(shot.blockers.length?'защитников на линии: '+shot.blockers.length:'линия свободна')+'</span>':'';
 
  const moveChoices=T.movementAlternatives(g,act);
