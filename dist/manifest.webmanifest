@@ -1,0 +1,16 @@
+{
+  "id": "/",
+  "name": "Anime Football: Rising Stars",
+  "short_name": "Rising Stars",
+  "lang": "ru",
+  "description": "Пошаговый футбол 11×11 и карьера игроков.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#141b33",
+  "theme_color": "#151122",
+  "icons": [
+    {"src": "/rising-stars-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "/rising-stars-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}
+  ]
+}

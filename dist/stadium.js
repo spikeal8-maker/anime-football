@@ -1,0 +1,54 @@
+(function(root,factory){const c=factory(typeof module==='undefined'?root.Football:require('./core'));if(typeof module!=='undefined')module.exports=c;else root.Stadium=c})(globalThis,F=>{
+ const levels=[
+  {name:'Городская трибуна',seats:800,price:0,gates:25},
+  {name:'Северный сектор',seats:1600,price:850,gates:60},
+  {name:'Семейная трибуна',seats:2800,price:2250,gates:110},
+  {name:'Большая Аврора',seats:4600,price:4400,gates:180}
+ ];
+ const level=s=>Number.isInteger(s.stadiumLevel)&&levels[s.stadiumLevel]?s.stadiumLevel:0;
+ function upgradeQuote(s,fixtures){
+  const current=level(s),next=levels[current+1];
+  if(!next)return null;
+  const homes=new Set(fixtures.filter(f=>f?.home==='ray'&&typeof f.key==='string').map(f=>f.key)).size;
+  const delta=next.gates-levels[current].gates;
+  return {current,level:current+1,price:next.price,balance:s.coins-next.price,delta,homes,
+   extraThisSeason:delta*homes,homeGamesToCover:Math.ceil(next.price/delta),support:current+2};
+ }
+ function improve(s,expected){
+  const n=levels[expected+1];
+  if(level(s)!==expected||!n||!Number.isSafeInteger(s.coins)||s.coins<n.price)return null;
+  F.postCoins(s,-n.price,n.name,'base');s.stadiumLevel=expected+1;return n;
+ }
+ function snapshot(s,f){
+  return f?.home==='ray'?{fixture:f.key,level:level(s)}:null;
+ }
+ const lights=Object.freeze({
+  day:Object.freeze({label:'15:00',sky:['#273d58','#152b3c'],shine:'#e0f6ff26',edge:'#10212b36'}),
+  dusk:Object.freeze({label:'18:00',sky:['#52344f','#222845'],shine:'#ffe1b349',edge:'#18203658'}),
+  night:Object.freeze({label:'20:00',sky:['#101e31','#08101d'],shine:'#d7f0ff64',edge:'#08152263'})
+ });
+ function fixtureLight(f){
+  if(!f)return null;if(f.neutral)return 'night';if(f.community)return 'day';
+  return ['day','dusk','night'][(Math.max(1,f.day??1)-1)%3]||'day';
+ }
+ function kickoffMinute(f){const k=fixtureLight(f);return k?{day:900,dusk:1080,night:1200}[k]:null;}
+ function lightProfile(m){return Object.hasOwn(lights,m?.kickoffLight)?lights[m.kickoffLight]:null;}
+ function crowdSupport(match){
+  const level=match?.stadium?.level;
+  return Number.isInteger(level)&&levels[level]?[1,2,3,4][level]:0;
+ }
+ function standProfile(match){
+  const index=match?.stadium?.level,n=Number.isInteger(index)?levels[index]:null;
+  const tier=n?index:0;
+  return {tier,seats:n?.seats??null,name:n?.name??null,rows:3+tier,
+   endCrowd:[510,575,650,730][tier],sideCrowd:[280,335,390,445][tier],
+   trim:['#8291a178','#639fc3','#f1be7a','#ffd976'][tier]};
+ }
+ function settle(s,m,f){
+  const t=m.stadium,k=f?.key,n=levels[t?.level];
+  if(!k||f.home!=='ray'||t?.fixture!==k||!n||m.phase!=='FINISHED'||(m.fixture??m.cupKey)!==k||(s.gateHistory||[]).some(x=>x.key===k))return 0;
+  s.gateHistory??=[];s.gateHistory.push({key:k,coins:n.gates,seats:n.seats});
+  F.postCoins(s,n.gates,'Выручка трибун','match');m.gateIncome=n.gates;return n.gates;
+ }
+ return {levels,level,upgradeQuote,improve,snapshot,fixtureLight,kickoffMinute,lightProfile,crowdSupport,standProfile,settle};
+});

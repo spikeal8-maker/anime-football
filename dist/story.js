@@ -1,0 +1,746 @@
+(function(root,factory){const c=factory(typeof module==='undefined'?root.Football:require('./core'),typeof module==='undefined'?root.League:require('./season'));if(typeof module==='undefined')root.Story=c;else module.exports=c})(globalThis,(F,League)=>{
+const chapters=[
+ {id:'locker',title:'Тишина перед свистком',place:'Раздевалка «Авроры»',guest:{id:'P10',name:'Рен Солнце'},scene:'За дверью уже слышна трибуна. Алекс шнурует бутсы второй раз. Рен садится рядом и кладёт на скамейку схему первого розыгрыша.',
+ opening:'«Если на тебя сразу выйдут двое, я откроюсь чуть раньше. Но сперва скажи: что тебе сейчас нужно?»',
+ unlock:()=>true, gate:'Доступна с первого дня', options:[
+  {id:'breathe',label:'Сказать честно: «Мне нужно выдохнуть»',effects:{stress:-12,focus:8},reply:'Рен убрал схему. Они посидели молча, пока Алекс снова не услышал собственное дыхание.'},
+  {id:'play',label:'Разобрать с Реном первую атаку',effects:{conf:10,bond:8,energy:-5},reply:'Рен отметил фланг на схеме. Алекс дважды проговорил комбинацию вслух и уже не боялся первого касания.'}
+ ]},
+ {id:'photos',title:'Кадр после матча',place:'Аллея у стадиона',guest:{id:'N02',name:'Эмилия'},scene:'Эмилия снимает пустеющие трибуны. Она показывает Алексу кадр, на котором он смотрит не на мяч, а на товарища по команде.',
+ opening:'«Счёт на этом снимке не виден. Зато видно, что ты думал. Хочешь рассказать, о чём?»',
+ unlock:s=>leaguePlayed(s)>=1,gate:'Сыграй один матч чемпионата и пройди предыдущую главу',options:[
+  {id:'honest',label:'Рассказать о моменте, который выбил из игры',effects:{stress:-9,happy:6,conf:3},trust:4,reply:'Эмилия не стала разбирать ошибки. Алекс впервые за вечер смог назвать свой страх и отпустить его.'},
+  {id:'listen',label:'Попросить её рассказать о своей выставке',effects:{happy:11,mot:6,energy:-4},trust:6,reply:'Разговор ушёл от счёта к её проекту. Алекс ушёл позже, но с желанием завтра снова выйти на поле.'}
+ ]},
+ {id:'rain',title:'Дождь не выбирает',place:'Тренировочное поле',guest:{id:'P20',name:'Крис Винд'},scene:'Крис бросает мокрую куртку на скамейку. Мяч остался у его бутсы. Пока дождь стучит по крыше, они решают, стоит ли возвращаться на поле.',
+ opening:'«Сухое поле мы сегодня не закажем. Зато можем выбрать, с чего начнём»',
+ unlock:s=>leaguePlayed(s)>=3,gate:'Сыграй три матча чемпионата и пройди предыдущую главу', options:[
+  {id:'drill',label:'Доиграть несколько атак под дождём',effects:{focus:11,mot:7,energy:-12},reply:'Крис уходил в сторону при каждом рывке. К концу серии Алекс перестал смотреть на лужи и начал видеть линию передачи.'},
+  {id:'recover',label:'Остановиться и сохранить силы к туру',effects:{energy:14,stress:-10},reply:'Алекс отдал последний мяч Крису и ушёл греться. На этот раз он не стал путать усталость с недостатком старания.'}
+ ]},
+ {id:'station',title:'Билет в другую лигу',place:'Перрон перед первым выездом',guest:{id:'P10',name:'Рен Солнце'},scene:'На табло новый город. Рен протягивает Алексу билет, а под ним лежит лист с именами незнакомой команды. В национальном чемпионате никто не знает их старых побед.',
+ opening:'«Что скажем остальным перед первым выездом? Можно говорить про результат. А можно про то, как будем держаться вместе».',
+ unlock:s=>League.ensure(s).level>=1,gate:'Выйди в национальный чемпионат и пройди предыдущую главу',options:[
+  {id:'huddle',label:'Собрать команду и поговорить перед дорогой',effects:{bond:14,conf:7,energy:-5},reply:'На перроне они встали в круг. Рен заговорил первым, потом разговор продолжили остальные.'},
+  {id:'journal',label:'Остаться наедине и записать свой план на матч',effects:{focus:12,stress:-8},reply:'Алекс записал три простых действия для первого тайма. Когда объявили посадку, незнакомое название уже не казалось угрозой.'}
+ ]}
+];
+const labels={stress:'Стресс',focus:'Концентрация',conf:'Уверенность',bond:'Связь с командой',energy:'Энергия',happy:'Счастье',mot:'Мотивация'};
+function leaguePlayed(s){const l=League.ensure(s),previous=s.leagueHistory?.length??0;return previous||l.number>1?14+l.results.length:l.results.length}
+const find=id=>chapters.find(x=>x.id===id);
+const entry=(s,id)=>s.storyHistory?.[id]??null;
+const hero=s=>s.p.find(x=>x.id==='P09');
+function normalizeHeroName(value){
+ if(typeof value!=='string'||value.length>96)return null;
+ const name=value.normalize('NFC').trim().replace(/ +/g,' ');
+ return [...name].length<=24&&/^[\p{L}\p{N}][\p{L}\p{M}\p{N}]*(?:[ -][\p{L}\p{N}][\p{L}\p{M}\p{N}]*)*$/u.test(name)?name:null;
+}
+function heroAlias(s){return normalizeHeroName(s?.heroAlias);}
+function nameHero(s,value){
+ const name=normalizeHeroName(value),player=hero(s);
+ if(!player||!name||s.pendingMatch)return false;
+ s.heroAlias=name;player.name=name;return true;
+}
+function heroCopy(s,text){
+ const name=heroAlias(s);if(!name)return text;
+ const forms={
+  'алекс':'','алекс рэй':'','алекса':'игрока','алекса рэя':'игрока','алексу':'игроку','алексу рэю':'игроку',
+  'алексом':'игроком','алексом рэем':'игроком','алексе':'игроке','алексе рэе':'игроке'
+ };
+ return text.replace(/(?<![\p{L}\p{M}\p{N}])Алекс(?:а Рэя|у Рэю|ом Рэем|е Рэе| Рэй|ом|а|у|е)?(?![\p{L}\p{M}\p{N}])/giu,m=>{
+  const f=forms[m.toLowerCase()];
+  return f?f+' «'+name+'»':m==='АЛЕКС РЭЙ'?name.toLocaleUpperCase('ru-RU'):name;
+ });
+}
+function status(s,id){
+ const i=chapters.findIndex(x=>x.id===id);if(i<0||!hero(s))return 'locked';
+ if(entry(s,id))return 'seen';
+ if(i>0&&!entry(s,chapters[i-1].id))return 'locked';
+ return chapters[i].unlock(s)?'ready':'locked';
+}
+function chapterProgress(s,id){
+ const i=chapters.findIndex(x=>x.id===id);if(i<0||status(s,id)!=='locked'||!hero(s))return [];
+ const out=[],prev=chapters[i-1];
+ if(prev&&!entry(s,prev.id))out.push({kind:'story',label:'Пройди главу «'+prev.title+'».'});
+ const required=id==='photos'?1:id==='rain'?3:null;
+ if(required){
+  const done=Math.min(required,leaguePlayed(s));
+  if(done<required)out.push({kind:'league',label:'Матчи чемпионата: '+done+' из '+required+'.'});
+ }else if(id==='station'&&League.ensure(s).level<1)out.push({kind:'league',label:'Нужно выйти в чемпионат страны.'});
+ return out;
+}
+function next(s){return chapters.find(c=>status(s,c.id)!=='seen')??null}
+function effects(p,option){
+ const result=Object.entries(option.effects).map(([k,delta])=>({k,label:labels[k],from:p[k],to:F.clamp(p[k]+delta)}));
+ if(option.trust){const from=F.bond(p,'emilia').trust;result.push({k:'emilia',label:'Доверие Эмилии',from,to:F.clamp(from+option.trust)})}
+ return result
+}
+function choicePreview(p,option,weather){
+ const delta=effects(p,option),shadow={...p};
+ for(const d of delta)if(d.k!=='emilia')shadow[d.k]=d.to;
+ return {delta,skills:[['pass','Пас'],['shot','Удар'],['tackle','Отбор']].map(([id,label])=>({
+  id,label,before:F.skill(p,id,weather),after:F.skill(shadow,id,weather)
+ }))};
+}
+function choose(s,id,optionId){
+ if(status(s,id)!=='ready')return null;
+ const c=find(id),o=c.options.find(x=>x.id===optionId);if(!o)return null;
+ const p=hero(s),delta=effects(p,o);
+ for(const d of delta){
+  if(d.k==='emilia'){p.social??={};p.social.emilia={...F.bond(p,'emilia'),trust:d.to}}
+  else p[d.k]=d.to;
+ }
+ const e={id:c.id,option:o.id,day:s.day,delta};
+ s.storyHistory??={};s.storyHistory[id]=e;
+ F.log(s,'Глава «'+c.title+'» · '+o.label);return e;
+}
+function callback(s,c){
+ if(c.id==='photos')return entry(s,'locker')?.option==='breathe'?'Алекс вспоминает, что смог сказать Рену о волнении, и не пытается отшутиться.':'После разговора с Реном Алекс сначала ищет на снимке схему атаки, а потом замечает взгляд.';
+ if(c.id==='station')return entry(s,'rain')?.option==='recover'?'На выезд Алекс берёт ту же привычку: отличать полезное усилие от усталости.':'На прошлом занятии Алекс научился искать передачу сквозь дождь. Теперь пытается так же спокойно прочитать новый календарь.';
+ return '';
+}
+const road=[
+ {id:'yard',title:'Двор без сетки',place:'Площадка за домами',rival:'Северный двор',arena:'garden',club:'nord',
+  brief:'Старую площадку собираются закрыть. Рен собирает соседей на последний матч. София обещает рассказать о команде, если у неё будет план, что делать дальше.'},
+ {id:'street',title:'Кубок районов',place:'Коробка под эстакадой',rival:'Мостовая',arena:'port',club:'ember',
+  brief:'Районная лига даёт команде первую заявку. Соперник встречает у своих ворот и быстро уходит в контратаку. На трибуне ждёт городской тренер.'},
+ {id:'city',title:'Городской клуб',brief:'Город предлагает место в чемпионате. Придётся собрать костяк, найти поле и решить, ради чего строить клуб.'},
+ {id:'pro',title:'Путь в профессиональные лиги',brief:'Контракты, выезды и борьба за повышение. Победы помогают, но без состава и бюджета команда не удержится.'},
+ {id:'national',title:'Национальный чемпионат',brief:'Первое повышение открывает чемпионат страны. Место ещё нужно удержать: при вылете команда вернётся в любители, но история первого повышения сохранится.'},
+ {id:'world',title:'Мировой кубок',brief:'История команды становится известна далеко за пределами города. Трофей открывает двери, а не заканчивает карьеру.'},
+ {id:'owner',title:'Два клуба, одна идея',brief:'Первый клуб остаётся дома. Второй приходится выкупать и поднимать: свой состав, бюджет и тренер. Дальше — сеть клубов и выпускники общей академии.'}
+];
+const routes={
+ open:{title:'Открыть тренировки для двора',effect:{bond:8,mot:5},result:'Команда открыла тренировку для двора и готовится к первой районной игре.'},
+ trial:{title:'Договориться о просмотре',effect:{conf:8,focus:5,energy:-5},result:'Алекс договорился, чтобы тренер посмотрел первую районную игру. Подготовка придала ему уверенности, но отняла силы.'}
+};
+const soloTargets=['left','right','middle'], soloLabels={left:'левый угол',middle:'центр',right:'правый угол'};
+const invites={
+ ren:{player:'P10',name:'Рен Солнце',line:'Рен приходит с насосом и звонит ребятам из соседнего дома. «Я позову ребят. Вместе решим, кто где сыграет».',effect:{bond:4}},
+ leo:{player:'P06',name:'Лео Вега',line:'Лео берёт запасной мяч и зовёт ребят с тренировки. «Если защитник выйдет к тебе, я откроюсь сбоку».',effect:{conf:4}}
+};
+function prepareRoadIntro(s){
+ const c=s.campaign;
+ if(c?.version===1&&c.results&&!c.results.yard&&!c.results.street&&!s.pendingMatch){
+  c.solo??={goals:0,attempts:0,invite:null};
+  if(!Object.hasOwn(c.solo,'lesson'))c.solo.lesson=0;
+  if(!Object.hasOwn(c,'yardSettings'))c.yardSettings={recruitRules:1};
+  else if(!c.yardSettings.captain&&!c.yardSettings.role&&!Object.hasOwn(c.yardSettings,'recruitRules'))c.yardSettings.recruitRules=1;
+ }
+ if(c?.version===1&&c.results&&!c.results.street&&!s.pendingMatch&&!Object.hasOwn(c,'district'))
+  c.district={version:1,group:[],knockout:[],state:'group'};
+ return s;
+}
+const firstBalls={
+ borrow:{name:'Одолжить мяч',cost:0,text:'Сосед даёт мяч до темноты. Алекс обещает вернуть его после тренировки.'},
+ repair:{name:'Починить свой мяч',cost:0,text:'Старый мяч остался у Алекса. В мастерской разрешили подкачать его бесплатно.'},
+ buy:{name:'Купить подержанный мяч',cost:35,text:'На рынке Алекс замечает подержанный мяч. Теперь у него есть свой, но в кошельке на 35 монет меньше.'}
+};
+function beginRoad(s){s.campaign={version:1,results:{},route:null,firstBall:{version:1}};return prepareRoadIntro(s);}
+function pickFirstBall(s,id){
+ const opt=Object.hasOwn(firstBalls,id)?firstBalls[id]:null;
+ if(!opt||roadStage(s)!=='first-ball'||s.pendingMatch||!Number.isSafeInteger(s.coins)||s.coins<opt.cost)return false;
+ if(opt.cost&&F.postCoins(s,-opt.cost,'Пролог · первый мяч','career')!==-opt.cost)return false;
+ s.campaign.firstBall={version:1,id,cost:opt.cost,day:s.day,ready:id!=='repair'};F.log(s,heroCopy(s,opt.text));return true;
+}
+function pumpFirstBall(s){
+ if(roadStage(s)!=='pump-ball'||s.pendingMatch)return false;
+ s.campaign.firstBall.ready=true;F.log(s,'Старый мяч снова держит воздух. Можно идти к воротам.');return true;
+}
+function yardBallReceipt(s){
+ const b=s.campaign?.firstBall;
+ return roadStage(s)==='solo'&&!s.pendingMatch&&s.campaign.solo.attempts===0&&b?.version===1&&b.ready===true&&
+  b.showReceipt===true&&Object.hasOwn(firstBalls,b.id)?b.id:null;
+}
+function deferYardBallReceipt(s){
+ const b=s.campaign?.firstBall;
+ if(roadStage(s)!=='solo'||s.pendingMatch||s.campaign.solo.attempts!==0||b?.version!==1||b.ready!==true||
+  !Object.hasOwn(firstBalls,b.id))return false;
+ b.showReceipt=true;return true;
+}
+function dismissYardBallReceipt(s){
+ if(!yardBallReceipt(s))return false;
+ delete s.campaign.firstBall.showReceipt;return true;
+}
+function borrowedBallReturn(s){
+ const c=s.campaign,b=c?.firstBall;
+ if(b?.version!==1||b.id!=='borrow'||b.ready!==true||c.solo?.lesson!==3)return null;
+ if(b.returned===true)return 'returned';
+ if(s.pendingMatch)return null;
+ const stage=roadStage(s),score=c.results?.yard?.score;
+ if(stage==='decision'&&Array.isArray(score)&&score.length===2&&score.every(x=>Number.isSafeInteger(x)&&x>=0))return 'available';
+ return ['yard-recruit','yard-captain','yard-role'].includes(stage)?'available':null;
+}
+function yardMatchBall(s){
+ const b=s.campaign?.firstBall;
+ if(b?.version!==1||b.ready!==true||!Object.hasOwn(firstBalls,b.id))return null;
+ return b.id==='borrow'?(b.returned===true&&b.returnedAfterMatch!==true?'team':'borrow'):b.id;
+}
+function giveBackBall(s){
+ if(borrowedBallReturn(s)!=='available')return false;
+ const after=roadStage(s)==='decision',b=s.campaign.firstBall;
+ b.returned=true;if(after)b.returnedAfterMatch=true;
+ F.log(s,heroCopy(s,after?'Алекс вернул соседу одолженный мяч после дворового дерби.':'Алекс вернул соседу мяч, как обещал. На матч команда принесёт свой.'));
+ return true;
+}
+function soloShot(s,lane){
+ if(roadStage(s)!=='solo'||yardBallReceipt(s)||!Object.hasOwn(soloLabels,lane))return null;
+ const x=s.campaign.solo,hit=lane===soloTargets[x.goals];
+ x.attempts++;if(hit)x.goals++;
+ x.lastShot={lane,hit,goals:x.goals,attempt:x.attempts};
+ return {hit,goals:x.goals,lane};
+}
+function savedSoloShot(s){
+ if(!['solo','invite'].includes(roadStage(s))||yardBallReceipt(s))return null;
+ const solo=s.campaign.solo,shot=solo.lastShot;
+ if(!shot||shot.attempt!==solo.attempts||shot.goals!==solo.goals||!Number.isSafeInteger(shot.attempt)||
+  shot.attempt<Math.max(1,shot.goals)||typeof shot.hit!=='boolean'||!Object.hasOwn(soloLabels,shot.lane))return null;
+ const target=soloTargets[solo.goals-(shot.hit?1:0)];
+ if(!target||shot.hit!==(shot.lane===target))return null;
+ return {lane:shot.lane,hit:shot.hit,goals:shot.goals};
+}
+function invitePreview(s,id){
+ const p=hero(s),inv=Object.hasOwn(invites,id)?invites[id]:null;
+ if(!p||!inv||roadStage(s)!=='invite'||!s.p.some(x=>x.id===inv.player))return null;
+ const key=F.pairKey(p.id,inv.player),before=s.links?.[key]??0,toLink=Math.min(6,before+1);
+ const changes=Object.entries(inv.effect).map(([k,value])=>{
+  const before=p[k],after=F.clamp(before+value);
+  return {key:k,label:labels[k],before,after,delta:after-before};
+ });
+ return {key,toLink,linkDelta:toLink-before,changes,training:lessons[id][0].title};
+}
+function inviteRoad(s,id){
+ const plan=invitePreview(s,id);
+ if(!plan)return false;
+ const p=hero(s);
+ for(const row of plan.changes)p[row.key]=row.after;
+ s.links??={};s.links[plan.key]=plan.toLink;
+ s.campaign.solo.invite=id;F.log(s,invites[id].line);return true;
+}
+function roadStage(s){
+ const c=s.campaign;if(c?.version!==1||!c.results)return null;
+ if(!c.results.yard&&c.solo){
+  if(c.firstBall?.version===1&&c.solo.goals===0){
+   if(!Object.hasOwn(firstBalls,c.firstBall.id??''))return 'first-ball';
+   if(c.firstBall.id==='repair'&&c.firstBall.ready!==true)return 'pump-ball';
+  }
+  if(c.solo.goals<soloTargets.length)return 'solo';
+  if(!Object.hasOwn(invites,c.solo.invite??''))return 'invite';
+  if(Number.isInteger(c.solo.lesson)&&c.solo.lesson<3)return 'pair';
+ }
+ if(!c.results.yard){
+  if(c.yardSettings?.recruitRules===1&&!Object.hasOwn(yardRecruits,c.yardSettings.recruit??''))return 'yard-recruit';
+  if(c.yardSettings&&!Object.hasOwn(yardCaptains,c.yardSettings.captain??''))return 'yard-captain';
+  if(c.yardSettings&&!Object.hasOwn(yardRoles,c.yardSettings.role??''))return 'yard-role';
+  return 'yard';
+ }
+ if(!Object.hasOwn(routes,c.route??''))return 'decision';
+ if(!c.results.street)return 'street';
+ if(!Object.hasOwn(cityRoutes,c.city?.route??''))return 'city';
+ return !c.results.city?'city-debut':League.nationalPromotion(s)?'national':'pro';
+}
+const cityRoutes={
+ repair:{name:'Купить сетки и мячи',cost:90,changes:{mot:5,bond:5},text:'Ты вложил 90 монет в сетки и мячи для общего поля. Ребята помогли с установкой и пришли на тренировку всей командой.'},
+ borrow:{name:'Договориться со школьным тренером',cost:0,changes:{focus:5,energy:-5},text:'Тренер одолжил инвентарь. Алекс сам развёз его по дворам: команда сберегла деньги, но Алекс немного устал.'}
+};
+function cityGearPreview(s,id){
+ const x=Object.hasOwn(cityRoutes,id)?cityRoutes[id]:null,p=hero(s);
+ if(!x||!p||roadStage(s)!=='city')return null;
+ if(Object.keys(x.changes).some(k=>!Number.isFinite(p[k])||p[k]<0||p[k]>100))return null;
+ return Object.fromEntries(Object.entries(x.changes).map(([k,v])=>[k,F.clamp(p[k]+v)-p[k]]));
+}
+function cityDecision(s,id){
+ const x=Object.hasOwn(cityRoutes,id)?cityRoutes[id]:null,p=hero(s),delta=cityGearPreview(s,id);
+ if(!delta||!Number.isSafeInteger(s.coins)||s.coins<x.cost)return false;
+ if(x.cost&&F.postCoins(s,-x.cost,'Клуб · сетки и мячи','career')!==-x.cost)return false;
+ for(const [k,v] of Object.entries(x.changes))p[k]=F.clamp(p[k]+v);
+ s.campaign.city={route:id,day:s.day,cost:x.cost,delta};
+ F.log(s,x.text);return true;
+}
+// A contract milestone starts with observed actions, not a scripted player reward.
+const cityContributions={goals:'Голы',completed:'Точные передачи',tackles:'Отборы',saves:'Сейвы'};
+function cityContribution(stats){
+ return Object.fromEntries(Object.keys(cityContributions).flatMap(k=>Number.isSafeInteger(stats?.[k])&&stats[k]>0?[[k,stats[k]]]:[]));
+}
+const cityRolePlans={
+ FW:{exercise:'aim',name:'Точность удара',stat:'goals',praise:'Алекс, ты нашёл момент для гола. На тренировке закрепим точность.'},
+ MF:{exercise:'pass',name:'Точная передача',stat:'completed',praise:'Алекс, ты сохранял мяч передачами. Продолжим работу над пасом.'},
+ DF:{exercise:'tackle',name:'Отбор без фола',stat:'tackles',praise:'Алекс, твой отбор помог команде. Отработаем этот приём.'},
+ GK:{exercise:'keeper',name:'Реакция вратаря',stat:'saves',praise:'Алекс, ты выручил команду. Продолжим работу над реакцией.'}
+};
+function recordCity(s,m){
+ if(roadStage(s)!=='city-debut'||m.storyCity!==true||m.phase!=='FINISHED')return false;
+ const l=League.ensure(s),row=l.results.at(-1),game=row?.matches?.find(x=>x.home==='ray'||x.away==='ray');
+ if(!game||row.matchId!==m.matchId||row.key!==m.fixture)return false;
+ const [a,b]=game.home==='ray'?[game.goalsHome,game.goalsAway]:[game.goalsAway,game.goalsHome];
+ const played=[...(m.players??[]),...(m.exited??[])].find(p=>p.team===0&&p.id==='P09');
+ const role=played&&Object.hasOwn(cityRolePlans,played.role)?played.role:null;
+ const contribution=played?cityContribution(m.playerStats?.P09):null;
+ s.campaign.results.city={matchId:m.matchId,fixture:m.fixture,season:l.number,day:row.day,score:[a,b],outcome:a>b?'win':a===b?'draw':'loss',...(contribution&&Object.keys(contribution).length?{contribution}:{}),...(role?{role}:{})};
+ F.log(s,'Первый городской тур сыгран. Дальше — работа на весь сезон.');return true;
+}
+function cityTrialProgress(s){
+ const c=s.campaign?.results?.city,l=s.league;
+ if(!c||c.season!==l?.number||!Object.hasOwn(cityRolePlans,c.role))return null;
+ const row=l.results?.find(r=>r.key===c.fixture&&r.matchId===c.matchId&&r.day===c.day),g=row?.matches?.find(x=>x.home==='ray'||x.away==='ray');
+ if(!g)return null;
+ const actual=g.home==='ray'?[g.goalsHome,g.goalsAway]:[g.goalsAway,g.goalsHome];
+ if(!actual.every((n,i)=>Number.isSafeInteger(n)&&n>=0&&c.score?.[i]===n))return null;
+ const plan=cityRolePlans[c.role],lesson=c.roleTraining;
+ const trained=lesson?.exercise===plan.exercise&&Number.isSafeInteger(lesson.day)&&lesson.day>=c.day&&lesson.day<=s.day&&Number.isSafeInteger(lesson.score)&&lesson.score>=80&&lesson.score<=100;
+ const later=c.roleContribution;
+ const laterRow=later&&l.results.find(r=>r.key===later.fixture&&r.matchId===later.matchId&&r.day===later.day&&r.day>=c.day&&r.key!==c.fixture);
+ const useful=Object.hasOwn(cityContribution(c.contribution),plan.stat)||Boolean(laterRow&&cityContribution(later.stats)[plan.stat]);
+ return {role:c.role,exercise:plan.exercise,name:plan.name,played:true,useful,trained,ready:useful&&trained};
+}
+function cityRoleObjective(s){
+ const q=cityTrialProgress(s);if(!q)return null;
+ const labels={FW:'Забить гол',MF:'Сделать точную передачу',DF:'Выполнить отбор',GK:'Сделать сейв'};
+ return {role:q.role,label:labels[q.role]};
+}
+function cityMatchObjective(s,m){
+ const q=cityTrialProgress(s),l=s.league;
+ if(!q||q.useful||m?.official!==true||m.storyCity||m.fixture!==League.fixture(l,l.results.length)?.key)return null;
+ const rightRole=[...(m.players??[]),...(m.exited??[])].some(p=>p.team===0&&p.id==='P09'&&p.role===q.role);
+ if(!rightRole)return null;
+ const stat=cityRolePlans[q.role].stat,goal=cityRoleObjective(s);
+ return {label:goal.label,done:!!cityContribution(m.playerStats?.P09)[stat]};
+}
+function cityRoleMilestones(s){
+ const q=cityTrialProgress(s);
+ if(!q)return null;
+ const c=s.campaign.results.city,l=s.league,stat=cityRolePlans[q.role].stat;
+ const initial=cityContribution(c.contribution)[stat];
+ const linked=!initial&&c.roleContribution?.stats?.[stat]?c.roleContribution:null;
+ const src=initial?c:linked;
+ const index=src&&q.useful?l.results.findIndex(x=>x.key===src.fixture&&x.matchId===src.matchId&&x.day===src.day):-1;
+ const result=index>=0?l.results[index]:null;
+ return {match:result?{round:result.round??index+1,index,label:cityContributions[stat],count:initial??cityContribution(src.stats)[stat]}:null,
+  drill:q.trained?{day:c.roleTraining.day,score:c.roleTraining.score}:null};
+}
+function cityMatchCredit(s,matchId){
+ const evidence=cityRoleMilestones(s)?.match;
+ if(!evidence||typeof matchId!=='string'||!matchId||s.league.results[evidence.index]?.matchId!==matchId)return null;
+ return {label:evidence.label,count:evidence.count};
+}
+function recordCityFollowup(s,m){
+ const q=cityTrialProgress(s),c=s.campaign?.results?.city,row=s.league?.results?.at(-1);
+ if(!q||q.useful||m.phase!=='FINISHED'||m.official!==true||!row||row.key===c.fixture||row.key!==m.fixture||row.matchId!==m.matchId||row.day!==s.day)return false;
+ const p=[...(m.players??[]),...(m.exited??[])].find(p=>p.team===0&&p.id==='P09'&&p.role===c.role);
+ const stats=p&&cityContribution(m.playerStats?.P09);
+ if(!stats?.[cityRolePlans[c.role].stat])return false;
+ c.roleContribution={fixture:row.key,matchId:row.matchId,day:row.day,stats};
+ return true;
+}
+function recordCityTraining(s,id,exercise,score){
+ const q=cityTrialProgress(s);
+ if(!q||q.trained||id!=='P09'||q.exercise!==exercise||!Number.isFinite(score)||score<.8||score>1)return false;
+ s.campaign.results.city.roleTraining={exercise,day:s.day,score:Math.round(score*100)};
+ return true;
+}
+function stationFixture(s){
+ const l=s.league,promotion=League.nationalPromotion(s);
+ if(l?.level!==1||promotion?.number!==l.number-1||status(s,'station')==='locked')return null;
+ const away=League.rounds(l).map((_,i)=>League.fixture(l,i)).find(f=>f.away==='ray');
+ return away&&away.index>=l.results.length?away:null;
+}
+function nationalEntry(s,fixture){
+ const l=s.league,first=League.nationalPromotion(s);
+ if(!l||l.level!==1||l.results.length!==0||first?.number!==l.number-1)return null;
+ const match=fixture??League.fixture(l,0);
+ if(!match||match.index!==0||match.key!==League.fixture(l,0)?.key)return null;
+ return {fixture:match,promotion:first,season:l.number};
+}
+// The scene reads the settled league receipt, never the provisional pitch score.
+function cityDebrief(s){
+ const c=s.campaign?.results?.city,l=s.league,row=l?.results?.at(-1);
+ if(!c||!row||c.season!==l.number||c.day!==s.day||c.day!==row.day||c.fixture!==row.key||c.matchId!==row.matchId)return null;
+ const game=row.matches?.find(g=>g.home==='ray'||g.away==='ray');
+ if(!game)return null;
+ const score=game.home==='ray'?[game.goalsHome,game.goalsAway]:[game.goalsAway,game.goalsHome];
+ if(!score.every(g=>Number.isSafeInteger(g)&&g>=0)||c.score?.[0]!==score[0]||c.score?.[1]!==score[1])return null;
+ const standing=League.standings(l).find(x=>x.id==='ray');
+ if(!standing)return null;
+ const role=Object.hasOwn(cityRolePlans,c.role)?cityRolePlans[c.role]:null;
+ const coachPlan=role?{exercise:role.exercise,name:role.name,score:cityRoleMilestones(s)?.drill?.score??null,praise:Number.isSafeInteger(c.contribution?.[role.stat])&&c.contribution[role.stat]>0?role.praise:null}:null;
+ return {matchId:c.matchId,coachPlan,score,round:row.round??l.results.length,points:standing.pts,rank:standing.rank,outcome:score[0]>score[1]?'win':score[0]===score[1]?'draw':'loss',
+  contributions:Object.entries(cityContribution(c.contribution)).map(([k,count])=>({label:cityContributions[k],count}))};
+}
+const lessons={
+ ren:[
+  {title:'Пас в ноги',text:'Рен остался ниже мяча. Отдай ему короткий пас, чтобы не потерять владение.',answer:'feet',choices:[['feet','Пас в ноги'],['lead','Пас ему за спину']],our:[55,56],friend:[25,66],open:[25,66],ball:[55,56]},
+  {title:'Откройся справа',text:'Рен принял. Выбеги справа от конуса: там он сможет вернуть мяч.',answer:'right',choices:[['right','Открыться справа'],['centre','Остаться за конусом']],our:[55,56],friend:[25,66],open:[77,31],ball:[25,66]},
+  {title:'Бей после обратного паса',text:'Рен вернул мяч. Теперь порази свободный угол ворот.',answer:'shot',choices:[['hold','Удержать мяч'],['shot','Пробить в угол']],our:[77,31],friend:[25,66],open:[77,12],ball:[77,31]}
+ ],
+ leo:[
+  {title:'Пас на ход',text:'Лео побежал в свободный коридор. Направь мяч туда, куда он добежит, а не туда, где был.',answer:'lead',choices:[['feet','Пас в ноги'],['lead','Пас на ход']],our:[45,71],friend:[73,51],open:[82,32],ball:[45,71]},
+  {title:'Откройся слева',text:'Лео получил мяч. Уйди влево от конуса, там он найдёт тебя обратным пасом.',answer:'left',choices:[['centre','Остаться за конусом'],['left','Открыться слева']],our:[45,71],friend:[82,32],open:[24,30],ball:[82,32]},
+  {title:'Бей после обратного паса',text:'Лео вернул мяч. Ворота открыты, пробей в свободный угол.',answer:'shot',choices:[['hold','Удержать мяч'],['shot','Пробить в угол']],our:[24,30],friend:[82,32],open:[24,12],ball:[24,30]}
+ ]
+};
+const friendHelp={
+ ren:{task:'Подкачать мяч Рену',joint:'Устроить открытую тренировку вместе',
+  thanks:'Рен: «Спасибо, что заметил. Если меня накроют, скажу, куда отдать пас».',
+  shared:'Рен: «Расставим ворота вместе. Пусть и ребята со двора попробуют пробить».',
+  later:'Рен приводит ребят: «Если Алекс обещает помочь, он приходит первым».'},
+ leo:{task:'Помочь Лео разложить конусы',joint:'Устроить открытую тренировку вместе',
+  thanks:'Лео: «Спасибо! Я покажу, где открываться, а ты говори, когда готов пасовать».',
+  shared:'Лео: «Давай оставим коридор пошире, чтобы ребята тоже выучили этот пас».',
+  later:'Лео берёт на себя разминку: «Алекс помог мне с тренировкой. Теперь моя очередь».'}
+};
+function friendPrep(s){
+ const x=s.campaign?.solo;
+ if(!x||!Object.hasOwn(friendHelp,x.invite??''))return null;
+ const plan=friendHelp[x.invite],saved=x.help,p=hero(s),inv=invites[x.invite];
+ const can=!!(p&&s.p.some(q=>q.id===inv.player)&&roadStage(s)==='pair'&&x.lesson===0&&!saved&&!s.pendingMatch);
+ const key=can?F.pairKey(p.id,inv.player):null,trust=can?F.bond(p,inv.player).trust:0,link=can?s.links?.[key]??0:0;
+ const delta=can?Object.fromEntries(['friend','together'].map(kind=>[kind,{
+  trust:F.clamp(trust+(kind==='friend'?8:4))-trust,link:Math.min(6,link+1)-link
+ }])):null;
+ const recorded=saved?.delta;
+ const applied=recorded&&Number.isFinite(recorded.trust)&&recorded.trust>=0&&recorded.trust<=8&&[0,1].includes(recorded.link)?
+  {trust:recorded.trust,link:recorded.link}:null;
+ return {plan,receipt:saved?.kind==='friend'?plan.thanks:saved?.kind==='together'?plan.shared:null,can,delta,applied};
+}
+function helpFriend(s,kind){
+ const info=friendPrep(s),x=s.campaign?.solo,inv=x&&invites[x.invite],p=hero(s);
+ if(!info?.can||!Object.hasOwn(info.delta,kind))return false;
+ const delta=info.delta[kind],k=F.pairKey(p.id,inv.player);
+ p.social??={};const old=F.bond(p,inv.player);
+ p.social[inv.player]={...old,trust:old.trust+delta.trust};
+ s.links??={};s.links[k]=(s.links[k]??0)+delta.link;
+ x.help={kind,day:s.day,delta};F.log(s,kind==='friend'?info.plan.thanks:info.plan.shared);
+ return true;
+}
+function pairScene(s){
+ if(roadStage(s)!=='pair')return null;
+ const x=s.campaign.solo;
+ return lessons[x.invite]?.[x.lesson]??null;
+}
+function savedPairPass(s){
+ if(!pairScene(s))return null;
+ const x=s.campaign.solo;
+ if(!Number.isInteger(x.lesson)||x.lesson<1||x.lesson>2||!Object.hasOwn(lessons,x.invite??''))return null;
+ const move=lessons[x.invite][x.lesson-1]?.answer;
+ return move==='feet'||move==='lead'?move:move==='right'||move==='left'?'return':null;
+}
+function pairChoice(s,id){
+ const q=pairScene(s);
+ if(!q||!q.choices.some(([key])=>key===id))return null;
+ if(q.answer!==id)return {ok:false,done:false};
+ const x=s.campaign.solo; x.lesson++;
+ const done=x.lesson===3;
+ if(done){const inv=invites[x.invite],key=F.pairKey('P09',inv.player);
+  s.links??={};
+  const previous=s.links[key]??0,before=Number.isInteger(previous)&&previous>=0&&previous<=6?previous:0;
+  const after=Math.min(6,before+1);
+  s.links[key]=after;x.pairReceipt={friend:x.invite,before,after};
+  F.log(s,'Первая связка выучена · Алекс и '+inv.name);
+ }
+ return {ok:true,done};
+}
+function pairReceipt(s){
+ const x=s.campaign?.solo,r=x?.pairReceipt;
+ if(!r||x.lesson!==3||!Object.hasOwn(invites,x.invite??'')||r.friend!==x.invite||
+  !Number.isInteger(r.before)||r.before<0||r.before>6||r.after!==Math.min(6,r.before+1))return null;
+ return {friend:invites[r.friend].name,before:r.before,after:r.after,delta:r.after-r.before};
+}
+function yardTrainingLink(s){
+ const x=s.campaign?.solo,id=x?.invite;
+ if(x?.lesson!==3||!Object.hasOwn(invites,id??'')||!hero(s)||!s.p.some(p=>p.id===invites[id].player))return null;
+ const level=s.links?.[F.pairKey('P09',invites[id].player)];
+ return Number.isSafeInteger(level)&&level>=0&&level<=6?{id,level}:null;
+}
+const yardRecruits={
+ dan:{player:'P02',name:'Позвать Дана Рока',line:'Дан усилит линию защиты. В ворота встанет Никита, запасной с соседнего двора.',standInFor:'P01',local:['Y101','Никита Белов',24,'GK',65,'спокойный','солнце','дождь']},
+ kai:{player:'P01',name:'Позвать Кая Шторма',line:'Кай хорошо ловит мяч и уверен под дождём. Защиту подстрахует Саша из соседней команды.',standInFor:'P02',local:['Y102','Саша Волин',23,'DF',67,'спокойный','солнце','гроза']}
+};
+const yardCaptains={
+ kai:{player:'P01',name:'Кай Шторм',line:'Кай видит всё поле от ворот. Его подсказки помогут защитникам сохранить линию.'},
+ dan:{player:'P02',name:'Дан Рок',line:'Дан держит линию и подсказывает, когда отходить. Выбирай его, если хочешь спокойного лидера в защите.'},
+ ren:{player:'P10',name:'Рен Солнце',line:'Рен ведёт ребят вперёд и требует открываться до передачи. Выбирай его, если нужен капитан в атаке.'}
+};
+const yardRoles={
+ forward:{role:'FW',style:'counter',name:'Алекс завершает атаки',line:'Алекс идёт ближе к воротам. Команда рано открывается под пас на ход, но ей сложнее удерживать мяч.'},
+ midfield:{role:'MF',style:'possession',name:'Алекс ведёт розыгрыш',line:'Алекс опускается в полузащиту, Тео идёт вперёд. Команда чаще поддерживает короткий пас; передачи на ход рискованнее.'}
+};
+function yardRecruitPreview(s,id){
+ if(roadStage(s)!=='yard-recruit'||s.campaign.yardSettings?.recruitRules!==1||!Object.hasOwn(yardRecruits,id))return null;
+ const choice=yardRecruits[id],p=s.p.find(x=>x.id===choice.player);
+ if(!p)return null;
+ const local=F.profile(choice.local);
+ const keeper=p.role==='GK'?p:local,defender=p.role==='DF'?p:local;
+ return Number.isFinite(keeper.ovr)&&Number.isFinite(defender.ovr)?{keeper:keeper.ovr,defender:defender.ovr}:null;
+}
+function yardCaptainChoices(s){
+ const recruit=s.campaign?.yardSettings?.recruit;
+ return recruit==='kai'?{kai:yardCaptains.kai,ren:yardCaptains.ren}:{dan:yardCaptains.dan,ren:yardCaptains.ren};
+}
+function pickYard(s,slot,id){
+ const roster=slot==='recruit'?yardRecruits:slot==='captain'?yardCaptainChoices(s):slot==='role'?yardRoles:null;
+ if(!roster||!Object.hasOwn(roster,id)||roadStage(s)!=='yard-'+slot)return false;
+ const choice=roster[id];
+ if(choice.player&&!s.p.some(p=>p.id===choice.player))return false;
+ s.campaign.yardSettings[slot]=id;
+ return true;
+}
+function reviseYardCaptain(s,id){
+ if(!canReviseYardRole(s))return false;
+ const z=s.campaign.yardSettings,choices=yardCaptainChoices(s);
+ if(id===z.captain||!Object.hasOwn(choices,id)||!s.p.some(p=>p.id===choices[id].player))return false;
+ z.captain=id;return true;
+}
+function canReviseYardRole(s){
+ return !s.pendingMatch&&roadStage(s)==='yard'&&Object.hasOwn(yardRoles,s.campaign?.yardSettings?.role??'');
+}
+function reviseYardRole(s){
+ if(!canReviseYardRole(s))return false;
+ delete s.campaign.yardSettings.role;
+ return true;
+}
+function applyYardSetup(s,m){
+ const z=s.campaign?.yardSettings;
+ if(!(roadStage(s)==='yard'||roadStage(s)==='street'&&m.storyDistrictKey)||!z||!Object.hasOwn(yardRoles,z.role??'')||!Object.hasOwn(yardCaptains,z.captain??''))return false;
+ const choice=yardRoles[z.role],captain=yardCaptains[z.captain],a=F.get(m,'P09'),theo=F.get(m,'P08');
+ const localKickoff=roadStage(s)==='yard'&&m.time===0&&m.owner&&m.ball&&Number.isFinite(m.ball.x)&&Number.isFinite(m.ball.y);
+ const kickoffPoint=localKickoff?{x:m.ball.x,y:m.ball.y}:null,openingOwner=localKickoff?F.get(m,m.owner):null;
+ if(!a||!theo||!F.get(m,captain.player))return false;
+ if(choice.role==='MF'){
+  for(const key of ['role','slot','x','y','hx','hy'])[a[key],theo[key]]=[theo[key],a[key]];
+  m.owner=a.id;m.control=a.id;
+  m.ball={x:a.x,y:a.y,vx:0,vy:0};
+ }
+ const recruit=z.recruitRules===1?yardRecruits[z.recruit]:null;
+ if(recruit){
+  const local=m.players.findIndex(q=>q.id===recruit.standInFor&&q.team===0);
+  if(local<0||m.players[local].id===captain.player||!F.get(m,recruit.player))return false;
+  const slot=m.players[local],p=F.profile(recruit.local);
+  m.players[local]={...p,team:0,slot:slot.slot,number:slot.number,x:slot.x,y:slot.y,hx:slot.hx,hy:slot.hy,spent:0};
+  m.yardRecruit=recruit.player;
+ }
+ if(kickoffPoint){
+  if(openingOwner&&openingOwner!==a){openingOwner.x=openingOwner.hx;openingOwner.y=openingOwner.hy;}
+  Object.assign(a,kickoffPoint);m.owner=a.id;m.control=a.id;m.starter=a.id;m.ball={...kickoffPoint,vx:0,vy:0};
+ }
+ m.captain=captain.player;m.playStyle=choice.style;m.yardRole=choice.role;
+ return true;
+}
+const districtClubs={
+ ray:'Двор Рэя',bridge:'Мостовая',park:'Фонари',tram:'Трамвайщики',
+ lantern:'Южный парк',port:'Северная гавань',academy:'Городская академия'
+};
+const districtRounds=[
+ {id:'street',districtKey:'D-G1',title:'Группа · тур 1',place:'Коробка под эстакадой',opponent:'bridge',club:'ember',arena:'port',tactics:'high',other:['park','tram',1,1]},
+ {id:'street',districtKey:'D-G2',title:'Группа · тур 2',place:'Сад фонарей',opponent:'park',club:'sora',arena:'garden',tactics:'possession',other:['bridge','tram',2,1]},
+ {id:'street',districtKey:'D-G3',title:'Группа · тур 3',place:'Трамвайный двор',opponent:'tram',club:'river',arena:'aurora',tactics:'wide',other:['bridge','park',1,2]},
+ {id:'street',districtKey:'D-SF',title:'Полуфинал',place:'Сад фонарей',opponent:'lantern',club:'tide',arena:'garden',tactics:'block',knockout:true},
+ {id:'street',districtKey:'D-F',title:'Финал',place:'Северный порт',opponent:'port',club:'nord',arena:'port',tactics:'counter',knockout:true},
+ {id:'street',districtKey:'D-TRY',title:'Открытый городской просмотр',place:'Площадка академии',opponent:'academy',club:'metro',arena:'aurora',tactics:'center'}
+];
+const districtScore=score=>Array.isArray(score)&&score.length===2&&score.every(n=>Number.isSafeInteger(n)&&n>=0);
+function districtSaveValid(s){
+ const a=s.campaign?.district;
+ if(a?.version!==1||!Array.isArray(a.group)||a.group.length>3||!Array.isArray(a.knockout))return false;
+ for(let i=0;i<a.group.length;i++){
+  const row=a.group[i];
+  if(row?.key!==districtRounds[i].districtKey||!districtScore(row?.score))return false;
+ }
+ return Array.from(a.knockout).every(row=>row&&districtScore(row.score)&&(row.penalties==null||districtScore(row.penalties)));
+}
+function districtTable(s){
+ const table=Object.fromEntries(['ray','bridge','park','tram'].map((id,i)=>[id,{id,name:districtClubs[id],i,p:0,gf:0,ga:0,pts:0}]));
+ const line=(home,away,forHome,forAway)=>{const a=table[home],b=table[away];a.p++;b.p++;a.gf+=forHome;a.ga+=forAway;b.gf+=forAway;b.ga+=forHome;
+  a.pts+=forHome>forAway?3:forHome===forAway?1:0;b.pts+=forAway>forHome?3:forHome===forAway?1:0;};
+ const rounds=districtSaveValid(s)?s.campaign.district.group:[];
+ for(let i=0;i<Math.min(3,rounds.length);i++){
+  const q=districtRounds[i],r=rounds[i];line('ray',q.opponent,...r.score);line(...q.other);
+ }
+ return Object.values(table).sort((a,b)=>b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga)||b.gf-a.gf||a.i-b.i)
+  .map((x,i)=>({...x,rank:i+1}));
+}
+function districtCalendar(s){
+ const a=s.campaign?.district;
+ if(!districtSaveValid(s)||!['group','semi','final','trial','done'].includes(a.state))return [];
+ const next=districtNext(s)?.districtKey;
+ return districtRounds.slice(0,3).flatMap((round,i)=>{
+  const saved=a.group[i],score=saved?.score;
+  if(i<a.group.length){
+   const [home,away,h,v]=round.other;
+   return [{round:i+1,opponent:districtClubs[round.opponent],place:round.place,score:[...score],next:false,
+    parallel:{home:districtClubs[home],away:districtClubs[away],score:[h,v]}}];
+  }
+  return [{round:i+1,opponent:districtClubs[round.opponent],place:round.place,score:null,next:round.districtKey===next}];
+ });
+}
+function districtPrevious(s,fixture){
+ const d=s.campaign?.district;
+ if(d?.version!==1||!fixture?.districtKey||districtNext(s)?.districtKey!==fixture.districtKey)return null;
+ const last=d.knockout?.at(-1)??d.group?.at(-1),score=last?.score;
+ const valid=pair=>Array.isArray(pair)&&pair.length===2&&pair.every(x=>Number.isSafeInteger(x)&&x>=0);
+ if(!valid(score)||typeof last.matchId!=='string'||typeof last.opponent!=='string'||last.key===fixture.districtKey)return null;
+ const round=districtRounds.find(r=>r.districtKey===last.key);
+ if(!round||districtClubs[round.opponent]!==last.opponent)return null;
+ const penalties=valid(last.penalties)&&last.penalties[0]!==last.penalties[1]?last.penalties:null;
+ const [a,b]=penalties??score, outcome=a>b?'win':a===b?'draw':'loss';
+ const next=fixture.districtKey==='D-SF'?'Двор вышел из группы в полуфинал.':
+  fixture.districtKey==='D-F'?'Двор выиграл полуфинал. Впереди финал.':
+  fixture.districtKey==='D-TRY'?'Кубок для двора завершён. В город ещё можно попасть через просмотр.':'';
+ return {matchId:last.matchId,opponent:last.opponent,score:[...score],penalties:penalties?[...penalties]:null,outcome,next};
+}
+function districtFinish(s){
+ const a=s.campaign?.district,r=s.campaign?.results?.street;
+ if(a?.version!==1||a.state!=='done'||!r||r.qualification!==a.finish)return null;
+ const expected={champion:['D-F','win'],'runner-up':['D-F','loss'],trial:['D-TRY',null]};
+ if(!Object.hasOwn(expected,a.finish))return null;
+ const [key,outcome]=expected[a.finish],last=a.knockout?.at(-1),pair=x=>Array.isArray(x)&&x.length===2&&x.every(n=>Number.isSafeInteger(n)&&n>=0);
+ const q=districtRounds.find(x=>x.districtKey===key);
+ if(!last||last.key!==key||last.matchId!==r.matchId||typeof last.matchId!=='string'||last.opponent!==districtClubs[q.opponent]||!pair(last.score))return null;
+ if(last.penalties!=null&&(!q.knockout||last.score[0]!==last.score[1]||!pair(last.penalties)||last.penalties[0]===last.penalties[1]))return null;
+ const [h,v]=last.penalties??last.score,actual=h>v?'win':h<v?'loss':'draw';
+ if(actual!==last.outcome||(outcome&&actual!==outcome))return null;
+ return {kind:a.finish,matchId:last.matchId,opponent:last.opponent,score:[...last.score],penalties:last.penalties?[...last.penalties]:null};
+}
+function districtArrival(s,fixture){
+ const c=s.campaign;
+ if(fixture?.districtKey!=='D-G1'||!Object.hasOwn(routes,c?.route??''))return null;
+ const labels={bond:'связь с командой',mot:'мотивация',conf:'уверенность',focus:'концентрация',energy:'силы'};
+ const recorded=c.routeReceipt?.id===c.route?c.routeReceipt.delta:null;
+ const changes=Object.keys(routes[c.route].effect).flatMap(k=>{
+  const v=recorded?.[k];
+  return Number.isFinite(v)&&v!==0&&Math.abs(v)<=Math.abs(routes[c.route].effect[k])&&Math.sign(v)===Math.sign(routes[c.route].effect[k])?[[labels[k],v]]:[];
+ });
+ const friend=Object.hasOwn(invites,c.solo?.invite??'')?c.solo.invite:null;
+ const supporters=c.route==='open'&&!!yardNetFact(c);
+ return {id:c.route,changes,friend:c.route==='open'?friend:null,supporters};
+}
+function districtOpeningPreview(s){
+ const stage=roadStage(s);
+ const a=s.campaign?.district;
+ if(stage!=='decision'||s.pendingMatch||!districtSaveValid(s)||a.state!=='group'||a.group.length||a.knockout.length)return null;
+ const q=districtRounds[0];
+ return {key:q.districtKey,rival:districtClubs[q.opponent],place:q.place};
+}
+function districtNext(s){
+ const a=s.campaign?.district;
+ if(!districtSaveValid(s)||roadStage(s)!=='street')return null;
+ const n=a.state==='group'?a.group.length:a.state==='semi'?3:a.state==='final'?4:a.state==='trial'?5:-1;
+ if(n<0||a.state==='group'&&n>=3||!districtRounds[n])return null;
+ const q=districtRounds[n];
+ return {...q,rival:districtClubs[q.opponent],brief:q.title+' · '+q.place+(q.knockout?' · при ничьей серия пенальти':'')};
+}
+function recordDistrict(s,m){
+ const q=districtNext(s),a=s.campaign.district;
+ if(!q||q.districtKey!==m.storyDistrictKey||[...a.group,...a.knockout].some(x=>x.matchId===m.matchId))return false;
+ const [h,v]=m.score;let penalties=null;
+ if(q.knockout&&h===v){
+  if(!Array.isArray(m.penalties)||m.penalties.length!==2||!m.penalties.every(x=>Number.isSafeInteger(x)&&x>=0)||m.penalties[0]===m.penalties[1])return false;
+  penalties=[...m.penalties];
+ }
+ const won=penalties?penalties[0]>penalties[1]:h>v;
+ const row={key:q.districtKey,matchId:m.matchId,opponent:q.rival,title:q.title,day:s.day,score:[h,v],penalties,outcome:won?'win':h===v&&!penalties?'draw':'loss'};
+ if(a.state==='group'){
+  a.group.push(row);
+  if(a.group.length===3)a.state=districtTable(s).find(x=>x.id==='ray').rank<=2?'semi':'trial';
+ }else{
+  a.knockout.push(row);
+  if(a.state==='semi')a.state=won?'final':'trial';
+  else{
+   a.finish=a.state==='trial'?'trial':won?'champion':'runner-up';a.state='done';
+   s.campaign.results.street={...row,qualification:a.finish};
+   F.log(s,a.finish==='trial'?'Городской просмотр завершён. Команду принимают в любительскую лигу.':a.finish==='champion'?'Двор Рэя выиграл Кубок районов. Впереди городская лига.':'Двор Рэя дошёл до финала. Город принимает заявку команды.');
+  }
+ }
+ return true;
+}
+function roadFixture(s,id){
+ if(roadStage(s)!==id||!['yard','street'].includes(id))return null;
+ return id==='street'&&s.campaign.district?.version===1?districtNext(s):road.find(x=>x.id===id);
+}
+const yardDebriefChoices={
+ support:{label:'Поддержать',stat:'conf',amount:5,reply:'Алекс напомнил другу, где тот выручил команду.'},
+ reflect:{label:'Разобрать эпизод',stat:'focus',amount:5,reply:'Они обсудили один эпизод и договорились смотреть по сторонам до приёма.'},
+ rest:{label:'Дать отдохнуть',stat:'stress',amount:-5,reply:'Алекс не стал спорить о счёте. Друг немного пришёл в себя.'}
+};
+const yardDebriefLabels={conf:'уверенность',focus:'концентрация',stress:'стресс'};
+function yardDebrief(s){
+ const c=s.campaign,r=c?.results?.yard,score=r?.score;
+ if(!Array.isArray(score)||score.length!==2||!score.every(x=>Number.isSafeInteger(x)&&x>=0)||score[0]>=score[1])return null;
+ const mate=c.solo&&Object.hasOwn(invites,c.solo.invite??'')?invites[c.solo.invite]:null;
+ const p=mate&&s.p.find(p=>p.id===mate.player);
+ if(!p)return null;
+ const fact=c.yardDebrief, selected=fact?.matchId===r.matchId&&Object.hasOwn(yardDebriefChoices,fact?.id??'')?yardDebriefChoices[fact.id]:null;
+ if(selected&&fact.player===p.id&&Number.isSafeInteger(fact.delta)&&Math.abs(fact.delta)<=5){
+  return {receipt:selected.reply+' '+mate.name+': '+yardDebriefLabels[selected.stat]+' '+(fact.delta>0?'+':'')+fact.delta+'.'};
+ }
+ if(s.pendingMatch||roadStage(s)!=='decision')return null;
+ const choices=Object.fromEntries(Object.entries(yardDebriefChoices).flatMap(([id,q])=>{
+  const before=p[q.stat];
+  if(!Number.isSafeInteger(before)||before<0||before>100)return [];
+  const after=F.clamp(before+q.amount);
+  return [[id,{...q,before,after,delta:after-before,statLabel:yardDebriefLabels[q.stat]}]];
+ }));
+ return Object.keys(choices).length?{name:mate.name,choices}:null;
+}
+function pickYardDebrief(s,id){
+ const choices=yardDebrief(s)?.choices;
+ if(!choices||!Object.hasOwn(choices,id))return false;
+ const c=s.campaign,p=s.p.find(p=>p.id===invites[c.solo.invite].player),f=choices[id];
+ p[f.stat]=f.after;
+ c.yardDebrief={id,matchId:c.results.yard.matchId,player:p.id,delta:f.delta};
+ F.log(s,f.reply);
+ return true;
+}
+function yardNetFact(c){
+ const played=c?.yardNet,matchId=c?.results?.yard?.matchId;
+ return typeof matchId==='string'&&matchId&&played?.matchId===matchId&&Number.isSafeInteger(played.bond)&&played.bond>=0&&played.bond<=3?played:null;
+}
+function yardNet(s){
+ const c=s.campaign, matchId=c?.results?.yard?.matchId;
+ if(!matchId||typeof matchId!=='string'||s.pendingMatch||roadStage(s)!=='decision')return null;
+ const fact=yardNetFact(c);
+ return fact?{done:true,bond:fact.bond}:c.yardNet?null:{done:false};
+}
+function tieYardNet(s){
+ if(yardNet(s)?.done!==false)return false;
+ const p=hero(s);
+ if(!p||!Number.isSafeInteger(p.bond)||p.bond<0||p.bond>100)return false;
+ const before=p.bond;
+ p.bond=F.clamp(before+3);
+ s.campaign.yardNet={matchId:s.campaign.results.yard.matchId,bond:p.bond-before};
+ F.log(s,'Алекс вместе с ребятами снова натянул сетку на дворовые ворота.');
+ return true;
+}
+function roadRoutePreview(s,id){
+ const p=hero(s);
+ if(!p||roadStage(s)!=='decision'||!Object.hasOwn(routes,id))return null;
+ const values=Object.entries(routes[id].effect);
+ if(values.some(([key])=>!Number.isFinite(p[key])))return null;
+ return Object.fromEntries(values.map(([key,n])=>[key,F.clamp(p[key]+n)-p[key]]));
+}
+function roadRouteText(s,id){
+ if(!Object.hasOwn(routes,id))return '';
+ if(id!=='open')return routes[id].result;
+ if(s.campaign?.solo?.invite==='leo')return 'Лео расставляет конусы и зовёт ребят на открытую тренировку перед первой районной игрой.';
+ if(s.campaign?.solo?.invite==='ren')return 'Рен зовёт соседей на открытую тренировку перед первой районной игрой.';
+ return routes.open.result;
+}
+function chooseRoad(s,id){
+ const delta=roadRoutePreview(s,id);
+ if(!delta)return false;
+ const p=hero(s);
+ for(const [k,v] of Object.entries(routes[id].effect))p[k]=F.clamp(p[k]+v);
+ s.campaign.route=id;s.campaign.routeReceipt={id,delta};F.log(s,roadRouteText(s,id));return true;
+}
+function recordRoad(s,m){
+ const id=m.storyFixture;
+ if(!roadFixture(s,id)||m.phase!=='FINISHED'||typeof m.matchId!=='string'||!m.matchId
+   ||!Array.isArray(m.score)||m.score.length!==2||!m.score.every(x=>Number.isSafeInteger(x)&&x>=0)
+   ||Object.values(s.campaign.results).some(x=>x.matchId===m.matchId))return false;
+ if(id==='street'&&s.campaign.district?.version===1)return recordDistrict(s,m);
+ const [a,b]=m.score;
+ s.campaign.results[id]={matchId:m.matchId,score:[a,b],day:s.day,outcome:a>b?'win':a===b?'draw':'loss'};
+ F.log(s,id==='yard'?'Дворовой матч сыгран. Пора выбрать, что делать с командой.':'Кубок районов сыгран. Начинается путь городского клуба.');
+ return true;
+}
+return {chapters,find,entry,hero,normalizeHeroName,heroAlias,nameHero,heroCopy,status,next,chapterProgress,effects,choicePreview,choose,callback,road,routes,beginRoad,prepareRoadIntro,firstBalls,pickFirstBall,pumpFirstBall,yardBallReceipt,deferYardBallReceipt,dismissYardBallReceipt,borrowedBallReturn,yardMatchBall,giveBackBall,roadStage,roadFixture,chooseRoad,roadRouteText,roadRoutePreview,recordRoad,soloTargets,soloLabels,soloShot,savedSoloShot,invites,invitePreview,inviteRoad,cityRoutes,cityGearPreview,cityDecision,recordCity,cityDebrief,cityTrialProgress,cityRoleObjective,cityMatchObjective,cityRoleMilestones,cityMatchCredit,recordCityTraining,recordCityFollowup,stationFixture,nationalEntry,friendPrep,helpFriend,pairScene,savedPairPass,pairChoice,pairReceipt,yardTrainingLink,yardCaptains,yardRoles,yardRecruits,yardRecruitPreview,yardCaptainChoices,pickYard,canReviseYardRole,reviseYardRole,reviseYardCaptain,yardDebrief,pickYardDebrief,yardNet,tieYardNet,applyYardSetup,districtSaveValid,districtTable,districtCalendar,districtArrival,districtOpeningPreview,districtPrevious,districtNext,districtFinish};
+});
