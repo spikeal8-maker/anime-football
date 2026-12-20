@@ -1849,3 +1849,5 @@ body:has(#root>.story-opening):not(:has(#yard-mobile-nav[aria-expanded=true]))>#
 .yard-drill [data-shot-style=ground]{--yard-shot-lift:7px}.yard-drill [data-shot-style=loft]{--yard-shot-lift:59px}
 
 #turn-panel .match-command-grid .match-tradeoff .match-command-word{white-space:normal;overflow-wrap:anywhere}.match-tradeoff-note{display:block;font-size:.68rem;line-height:1.18;color:#d0decf;font-weight:500;margin-top:.16rem}
+
+.yard-match-chemistry{padding:.38rem .54rem;background:#1c352d;border-inline-start:2px solid #91ccad;color:#edf7df;font-size:.87rem;line-height:1.3}

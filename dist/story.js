@@ -466,6 +466,25 @@ function yardTrainingLink(s){
  const level=s.links?.[F.pairKey('P09',invites[id].player)];
  return Number.isSafeInteger(level)&&level>=0&&level<=6?{id,level}:null;
 }
+function settleYardLink(s,report){
+ const c=s.campaign,r=c?.results?.yard,link=yardTrainingLink(s);
+ if(!link||c.yardLinkGrowth||report?.kind!=='yard'||report.id!==r?.matchId||report.partial===true||
+  !Array.isArray(r?.score)||r.score.length!==2||!Array.isArray(report.turns)||!Array.isArray(report.score)||report.score.length!==2||report.score.some((n,i)=>n!==r.score[i]))return null;
+ const mate=invites[link.id],pass=report.turns.find(turn=>turn?.actorId==='P09'&&turn.completedPass?.to===mate.player&&
+  ['pass','through','cross'].includes(turn.completedPass.move)&&Number.isSafeInteger(turn.event)&&turn.event>0&&Number.isSafeInteger(turn.minute)&&turn.minute>=0&&turn.minute<=120);
+ if(!pass)return null;
+ const after=Math.min(6,link.level+1);
+ s.links[F.pairKey('P09',mate.player)]=after;
+ c.yardLinkGrowth={matchId:report.id,friend:link.id,before:link.level,after,event:pass.event,minute:pass.minute};
+ return yardLinkGrowth(s);
+}
+function yardLinkGrowth(s){
+ const c=s.campaign,q=c?.yardLinkGrowth;
+ if(!q||q.matchId!==c.results?.yard?.matchId||!Object.hasOwn(invites,q.friend)||q.friend!==c.solo?.invite||
+  !Number.isSafeInteger(q.before)||q.before<0||q.before>6||q.after!==Math.min(6,q.before+1)||
+  !Number.isSafeInteger(q.minute)||q.minute<0||q.minute>120||!Number.isSafeInteger(q.event)||q.event<1)return null;
+ return {friend:invites[q.friend].name,minute:q.minute,before:q.before,after:q.after};
+}
 const yardRecruits={
  dan:{player:'P02',name:'Позвать Дана Рока',line:'Дан усилит линию защиты. В ворота встанет Никита, запасной с соседнего двора.',standInFor:'P01',local:['Y101','Никита Белов',24,'GK',65,'спокойный','солнце','дождь']},
  kai:{player:'P01',name:'Позвать Кая Шторма',line:'Кай хорошо ловит мяч и уверен под дождём. Защиту подстрахует Саша из соседней команды.',standInFor:'P02',local:['Y102','Саша Волин',23,'DF',67,'спокойный','солнце','гроза']}
@@ -757,5 +776,5 @@ function recordRoad(s,m){
  F.log(s,id==='yard'?'Дворовой матч сыгран. Пора выбрать, что делать с командой.':'Кубок районов сыгран. Начинается путь городского клуба.');
  return true;
 }
-return {chapters,find,entry,hero,normalizeHeroName,heroAlias,nameHero,heroCopy,status,next,chapterProgress,effects,choicePreview,choose,callback,road,routes,beginRoad,prepareRoadIntro,firstBalls,pickFirstBall,pumpFirstBall,yardBallReceipt,deferYardBallReceipt,dismissYardBallReceipt,borrowedBallReturn,yardMatchBall,giveBackBall,roadStage,roadFixture,chooseRoad,roadRouteText,roadRoutePreview,recordRoad,soloTargets,soloLabels,soloChallenge,soloShot,savedSoloShot,invites,invitePreview,inviteRoad,cityRoutes,cityGearPreview,cityDecision,recordCity,cityDebrief,cityTrialProgress,cityRoleObjective,cityMatchObjective,cityRoleMilestones,cityMatchCredit,recordCityTraining,recordCityFollowup,stationFixture,nationalEntry,friendPrep,helpFriend,pairScene,savedPairPass,pairChoice,pairReceipt,yardTrainingLink,yardCaptains,yardRoles,yardRecruits,yardRecruitPreview,yardCaptainChoices,pickYard,canReviseYardRole,reviseYardRole,reviseYardCaptain,yardDebrief,pickYardDebrief,yardNet,tieYardNet,applyYardSetup,districtSaveValid,districtTable,districtCalendar,districtArrival,districtOpeningPreview,districtPrevious,districtNext,districtFinish};
+return {chapters,find,entry,hero,normalizeHeroName,heroAlias,nameHero,heroCopy,status,next,chapterProgress,effects,choicePreview,choose,callback,road,routes,beginRoad,prepareRoadIntro,firstBalls,pickFirstBall,pumpFirstBall,yardBallReceipt,deferYardBallReceipt,dismissYardBallReceipt,borrowedBallReturn,yardMatchBall,giveBackBall,roadStage,roadFixture,chooseRoad,roadRouteText,roadRoutePreview,recordRoad,soloTargets,soloLabels,soloChallenge,soloShot,savedSoloShot,invites,invitePreview,inviteRoad,cityRoutes,cityGearPreview,cityDecision,recordCity,cityDebrief,cityTrialProgress,cityRoleObjective,cityMatchObjective,cityRoleMilestones,cityMatchCredit,recordCityTraining,recordCityFollowup,stationFixture,nationalEntry,friendPrep,helpFriend,pairScene,savedPairPass,pairChoice,pairReceipt,yardTrainingLink,settleYardLink,yardLinkGrowth,yardCaptains,yardRoles,yardRecruits,yardRecruitPreview,yardCaptainChoices,pickYard,canReviseYardRole,reviseYardRole,reviseYardCaptain,yardDebrief,pickYardDebrief,yardNet,tieYardNet,applyYardSetup,districtSaveValid,districtTable,districtCalendar,districtArrival,districtOpeningPreview,districtPrevious,districtNext,districtFinish};
 });

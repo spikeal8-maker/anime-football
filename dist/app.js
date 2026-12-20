@@ -469,7 +469,7 @@ function career(){
  const yardResult=s.campaign?.results?.yard;
  if(!waiting&&roadState==='decision'&&Array.isArray(yardResult?.score)&&yardResult.score.length===2&&yardResult.score.every(x=>Number.isSafeInteger(x)&&x>=0)){
   const report=MatchReport.yardReport(s,yardResult);
-  root.innerHTML=openingFrame(YardPrologue.aftermath(yardResult,Story.routes,Presentation.read(s).reduce,Story.yardDebrief(s),!!report,s.campaign.solo?.invite,Story.yardNet(s),yardNetMotion===s,MatchReport.yardLearning(report),report?.weather,Presentation.read(s).weatherFX,{open:Story.roadRoutePreview(s,'open'),trial:Story.roadRoutePreview(s,'trial')},Story.heroAlias(s),Story.districtOpeningPreview(s),s.campaign.firstBall?.returnedAfterMatch===true?'returned-after':Story.borrowedBallReturn(s)));yardNetMotion=null;mountPracticeArt();return;
+  root.innerHTML=openingFrame(YardPrologue.aftermath(yardResult,Story.routes,Presentation.read(s).reduce,Story.yardDebrief(s),!!report,s.campaign.solo?.invite,Story.yardNet(s),yardNetMotion===s,MatchReport.yardLearning(report),report?.weather,Presentation.read(s).weatherFX,{open:Story.roadRoutePreview(s,'open'),trial:Story.roadRoutePreview(s,'trial')},Story.heroAlias(s),Story.districtOpeningPreview(s),s.campaign.firstBall?.returnedAfterMatch===true?'returned-after':Story.borrowedBallReturn(s),Story.yardLinkGrowth(s)));yardNetMotion=null;mountPracticeArt();return;
  }
  if(!waiting&&roadState==='street'&&roadPlay?.districtKey){
   const standings=Story.districtTable(s),teamAt=standings.findIndex(q=>q.id==='ray');
@@ -1486,6 +1486,7 @@ function finalizeMatch(g){
   const n=MatchSave.settle(next,terminal,(match,kind)=>{
    const reward=applyMatchResult(match,kind);
    const report=MatchReport.record(next,terminal,kind);
+   if(report?.kind==='yard')Story.settleYardLink(next,report);
    if(report&&match.official===true&&next.league?.results?.at(-1)?.matchId===report.id)PairDrill.followup(next,report);
    return reward;
   });
