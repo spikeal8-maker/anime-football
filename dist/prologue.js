@@ -465,6 +465,8 @@ window.YardPrologue=(()=>{
   const firstTip=f.districtKey==='D-G1'&&route!=='trial'?(role==='forward'?'Как нападающий, продвинься до зоны удара. Если приём готов, рядом с обычным ударом появится «Дракон».':role==='midfield'?'Как полузащитник, ищи игрока впереди: «Кому пасовать» → «К воротам». Так до зоны удара можно добраться быстрее.':''):'';
   const scoutGoal=route==='trial'&&f.districtKey==='D-G1'?'<p class="district-scout-goal"><b>Задача тренера</b> Сделай героем хотя бы один точный пас партнёру. Итоговый счёт не важен. Когда мяч у №9, выбери «Кому пасовать», затем «Пас».</p>':'';
   const text=route==='trial'?'Тренер смотрит первый районный матч. Результат просмотра не предрешён.':route==='open'?(helper==='team'?'Команда принесла':helperLabel+' принёс')+' конусы для открытой тренировки.':'';
+  const echo=f.districtKey==='D-G1'&&route&&arrival?.echo?.speaker&&arrival.echo.line?
+   '<p class="road-choice-receipt district-friend-echo"><b>'+esc(arrival.echo.speaker)+'</b> «'+esc(arrival.echo.line)+'»</p>':'';
   const changes=route&&arrival.changes.length?' · '+arrival.changes.map(([name,v])=>esc(name)+' '+(v>0?'+':'')+esc(Math.round(v*10)/10)).join(' · '):'';
   const replay=warmup&&!short?'<button class="yard-replay district-replay" type="button" data-action="replayDistrictWarmup" aria-label="Повторить разминку соперника" title="Повторить разминку соперника">'+icons.replay+'</button>':'';
   const review=previous?'<div class="district-last" data-result="'+esc(previous.outcome)+'"><span><b>Было: '+previous.score.join(':')+'</b> · '+esc(previous.opponent)+(previous.penalties?' · пен. '+previous.penalties.join(':'):'')+'</span>'+
@@ -475,7 +477,7 @@ window.YardPrologue=(()=>{
    '<div class="yard-district-rail"><p class="yard-kickoff-sign">Двор Рэя <span>×</span> '+esc(f.rival)+'</p>'+replay+'</div></div>'+
    '<div class="yard-actions district-match-actions"><div class="district-match-core"><div class="yard-places"><button type="button" data-action="roadMatch:street">'+icons.shot+'<b>'+(trial?'Начать просмотр':'Играть матч')+'</b></button></div><p>'+summary+'</p></div>'+
    prep+scoutGoal+(firstTip?'<p class="road-choice-receipt district-first-tip">'+firstTip+'</p>':'')+
-   (text?'<p class="road-choice-receipt">'+text+changes+'</p>':'')+(supporters?'<p class="yard-net-receipt">'+(named?'Ребята, с которыми ты натянул сетку,':'Ребята, с которыми Алекс натянул сетку,')+(paintedSupport?' пришли поддержать команду.':' пришли с флагом двора.')+'</p>':'')+review+
+   (text?'<p class="road-choice-receipt">'+text+changes+'</p>':'')+echo+(supporters?'<p class="yard-net-receipt">'+(named?'Ребята, с которыми ты натянул сетку,':'Ребята, с которыми Алекс натянул сетку,')+(paintedSupport?' пришли поддержать команду.':' пришли с флагом двора.')+'</p>':'')+review+
    (scout&&f.districtKey==='D-G2'?'<p class="road-choice-receipt"><b>Тренер после первого тура:</b> '+(Number.isSafeInteger(scout.minute)?(named?esc(named)+': точный пас на ':'Алекс отдал точный пас на ')+scout.minute+'′.'+(scout.receiver?' Адресат: '+esc(scout.receiver)+'.':'')+' Ищи такие открывания и во втором туре.':'Во втором туре попробуй найти партнёра коротким пасом.')+(Number.isSafeInteger(scout.event)?' <button type="button" class="quiet" data-action="openDistrictScout">Показать пас · '+scout.minute+'′</button>':'')+'</p>':'')+
    (tactical?'<details class="form-details"><summary>Тактика: '+esc(tactical.name)+'</summary><p>'+esc(tactical.tip)+'</p></details>':'')+'</div></section>';
  }

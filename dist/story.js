@@ -812,7 +812,8 @@ function districtArrival(s,fixture){
  });
  const friend=Object.hasOwn(invites,c.solo?.invite??'')?c.solo.invite:null;
  const supporters=c.route==='open'&&!!yardNetFact(c);
- return {id:c.route,changes,friend:c.route==='open'?friend:null,supporters};
+ const echo=yardDebriefEcho(s);
+ return {id:c.route,changes,friend:c.route==='open'?friend:null,supporters,...(echo?{echo}:{})};
 }
 const districtResetPlans=Object.freeze({
  film:Object.freeze({label:'Разобрать передачу вместе',focus:8,energy:-6}),
@@ -898,14 +899,34 @@ const yardDebriefChoices={
  rest:{label:'Дать отдохнуть',stat:'stress',amount:-5,line:'Пойдём домой. Счёт разберём завтра.',reply:{leo:'Спасибо. Сегодня мне нужно выдохнуть, а завтра я вернусь.',ren:'Хорошо. Завтра зайду за тобой, как договаривались.'}}
 };
 const yardDebriefLabels={conf:'уверенность',focus:'концентрация',stress:'стресс'};
+const yardArrivalLines={
+ leo:{support:'Я пришёл, как обещал. Дай мне пас, если я откроюсь.',reflect:'Смотри, я попробую открываться раньше. А пас отдашь, если будет линия.',rest:'Хорошо, что вчера ушли домой. Сегодня я снова хочу играть.'},
+ ren:{support:'Я позвал тех же ребят. Теперь покажем, зачем собрались.',reflect:'Я помню наш разговор. Перед приёмом сперва посмотрю, где ты.',rest:'Я зашёл за тобой, как договаривались. Пойдём вместе.'}
+};
+function yardDebriefFact(s){
+ const c=s.campaign,result=c?.results?.yard,score=result?.score,friend=c?.solo?.invite,fact=c?.yardDebrief;
+ if(!Array.isArray(score)||score.length!==2||!score.every(n=>Number.isSafeInteger(n)&&n>=0)||score[0]>=score[1]||
+   !Object.hasOwn(invites,friend??'')||!Object.hasOwn(yardDebriefChoices,fact?.id??'')||
+   typeof result.matchId!=='string'||!result.matchId||fact.matchId!==result.matchId||fact.player!==invites[friend].player||
+   !s.p?.some(p=>p.id===fact.player))return null;
+ const selected=yardDebriefChoices[fact.id];
+ if(!Number.isSafeInteger(fact.delta)||Math.abs(fact.delta)>Math.abs(selected.amount)||
+   fact.delta!==0&&Math.sign(fact.delta)!==Math.sign(selected.amount))return null;
+ return {id:fact.id,friend,selected,delta:fact.delta};
+}
+function yardDebriefEcho(s){
+ const f=yardDebriefFact(s);
+ return f?{speaker:invites[f.friend].name,line:yardArrivalLines[f.friend][f.id]}:null;
+}
 function yardDebrief(s){
  const c=s.campaign,r=c?.results?.yard,score=r?.score;
  if(!Array.isArray(score)||score.length!==2||!score.every(x=>Number.isSafeInteger(x)&&x>=0)||score[0]>=score[1])return null;
  const friend=c.solo?.invite, mate=Object.hasOwn(invites,friend??'')?invites[friend]:null;
  const p=mate&&s.p.find(p=>p.id===mate.player);
  if(!p)return null;
- const fact=c.yardDebrief, selected=fact?.matchId===r.matchId&&Object.hasOwn(yardDebriefChoices,fact?.id??'')?yardDebriefChoices[fact.id]:null;
- if(selected&&fact.player===p.id&&Number.isSafeInteger(fact.delta)&&Math.abs(fact.delta)<=5){
+ const fact=yardDebriefFact(s);
+ if(fact){
+  const selected=fact.selected;
   const speaker=heroAlias(s)??'Ты';
   return {receipt:mate.name+': «'+selected.reply[friend]+'» '+yardDebriefLabels[selected.stat]+' '+(fact.delta>0?'+':'')+fact.delta+'.',
    exchange:{speaker,line:selected.line,friend:mate.name,reply:selected.reply[friend]}};
