@@ -698,13 +698,21 @@ function leagueRivalPreview(f){
  if(!src)return '';
  return '<figure class="fixture-venue-preview" data-league-rival="sora"><img src="'+reportEscape(src)+'" alt="Два полевых игрока «Сора Сити» в бирюзовой форме и вратарь с бордовыми перчатками у бровки" width="1056" height="594" loading="lazy" decoding="async"><figcaption>«Сора Сити» перед игрой. Погода на иллюстрации не является прогнозом.</figcaption></figure>';
 }
+function firstAwayCard(f){
+ const q=Story.awayPrep(s,f?.key);if(!q)return '';
+ const pending=!!MatchSave.read(s);
+ return '<section class="form-details first-away"><h3>Первый выезд · что делать в дороге?</h3><p class="muted">Влияет только на этот матч и только если герой в стартовом составе.</p>'+
+ '<div class="actions" role="group" aria-label="Подготовка к первому выезду">'+Object.entries(Story.awayPrepPlans).map(([id,x])=>
+ '<button type="button" data-action="awayPrep:'+id+'" aria-pressed="'+(q===id)+'"'+(pending?' disabled':'')+'>'+x.label+'</button>').join('')+'</div>'+
+ '<p class="muted" aria-live="polite">'+Story.awayPrepPlans[q].note+'</p></section>';
+}
 function leaguePage(){const l=League.ensure(s),stage=League.division(l.level),f=League.next(s),can=League.available(s),table=League.standings(l),ours=table.find(x=>x.id==='ray'),dayType=s.day%2===0?'восстановиться в городе':'завершить тренировку в академии';
 const verdict=League.outcome(l),nextStage=verdict&&League.division(verdict.to);
 const result=verdict?'<div class="season-summary">'+YardPrologue.seasonClose(l.number,verdict.movement,movementText[verdict.movement],Presentation.read(s).reduce)+'<p>'+ours.rank+'-е место · награда <b>'+l.award+' ◈</b></p><p>Следующий сезон: <b>'+nextStage.name+'</b>. Состав и игровой бюджет сохраняются.</p>'+worldCard(l)+(WorldFinal.next(s)?'':btn('rollSeason','Начать сезон '+(l.number+1),'primary'))+'</div>':'';
 const ladder='<div class="league-ladder" aria-label="Ступени карьеры">'+League.ladder.map(x=>'<div class="league-step '+(x.level===l.level?'here':'')+'"'+(x.level===l.level?' aria-current="step"':'')+'><span>'+ (x.level===l.level?'Текущая лига':x.level<l.level?'Нижняя лига':x.level===l.level+1?'Следующая ступень':'Высшая ступень')+'</span><b>'+x.name+'</b></div>').join('')+'</div>';
 const zone=t=>t.rank<=2&&l.level<3?'Повышение':t.rank>=7&&l.level>0?'Вылет':'';
 const fbox=f?'<div class="fixture-card"><div class="eyebrow">'+(can?'Матч доступен':'Подготовка')+' · тур '+f.round+' из 14</div><h2>'+f.opponent.name+'</h2><p class="fixture-brief">'+(f.place??(f.home==='ray'?'Дома':'В гостях'))+' · день '+f.day+' · '+F.weather[f.weather].icon+' '+cap(f.weather)+'</p><div class="actions fixture-actions">'+(can?(Squad.matchPlan(s,s.formation,true)?btn('leagueMatch','Играть матч лиги','primary'):''):btn('advance','Следующий день','primary'))+btn('goteam','Состав','quiet')+'</div>'+
- '<details class="form-details fixture-details"><summary>Условия матча и тактика</summary><p class="muted">'+f.venue+' · '+Stadium.lightProfile({kickoffLight:Stadium.fixtureLight(f)}).label+' · '+F.surface(f.surface??f.arena).name+' · '+F.forecastSeason(f.day)+'</p>'+leagueVenuePreview(f)+weatherBriefing(f.weather)+fixtureFooting(f)+'<p>Тактика соперника: <b>'+f.opponent.style+'</b>. '+Tactics.rivals[Tactics.rivalKey(f.opponent.style)].tip+'</p>'+leagueRivalPreview(f)+'</details>'+
+ '<details class="form-details fixture-details"><summary>Условия матча и тактика</summary><p class="muted">'+f.venue+' · '+Stadium.lightProfile({kickoffLight:Stadium.fixtureLight(f)}).label+' · '+F.surface(f.surface??f.arena).name+' · '+F.forecastSeason(f.day)+'</p>'+leagueVenuePreview(f)+weatherBriefing(f.weather)+fixtureFooting(f)+'<p>Тактика соперника: <b>'+f.opponent.style+'</b>. '+Tactics.rivals[Tactics.rivalKey(f.opponent.style)].tip+'</p>'+leagueRivalPreview(f)+'</details>'+firstAwayCard(f)+
  (can?leagueLineupPreview()+'<p class="rehearsal">Тур засчитывается только после финального свистка.</p>':'<p class="rehearsal">'+(l.mission.day===s.day?'План дня выполнен.':'План дня: '+dayType+' · награда 50 ◈.')+'</p>')+'</div>':result;
 const played=l.results.length,total=League.rounds(l).length;
 const progress='<div class="season-progress"><label for="season-progress">Сыграно туров: '+played+' из '+total+'</label><progress id="season-progress" value="'+played+'" max="'+total+'"></progress></div>';
@@ -1680,6 +1688,7 @@ function start(first=false,fixture=null,cup=false,road=null){
  if(m.fixture&&!first){const debut=WorldFinal.managerKickoff(s,m);if(debut)m.managerDebut=debut;const coaching=WorldFinal.coachKickoff(s,m);if(coaching)m.worldCoach=coaching;}
  if((m.fixture||m.cupKey||m.worldKey)&&!first)m.cityFixture={id:psel().id,day:s.day,key:fixture.key,kickoff:Stadium.kickoffMinute(fixture),participants:true};
  if(m.fixture&&Story.roadStage(s)==='city-debut'){m.storyCity=true;Story.applyCityDebutPlan(s,m);}
+ if(m.fixture&&!first)Story.applyAwayPrep(s,m);
  const practice=Story.matchCityTraining(s,m);if(practice)m.cityPractice=practice;
  if(first)s.chapterSeen=true;
  if(road){m.storyFixture=road.id;if(road.districtKey){m.storyDistrictKey=road.districtKey;m.storyDistrictKnockout=road.knockout===true;}m.homeName='Двор Рэя';m.opponentName=road.rival;m.venue=road.place;m.surface=road.arena;if(road.id==='yard'||road.districtKey)Story.applyYardSetup(s,m);if(road.id==='street'){m.rivalPlan=roadRivalPlan(road);Tactics.applyDistrict(s,road,m);const pitch=Story.auditionChoice(s,road);if(pitch&&pitch!=='none')m.audition=pitch;}}
@@ -2759,6 +2768,12 @@ if(k==='districtPlan'&&tab==='career'&&!MatchSave.read(s)&&!TurnView.active()){
 }
 if(k==='roadMatch'&&tab==='career'){
  const f=Story.roadFixture(s,v);if(f)start(true,null,false,f);return
+}
+if(k==='awayPrep'&&tab==='league'&&!MatchSave.read(s)&&!TurnView.active()){
+ const next=structuredClone(s);
+ if(!Story.pickAwayPrep(next,League.next(next)?.key,v))return;
+ if(!save(next)){toast('Не удалось сохранить решение перед выездом.');return;}
+ s=next;render();root.querySelector('[data-action="awayPrep:'+v+'"]')?.focus({preventScroll:true});return;
 }
 if(k==='cityDebutPlan'&&tab==='career'&&!MatchSave.read(s)&&!TurnView.active()){
  const next=structuredClone(s);
