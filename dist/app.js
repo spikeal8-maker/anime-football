@@ -840,6 +840,19 @@ function clubStandingsTable(rows){
   rows.map((t,i)=>'<tr'+(t.own?' class="us"':'')+'><td>'+(t.played?i+1:'—')+'</td><th scope="row">'+reportEscape(t.name)+(t.own?' <span class="sr-only">(наш клуб)</span>':'')+'</th><td>'+t.played+'</td><td>'+(t.played?t.gf+':'+t.ga:'—')+'</td><td>'+(t.played?show(t.gf-t.ga):'—')+'</td><td>'+t.pts+'</td></tr>').join('')+
  '</tbody></table><p class="muted club-standing-rule">Порядок: очки, разница голов, забитые, затем название клуба.</p>';
 }
+function networkSuccessionCard(){
+ const q=ClubNetwork.successionOptions(s),c=ClubNetwork.state(s),last=c?.lastSuccession;
+ const receipt=last?.season===ClubNetwork.season(c)?'<p role="status">Контракт открыт: '+reportEscape(last.to)+' вместо '+reportEscape(last.from)+
+  ' · рейтинг '+last.rating+' · −'+last.fee+' ◈ из бюджета второго клуба.</p>':'';
+ if(!q)return receipt;
+ const can=q.affordable,selected=q.selected;
+ return receipt+'<details class="form-details" id="network-succession"'+(selected?' open':'')+'><summary>Кто заменит ветерана?</summary>'+
+  '<p>Академия бесплатно заменит всех уходящих. Один опытный игрок может заменить одного из них: 28 лет, рейтинг выше на 4, зато без молодёжного роста. '+q.fee+' ◈ только из бюджета второго клуба.</p>'+
+  '<p>'+(can?'После оплаты останется '+q.after+' ◈.':'Нельзя купить: после оплаты должно остаться не меньше '+q.reserve+' ◈ на выплаты.')+'</p>'+
+  '<div class="road-choices">'+q.picks.map(p=>'<button type="button" class="quiet" data-action="networkSuccession:'+reportEscape(p.id)+'" aria-pressed="'+(selected?.id===p.id)+'"'+(!can?' disabled':'')+'>'+
+   reportEscape(p.name)+' · '+reportEscape(p.role)+' · академия '+p.youth+' / опытный '+p.senior+'</button>').join('')+
+  (selected?btn('networkSuccession:academy','Оставить только академию','quiet'):'')+'</div></details>';
+}
 function networkPage(){
  const c=ClubNetwork.state(s),pending=MatchSave.read(s);
  const heading='<div class="subhead"><h1 id="club-network-title" tabindex="-1">Управление клубами</h1>'+btn('openLeague','К чемпионату Атлетик Рэй','quiet')+'</div>';
@@ -918,7 +931,7 @@ function networkPage(){
  const purchase=ClubNetwork.purchaseReceipt(s);
  const purchaseNote=purchase?'<details class="panel form-details"><summary>Покупка клуба · день '+purchase.day+'</summary><p>Атлетик Рэй: '+purchase.before+' → '+purchase.after+' ◈ (−'+purchase.price+' ◈). Стартовый бюджет «'+reportEscape(x.name)+'»: '+purchase.openingBudget+' ◈.</p></details>':'';
  root.innerHTML=heading+clubPortfolio(League.next(s),f,s.coins,c.budget,x.name)+purchaseNote+YardPrologue.secondClubArrival(x,c,Presentation.read(s).reduce)+'<div class="season-grid"><section class="panel"><h2>'+x.name+'</h2><p>'+x.place+' · '+ClubNetwork.levels[ClubNetwork.level(c)]+' · Сезон '+n+'<br>Тренер: '+x.coach+' · '+x.pitch+'</p>'+roster+loanInfo+generations+'</section><section class="panel"><h2>Следующий матч</h2><p>Выбери состав и установку. Сыграй пошагово или доверь матч тренеру.</p>'+plan+strategy+prep+
-  (f?'<p>Тур '+f.round+'/6 · '+(f.home?'Дома':'В гостях')+' · '+f.op+' · день '+f.day+'</p>'+forecast+(!pending&&!mustWait&&!sameDay&&lineupStatus==='ready'&&c.budget>=ClubNetwork.wages(c)?(btn('networkKickoff:'+f.key,'Играть матч','primary')+btn('networkPlay:'+f.key,'Симулировать тур','quiet')):'<p class="muted">'+(pending?'Сначала закончи сохранённый матч.':mustWait?'До тура нужно дождаться дня '+f.day+'.':sameDay?'Следующий тур нельзя провести в тот же день.':lineupStatus==='loan'?'Арендованный игрок сможет выйти с дня '+reportEscape(c.loan.availableFrom)+'.':lineupStatus==='invalid'?'В стартовом составе нужны 11 разных игроков на своих позициях.':'Не хватает средств на выплаты.')+'</p>')+(mustWait&&!pending?btn('advance','Следующий день','quiet'):''):verdict?'<p>Итог сезона: '+verdict.rank+'-е место.</p>'+following+rollover+mentorChoice+(transition?btn('networkRoll:'+n,'Начать сезон '+transition.nextSeason,'primary'):''):'')+result+mission+table+achievements+seasonFinance+archive+
+  (f?'<p>Тур '+f.round+'/6 · '+(f.home?'Дома':'В гостях')+' · '+f.op+' · день '+f.day+'</p>'+forecast+(!pending&&!mustWait&&!sameDay&&lineupStatus==='ready'&&c.budget>=ClubNetwork.wages(c)?(btn('networkKickoff:'+f.key,'Играть матч','primary')+btn('networkPlay:'+f.key,'Симулировать тур','quiet')):'<p class="muted">'+(pending?'Сначала закончи сохранённый матч.':mustWait?'До тура нужно дождаться дня '+f.day+'.':sameDay?'Следующий тур нельзя провести в тот же день.':lineupStatus==='loan'?'Арендованный игрок сможет выйти с дня '+reportEscape(c.loan.availableFrom)+'.':lineupStatus==='invalid'?'В стартовом составе нужны 11 разных игроков на своих позициях.':'Не хватает средств на выплаты.')+'</p>')+(mustWait&&!pending?btn('advance','Следующий день','quiet'):''):verdict?'<p>Итог сезона: '+verdict.rank+'-е место.</p>'+following+rollover+mentorChoice+networkSuccessionCard()+(transition?btn('networkRoll:'+n,'Начать сезон '+transition.nextSeason,'primary'):''):'')+result+mission+table+achievements+seasonFinance+archive+
    '<details class="form-details"><summary>Календарь второго клуба</summary><ol>'+c.schedule.map(y=>{const r=c.results.find(z=>z.key===y.key),b=ClubNetwork.roundBudget(r);
     const label=reportEscape(y.op)+' · день '+reportEscape(y.day)+(r?' · '+r.score.join(' : '):'');
     return '<li>'+(b?'<details class="club-round-budget"><summary>'+label+'</summary>'+clubRoundSummary(r,y)+'<p>До тура '+b.before+' ◈'+(b.training?' · занятие −'+b.training+' ◈':'')+' · доход +'+b.income+' ◈ · выплаты −'+b.wage+' ◈ · остаток '+b.after+' ◈</p></details>':label)+'</li>';
@@ -2395,6 +2408,12 @@ if(tab==='club-network'&&['networkRecallPreview','networkRecallCancel','networkR
   if(!save(next)){toast('Возврат не сохранился. Игрок остался в аренде.');return;}
   s=next;networkRecallSelection=null;render();const h=$('#network-loan-summary');if(h?.parentElement)h.parentElement.open=true;h?.focus();
  }return;
+}
+if(tab==='club-network'&&k==='networkSuccession'&&/^[A-Za-z0-9_-]{1,90}$/.test(v)&&!MatchSave.read(s)){
+ const next=structuredClone(s);
+ if(ClubNetwork.pickSuccession(next,v)){if(save(next)){s=next;render();const panel=$('#network-succession');if(panel){panel.open=true;panel.querySelector('summary')?.focus({preventScroll:true});}}
+ else toast('План перехода не сохранился.');}
+ return;
 }
 if(tab==='club-network'&&k==='networkMentor'&&/^[a-zA-Z0-9_-]{1,90}$/.test(v)&&!MatchSave.read(s)){
  const next=structuredClone(s);if(ClubNetwork.selectMentor(next,v)){if(save(next)){s=next;render();$('[data-action="networkMentor:'+v+'"]')?.focus({preventScroll:true});}else toast('Назначение наставника не сохранилось.');}return;

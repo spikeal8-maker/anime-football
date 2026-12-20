@@ -58,13 +58,22 @@ const withScripts=(html,online,detachArt=online)=>html.replace(/<script src="([^
  '<script>\n'+(s==='yard-art.js'?yardArtScript(detachArt):detachArt&&s==='opening-art.js'?onlineArt:fs.readFileSync(path.join('dist',s),'utf8')).replace(/<\/script/gi,'<\\/script')+'\n</script>');
 const html=withScripts(styled(shell),false);
 const direct=withScripts(styled(shell),false,true);
-// The recovery page stays self-contained on the wire. Expand its shared app
-// script from the immutable runtime at response time, not a second copy in the bundle.
-const appSource=fs.readFileSync(path.join('dist','app.js'),'utf8');
-const runtimeAppOffset=runtime.length-Buffer.byteLength(appSource)-Buffer.byteLength('\n;\n');
-const directApp=appSource.replace(/<\/script/gi,'<\\/script');
-if(!direct.includes(directApp)||runtimeAppOffset<0)throw Error('Recovery runtime section missing');
-const directTemplate=direct.replace(directApp,()=> '__RISING_DIRECT_APP__');
+// The fallback stays self-contained on the wire. Store just the placeholders
+// for its largest scripts, which are already present in the immutable runtime.
+const sharedDirect=new Set(['prologue.js','turnview.js','app.js']);
+const directRanges={};
+let offset=0,directTemplate=direct;
+for(const name of cachedScripts){
+ const source=fs.readFileSync(path.join('dist',name),'utf8'),size=Buffer.byteLength(source);
+ if(sharedDirect.has(name)){
+  const id=name.slice(0,-3).toUpperCase(),script='<script>\n'+source.replace(/<\/script/gi,'<\\/script')+'\n</script>';
+  if(!directTemplate.includes(script))throw Error('Recovery runtime section missing: '+name);
+  directRanges[id]=[offset,offset+size];
+  directTemplate=directTemplate.replace(script,()=>'<script>\n__RISING_DIRECT_'+id+'__\n</script>');
+ }
+ offset+=size+Buffer.byteLength('\n;\n');
+}
+if(offset!==runtime.length)throw Error('Recovery source offsets differ from runtime');
 fs.writeFileSync('dist/index.html',html);
 const online=withScripts(styled(shell.replace('</title>','</title>'+preload)
  .replace(/<a href="" aria-label="Загрузить игру заново"/,'<a href="/play-current" data-standalone-retry aria-label="Загрузить игру заново"')
@@ -111,6 +120,14 @@ packed[networkPitchUrl]=[networkPitch.toString('base64'),'image/webp'];
 fs.mkdirSync('dist/server',{recursive:true});fs.mkdirSync('dist/.openai',{recursive:true});
 fs.copyFileSync('.openai/hosting.json','dist/.openai/hosting.json');
 fs.writeFileSync('dist/server/index.js',fs.readFileSync('worker/field.mjs','utf8')+'\n'+fs.readFileSync('worker/duel.mjs','utf8')+'\nconst assets='+JSON.stringify(packed)+';\n'+`
+const directRanges=${JSON.stringify(directRanges)};
+function directPage(bytes){
+ const js=atob(assets['${runtimeUrl}'][0]),decoder=new TextDecoder();
+ return decoder.decode(bytes).replace(/__RISING_DIRECT_(PROLOGUE|TURNVIEW|APP)__/g,(_,id)=>{
+  const [from,to]=directRanges[id];
+  return decoder.decode(Uint8Array.from(js.slice(from,to),ch=>ch.charCodeAt(0))).replace(/<\\/script/gi,'<\\\\/script');
+ });
+}
 export default {async fetch(req,env){
  const path=new URL(req.url).pathname;
  if(path==='/api/duel'||path.startsWith('/api/duel/')||path==='/api/field'||path.startsWith('/api/field/')){try{return await duel(req,env);}catch{return error('temporary',503);}}
@@ -122,10 +139,7 @@ export default {async fetch(req,env){
   const raw=atob(f[0]);const bytes=new Uint8Array(raw.length);
   for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
   body=path==='/index.html'?new TextDecoder().decode(bytes).replace(/__RISING_OFFLINE_WEBP_((?:yard-art|intro-shot)-[a-f0-9]{24}\.webp)__/g,(_,id)=>
-   'data:image/webp;base64,'+assets['/runtime/'+id][0]):path==='/play-current'?new TextDecoder().decode(bytes).replace('__RISING_DIRECT_APP__',()=>{
-    const js=atob(assets['${runtimeUrl}'][0]).slice(${runtimeAppOffset},-3);
-    return new TextDecoder().decode(Uint8Array.from(js,ch=>ch.charCodeAt(0))).replace(/<\\/script/gi,'<\\\\/script');
-   }):bytes;
+   'data:image/webp;base64,'+assets['/runtime/'+id][0]):path==='/play-current'?directPage(bytes):bytes;
  }
  return new Response(body,{headers:{'Content-Type':f[1],'Cache-Control':path.startsWith('/runtime/')?'public, max-age=31536000, immutable':(path==='/play-current'||path==='/game-release.txt')?'no-store':'no-cache','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'}});
 }};

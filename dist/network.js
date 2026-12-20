@@ -215,10 +215,30 @@
   c.nextMentor={id,season:season(c)};
   return true;
  }
- function renew(c,n){
+ const successionFee=120;
+ const academyRating=(c,n,i)=>Math.min(78,Math.max(58,offers[c.id].rating-4+(n+i)%6));
+ function successionOptions(s){
+  const c=state(s),plan=rollPlan(s);if(!c||!plan)return null;
+  const picks=c.players.flatMap((p,i)=>{
+   if(p.loan||!growthPlan(c,p,i).retire)return [];
+   const rating=academyRating(c,plan.nextSeason,i);
+   return [{id:p.id,name:p.name,role:p.role,youth:rating,senior:rating+4}];
+  });
+  if(!picks.length)return null;
+  const saved=c.nextSuccession,selected=saved?.season===plan.r.season?picks.find(x=>x.id===saved.id)??null:null;
+  return {picks,selected,fee:successionFee,after:c.budget-successionFee,reserve:plan.wage,
+   affordable:c.budget-successionFee>=plan.wage};
+ }
+ function pickSuccession(s,id){
+  const c=state(s),q=successionOptions(s);if(!c||!q)return false;
+  if(id==='academy'){if(!c.nextSuccession)return false;delete c.nextSuccession;return true;}
+  if(!q.affordable||q.selected?.id===id||!q.picks.some(x=>x.id===id))return false;
+  c.nextSuccession={id,season:season(c)};return true;
+ }
+ function renew(c,n,successor=null){
   const oldPlayers=c.players,founders=names[leagueIndex(c.id)],selected=new Set(c.lineup),next=[],records=[];
   const now=new Set(oldPlayers.map(x=>x.name)),rosterIds=new Map();
-  let mentor=c.mentor??null;
+  let mentor=c.mentor??null,receipt=null;
   for(const [i,p] of oldPlayers.entries()){
    const {years,retire,nextRating}=growthPlan(c,p,i);
    if(retire){
@@ -230,8 +250,10 @@
     }
     full||=founders[first].split(' ')[0]+' Дзюн';
     now.add(full);const id=c.id+'-y'+n+'-'+i;
-    const entrant={id,name:full,age:18+(i+n)%2,role:p.role,rating:Math.min(78,Math.max(58,offers[c.id].rating-4+(n+i)%6))};
-    const retired={id:p.id,name:p.name,role:p.role,age:years,season:n-1,youth:full};
+    const experienced=successor?.id===p.id;
+    const entrant={id,name:full,age:experienced?28:18+(i+n)%2,role:p.role,rating:academyRating(c,n,i)+(experienced?4:0),...(experienced?{source:'market'}:{})};
+    if(experienced)receipt={season:n,from:p.name,to:full,id,role:p.role,rating:entrant.rating,fee:successionFee};
+    const retired={id:p.id,name:p.name,role:p.role,age:years,season:n-1,youth:full,...(experienced?{market:true}:{})};
     records.push(retired);rosterIds.set(p.id,id);next.push(entrant);
     if(!mentor)mentor={name:p.name,role:p.role,since:n};
    }else{
@@ -240,7 +262,7 @@
   }
   c.players=next;c.lineup=c.lineup.map(id=>selected.has(id)&&rosterIds.has(id)?rosterIds.get(id):id);
   c.mentor=mentor;
-  c.retired=[...records,...(Array.isArray(c.retired)?c.retired:[])].slice(0,32);
+  c.retired=[...records,...(Array.isArray(c.retired)?c.retired:[])].slice(0,32);return receipt;
  }
  function rollPlan(s){
   const c=state(s),r=verdict(s);
@@ -279,10 +301,14 @@
   const c=state(s),plan=rollPlan(s);if(!plan||n!==plan.r.season)return false;
   const {r,nextSeason,schedule}=plan;
   const candidate=c.nextMentor?.season===n?mentorOptions(s).find(x=>x.id===c.nextMentor.id):null;
+  const succession=c.nextSuccession?.season===n?successionOptions(s):null;
+  if(c.nextSuccession?.season===n&&(!succession?.selected||!succession.affordable))return false;
   if(!returnLoan(s,c))return false;
   const finances=seasonBudget(c);
   if(finances)c.financeArchive=[{season:n,...finances},...(Array.isArray(c.financeArchive)?c.financeArchive:[]).filter(x=>x.season!==n)].slice(0,12);
-  renew(c,nextSeason);
+  const recruit=renew(c,nextSeason,succession?.selected);
+  if(recruit){const before=c.budget;c.budget-=recruit.fee;c.lastSuccession={...recruit,before,after:c.budget};}
+  delete c.nextSuccession;
   if(candidate)c.mentor={id:candidate.id,name:candidate.name,role:candidate.role,since:nextSeason};
   delete c.nextMentor;
   const summary=finances?{...r,cash:[finances.before,finances.income,finances.wage,finances.training]}:r;
@@ -449,5 +475,5 @@
   return settleRound(s,c,f,[own,theirs],{mode:'simulated',...preview});
  }
 
- return {offers,plans,gate,purchasePath,worldClubOpportunity,quote,acquire,state,purchaseReceipt,age,selectPlan,swap,next,play,simulationChances,seasonObjective,loanOptions,loanPreview,loanPlayer,recallPreview,recallLoan,lineupReady,lineupStatus,lineupPreview,clinicPrice,clinicOptions,lineupWeatherEffect,trainYoung,roundBudget,seasonBudget,fixtureConditions,createMatch,canRecord,recordMatch,standings,verdict,growthPreview,mentorOptions,selectMentor,rollPreview,roll,archiveLookup,archiveBudget,archivedRounds,honours,season,level,levels,wages};
+ return {offers,plans,gate,purchasePath,worldClubOpportunity,quote,acquire,state,purchaseReceipt,age,selectPlan,swap,next,play,simulationChances,seasonObjective,loanOptions,loanPreview,loanPlayer,recallPreview,recallLoan,lineupReady,lineupStatus,lineupPreview,clinicPrice,clinicOptions,lineupWeatherEffect,trainYoung,roundBudget,seasonBudget,fixtureConditions,createMatch,canRecord,recordMatch,standings,verdict,growthPreview,mentorOptions,selectMentor,rollPreview,successionOptions,pickSuccession,roll,archiveLookup,archiveBudget,archivedRounds,honours,season,level,levels,wages};
 });
