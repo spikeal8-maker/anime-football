@@ -532,7 +532,7 @@ function career(){
   const readiness=blocked?{recovery:leagueRecoveryDay()}:null;
   const yardRole=Object.hasOwn(Story.yardRoles,s.campaign.yardSettings?.role??'')?Story.yardRoles[s.campaign.yardSettings.role].role:null;
   const debutRole=plan?.slots.find(slot=>slot.id==='P09')?.role;
-  const roleAtKickoff=plan?{yard:yardRole?positionNames[yardRole]:null,city:debutRole?positionNames[debutRole]:null}:null;
+  const roleAtKickoff=plan?{yard:yardRole?positionNames[yardRole]:null,city:debutRole?positionNames[debutRole]:null,task:Story.cityDebutTask(debutRole)?.label}:null;
   root.innerHTML=YardPrologue.cityEntry(Story.cityRoutes,s.coins,s.campaign.city?.route,f,!!next,s.campaign.district?.finish,Presentation.read(s).reduce,finalDistrict,report?.kind==='district',Presentation.read(s).weatherFX,s.campaign.city,{borrow:Story.cityGearPreview(s,'borrow'),repair:Story.cityGearPreview(s,'repair')},readiness,roleAtKickoff,roadState==='city-debut'?cityRoleControls():'',Story.heroAlias(s))+
    auditionCityReceipt(finalDistrict)+'<details class="yard-district-more"><summary>Итоги Кубка районов</summary>'+districtCard()+'</details>'+'<div class="home-links city-entry-links">'+(blocked?'':btn('goteam','Состав','quiet'))+btn('openLeague','Календарь','quiet')+'</div>';mountPracticeArt();return;
  }
@@ -1630,7 +1630,7 @@ function openMatch(p,locked=false){
   districtObjective:p.kind==='short'?g=>MatchReport.districtScoutObjective(s,g)??Story.openDistrictObjective(s,g)??Story.auditionObjective(g,Tactical.auditionWindow(g))??districtLiveStake(s,g):null,
   districtPassPending:p.kind==='short'?g=>MatchReport.districtPassPending(s,g):null,
   heroAlias:Story.heroAlias(s),
-  cityObjective:p.kind==='league'?m=>Story.cityMatchObjective(s,m):null,
+  cityObjective:p.kind==='league'?m=>Story.cityDebutObjective(s,m)??Story.cityMatchObjective(s,m):null,
   cityCredit:p.kind==='league'?m=>Story.cityMatchCredit(s,m.matchId):null,
   worldClub:p.kind==='world'?m=>ClubNetwork.worldClubOpportunity(s,m.matchId):null,
   exclusive:withMatchWrite,

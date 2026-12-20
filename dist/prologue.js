@@ -550,12 +550,14 @@ window.YardPrologue=(()=>{
   const controls=needsRoster?rosterControls:accepted?'<button type="button" data-action="'+control[0]+'">'+(beforeMatch?icons.right:icons.shot)+'<b>'+control[1]+'</b></button>':
    [['borrow','К тренеру',icons.borrow],['repair','Купить инвентарь',icons.buy]].map(([id,label,icon])=>'<button type="button" data-action="roadCity:'+id+'" aria-describedby="city-impact-'+id+'"'+(coins<routes[id].cost?' disabled':'')+'>'+icon+'<span><b>'+label+' · '+(routes[id].cost?routes[id].cost+' ◈':'0 ◈')+'</b><small id="city-impact-'+id+'">'+impacts[id]+'</small></span></button>').join('');
   const roleNote=kick&&roleAtKickoff?'<p class="city-debut-role">'+(roleAtKickoff.city?(named?esc(named)+' · текущая позиция: ':'Роль Алекса по текущему составу: ')+'<b>'+esc(roleAtKickoff.city)+'</b>.'+(roleAtKickoff.yard&&roleAtKickoff.yard!==roleAtKickoff.city?' Во дворе: '+esc(roleAtKickoff.yard)+'.':''):(named?esc(named)+' не в стартовом составе на этот тур.':'Алекс не в стартовом составе на этот тур.'))+'</p>':'';
+  const debutGoal=kick&&roleAtKickoff?.city&&roleAtKickoff.task?
+   '<p class="district-scout-goal city-debut-goal"><b>Цель дебюта:</b> '+esc(roleAtKickoff.task)+'. Счёт матча не влияет на этот зачёт.</p>':'';
   const schedule=needsRoster?'<p class="city-gear-schedule" role="status">Нет 11 доступных игроков. '+(recovery?'Состав восстановится к дню '+recovery+'. Тур останется в календаре.':'Проверь состав или найди замену.')+'</p>':
    beforeMatch?'<p class="city-gear-schedule">Первый тур в игровой день '+esc(fixture.day)+'.</p>':'';
   return '<section class="yard-intro yard-kickoff yard-city'+(short?' yard-short':'')+'" aria-labelledby="yard-title"><div class="yard-window" data-city-entry="'+(accepted?chosen:'pending')+'"'+(scene?' data-city-illustration="'+scene+'"':'')+'>'+art(true,figures,sky.overlay,false,sky.backdrop)+'<div class="yard-scrim"></div>'+sky.label+
    '<div class="yard-title"><span>'+esc(accepted?'Городская лига · тур '+(fixture?.round??1):outcome)+'</span><h2 id="yard-title">'+(accepted?'Первый городской тур':'У ворот городской лиги')+'</h2></div>'+
    '<p class="yard-kickoff-sign">'+(accepted&&fixture?'Атлетик Рэй <span>×</span> '+esc(fixture.opponent.name)+(where?' · '+esc(where):''):'Бюджет клуба: '+esc(coins)+' ◈')+'</p></div>'+
-   '<div class="yard-actions"><p>'+esc(info)+'</p>'+budget+(actualEffects?'<p class="city-gear-effects">'+esc(actualEffects==='Характеристики не изменятся'?'Характеристики не изменились':actualEffects)+'</p>':'') +schedule+roleNote+roleControls+'<div class="yard-places">'+controls+'</div>'+recap+'</div></section>';
+   '<div class="yard-actions"><p>'+esc(info)+'</p>'+budget+(actualEffects?'<p class="city-gear-effects">'+esc(actualEffects==='Характеристики не изменятся'?'Характеристики не изменились':actualEffects)+'</p>':'') +schedule+roleNote+debutGoal+roleControls+'<div class="yard-places">'+controls+'</div>'+recap+'</div></section>';
  }
  function cityCoachBrief(plan,goal,match,practice){
   if(!plan||!goal||plan.role!==goal.role||!['pass','aim','tackle','keeper'].includes(plan.exercise))return '';

@@ -1401,9 +1401,9 @@ function ui(){
  if(R.paneKey!==paneKey){if(P.parentElement)P.parentElement.scrollTop=0;R.paneKey=paneKey;}
  const turn=Math.min(g.maxTurns,g.round+(g.phase==='choose'?1:0));const clock=String(Math.floor(T.minutes(g))).padStart(2,'0')+'′ · '+(g.phase==='shoot'?'Серия пенальти':g.extension?'добавленный пенальти':'Ход '+turn+'/'+g.maxTurns);byId('turn-clock').textContent=clock;
  const {user,rival}=g.phase==='show'?{}:g.last??{};const tac=byId('turn-tactic');if(tac)tac.textContent=Tactics.read(m.playStyle).name;const cap=byId('turn-captain');if(cap){const p=g.short&&!m.yardRole?null:Squad.matchCaptain(m);cap.hidden=!p;cap.textContent=p?'Капитан: '+p.name:'';}
- const objective=byId('turn-city-objective');
+ const objective=byId('turn-city-objective'),cityTask=g.phase!=='show'&&!R.review?opts.cityObjective?.(m):null;
  if(objective&&g.phase!=='show'&&!R.review){
-  const task=opts.cityObjective?.(m),label=task?(opts.heroAlias?(task.done?'Выполнено: ':'Твоя задача: '):(task.done?'Алекс выполнил: ':'Задача Алекса: '))+task.label:'';
+  const task=cityTask,label=task?(opts.heroAlias?(task.done?'Выполнено: ':'Твоя задача: '):(task.done?'Алекс выполнил: ':'Задача Алекса: '))+task.label:'';
   objective.hidden=!label;if(objective.textContent!==label)objective.textContent=label;
  }
  const receipt=byId('turn-receipt-lines'),[headline,reply]=receiptLabel(g);
@@ -1541,7 +1541,9 @@ function ui(){
  const distance=!R.picker&&!variants&&m.storyFixture==='street'?T.attackDistance(g):null;
  const distanceHint=distance?'<p class="district-shot-range" aria-label="До ворот '+Math.ceil(distance.metres)+' м. Для удара нужно приблизиться на '+Math.ceil(distance.needed)+' м">До ворот <b>'+Math.ceil(distance.metres)+' м</b> · для удара ещё '+Math.ceil(distance.needed)+' м</p>':'';
 
- const districtCue=opts.districtObjective?.(g);
+ const cityDebutCue=m.storyCity&&cityTask&&!R.picker?
+   cityTask.done?'Зачёт дебюта: выполнено':cityTask.off?'Цель можно выполнить в следующем матче':'Цель дебюта: '+cityTask.label:null;
+ const districtCue=opts.districtObjective?.(g)??cityDebutCue;
  const scoutHint=districtCue&&opts.districtPassPending?.(g)&&!R.picker?
    (attacking?(a.id==='P09'?'Выбери партнёра и отдай пас.':'Отдай мяч №9: следующий точный пас должен сделать он.'):'Сначала верни мяч команде.'):'';
  P.innerHTML=actionScore(g,clock)+(districtCue?'<p class="district-live-cue" role="status">'+buttonText(districtCue)+(scoutHint?' <small>'+buttonText(scoutHint)+'</small>':'')+'</p>':'')+(yardCue?'<p class="yard-match-cue" role="status">'+buttonText(yardCue)+'</p>':'')+(R.playError?'<p role="alert">Ход не сохранился. Можно повторить действие.</p>':'')+restartDisplay(g.restart)+toolbar+readCue+directions+(restartAims?'<div class="match-restart-aims">'+shotButtons+'</div>':'')+
