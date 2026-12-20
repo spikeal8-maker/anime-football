@@ -1562,16 +1562,18 @@ function ui(){
    (out?'<p class="half-fit-note">Если оставить на поле: '+energyLine(T.halftimeFitness(g,out).now,T.halftimeFitness(g,out).after)+kickoffWeatherNote(out,m.weather)+'</p>':candidates.length?'<p class="half-fit-note">Слева энергия сейчас, справа после отдыха.</p>':'<p class="half-fit-note">Нет подходящих запасных на эти позиции.</p>')+
    '<div class="turn-player-grid">'+players+'</div>'+(out?button('subback','Назад к составу','quiet'):'')+'</section>':'';
   const cur=Tactics.read(m.playStyle);
+  const districtBreak=Tactics.districtBreak(g);
   const coach=m.worldCoach&&Tactics.valid(m.worldCoach.from)?
    '<p class="muted">Задача играющего тренера: смени тактику и '+(m.score[0]>m.score[1]?'сохрани лидерство':'улучши разницу голов')+'.</p>':'';
-  const tactic=show?'<section class="match-tactics"><strong>Тактика второго тайма</strong>'+coach+'<small>'+cur.description+'</small><div class="row">'+Object.entries(Tactics.plans).map(([k,v])=>'<button data-turn="plan:'+k+'" aria-pressed="'+(v===cur)+'">'+v.name+'</button>').join('')+'</div></section>':'';
+  const tactic=show||districtBreak?'<section class="match-tactics"><strong>Тактика второго тайма</strong>'+coach+'<small>'+cur.description+'</small><div class="row">'+
+   (districtBreak??Object.keys(Tactics.plans)).map(k=>'<button data-turn="plan:'+k+'" aria-pressed="'+(Tactics.plans[k]===cur)+'">'+Tactics.plans[k].name+'</button>').join('')+'</div></section>':'';
   const saved=show&&m.subs.length?'<div class="turn-sub-log">'+m.subs.map(e=>'↑ '+e.in+' · ↓ '+e.out).join('<br>')+'</div>':'';
   const leader=show?Squad.matchCaptain(m):null,talk=g.captainTalk;
   const captain=leader?'<section class="match-tactics captain-talk"><strong>Капитан · '+leader.name+'</strong>'+(talk?'<small role="status" tabindex="-1">'+talk.name+' поддержал игроков на поле: мотивация +'+talk.mot+', стресс −'+talk.stress+'.</small>':'<small>Один разговор за матч; настрой меняется только у партнёров на поле.</small>'+button('rally','Поддержать команду','quiet'))+'</section>':'';
   const tabButton=(key,icon,label,enabled=true)=>'<button data-turn="halfView:'+key+'" class="turn-pick half-tab" aria-pressed="'+(R.halfView===key)+'" aria-label="'+label+'"'+(enabled?'':' disabled')+'>'+matchIcon(icon)+'<span>'+label+'</span></button>';
-  const tools=show?'<nav class="half-tabs" aria-label="Подготовка второго тайма">'+tabButton('tactic','aim','Тактика')+tabButton('subs','people','Замены '+(3-m.subs.length))+tabButton('captain','hold','Капитан',!!leader)+'</nav>':'';
+  const tools=show?'<nav class="half-tabs" aria-label="Подготовка второго тайма">'+tabButton('tactic','aim','Тактика')+tabButton('subs','people','Замены '+(3-m.subs.length))+tabButton('captain','hold','Капитан',!!leader)+'</nav>':districtBreak?'<nav class="half-tabs district-half-tab" aria-label="Подготовка второго тайма">'+tabButton('tactic','aim','Сменить тактику')+'</nav>':'';
   const content=R.halfView==='tactic'?tactic:R.halfView==='subs'?saved+options:R.halfView==='captain'?captain:'';
-  P.innerHTML='<div class="half-dock">'+(R.breakError?'<p role="alert">Не удалось сохранить. Перерыв и состав не изменились; повтори действие.</p>':'')+'<div class="half-heading"><div class="turn-info"><strong>Перерыв</strong><small>'+(show?'Тактика: '+cur.name:'Команды меняются воротами.')+'</small></div>'+button('half',g.extra?'Второй дополнительный тайм':'Второй тайм','primary')+'</div>'+tools+'</div>'+
+  P.innerHTML='<div class="half-dock">'+(R.breakError?'<p role="alert">Не удалось сохранить. Перерыв и состав не изменились; повтори действие.</p>':'')+'<div class="half-heading"><div class="turn-info"><strong>Перерыв</strong><small>'+(show||districtBreak?'Тактика: '+cur.name:'Команды меняются воротами.')+'</small></div>'+button('half',g.extra?'Второй дополнительный тайм':'Второй тайм','primary')+'</div>'+tools+'</div>'+
    (content?'<div class="half-options">'+content+'</div>':'<p class="half-rest">'+(!g.short&&!g.extra?'При выходе на поле игроки первого тайма восстановят до 15 энергии.':'После перерыва команды меняются воротами.')+'</p>');
 
  }else if(g.phase==='end'){
@@ -1810,7 +1812,7 @@ function action(value){
  }
  if(value==='resumeStorm'&&!R.manual&&g.phase==='storm'){applyBreak(T.resumeStorm,null,'#turn-panel');return}
  if(!R.manual&&g.phase==='half'&&value.startsWith('halfView:')){
-  const section=value.split(':')[1];if(!['tactic','subs','captain'].includes(section)||g.short||g.extra)return;
+  const section=value.split(':')[1];if(!['tactic','subs','captain'].includes(section)||g.extra||g.short&&!(section==='tactic'&&Tactics.districtBreak(g)))return;
   R.halfView=R.halfView===section?null:section;R.subOut=null;
   if(R.panel.parentElement)R.panel.parentElement.scrollTop=0;
   ui();R.panel.querySelector('[data-turn="'+value+'"]')?.focus({preventScroll:true});return;

@@ -70,6 +70,10 @@ function decide(g,i){
   return true
 }
 function create(m,opt={}){const g={m,round:0,serial:1,phase:'choose',plan:null,fx:null,log:[],maxTurns:opt.short?6:18,regTurns:opt.short?6:18,short:!!opt.short,cup:!!(m.cupKey||m.worldKey||m.communityKey)&&!opt.short};
+ if(opt.short&&m.storyFixture==='street'&&m.storyDistrictKey==='D-G2'&&Plans.valid(m.playStyle)){
+  const original=Plans.valid(m.districtTactic?.original)?m.districtTactic.original:m.playStyle;
+  g.districtFirstPlan={original,kickoff:m.playStyle};
+ }
   if(opt.windFlight===1&&m.weather==='ветер')g.windSide=(m.seed>>>16)&1?1:-1;
  if(opt.groundRoll===1)g.groundRoll=1;
  if(opt.weatherFair===1)g.weatherFair=1;
@@ -1049,6 +1053,9 @@ function halftimeFitness(g,p){
 function half(g){
  if(g.phase==='extraStart')return flip(g,1,0);
  if(g.phase!=='half')return false;
+ const before=g.districtFirstPlan?.kickoff;
+ if(Plans.districtBreak(g)&&before!==g.m.playStyle&&Plans.valid(g.m.playStyle))
+  g.m.districtHalf={from:before,to:g.m.playStyle,score:[...g.m.score]};
  const handoff=g.m.worldCoach;
  if(handoff?.from&&Plans.valid(handoff.from)&&Plans.valid(g.m.playStyle)&&g.m.playStyle!==handoff.from&&g.m.half===1){
   handoff.half={from:handoff.from,to:g.m.playStyle,score:[...g.m.score]};

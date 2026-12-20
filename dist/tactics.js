@@ -10,8 +10,18 @@ const plans={
 const valid=k=>Object.hasOwn(plans,k);
 const read=k=>valid(k)?plans[k]:plans.balanced;
 function set(s,k){if(!valid(k))return false;s.playStyle=k;return true;}
+function districtBreak(g){
+ const fact=g.districtFirstPlan,m=g.m;
+ return g.phase==='half'&&g.short&&!g.extra&&m?.half===1&&m.phase==='HALF_TIME'&&m.storyFixture==='street'&&m.storyDistrictKey==='D-G2'&&
+   valid(fact?.original)&&valid(fact?.kickoff)?[...new Set([fact.original,'possession','wide','counter'])]:null;
+}
 function swap(g,k){
- if(g.phase!=='half'||g.extra||g.short||!valid(k))return false;
+ if(g.phase!=='half'||g.extra||!valid(k))return false;
+ if(g.short){
+  if(!districtBreak(g)?.includes(k)||k===g.m.playStyle)return false;
+  const original=g.districtFirstPlan.original;
+  if(original===k)delete g.m.districtTactic;else g.m.districtTactic={original,plan:k};
+ }
  g.m.playStyle=k;return true;
 }
 const districtOptions=Object.freeze({
@@ -67,5 +77,5 @@ function shape(m,p,owner,dir,minute=0){
  if(p.team===1){const op=response(m,minute);x+=dir*(ours?op.burst*.5:op.depth);y=34+(y-34)*op.width;}
  return {x,y};
 }
-return {rivals,rivalKey,rival,response,plans,valid,read,set,swap,shape,districtOptions,districtChoice,pickDistrict,applyDistrict};
+return {rivals,rivalKey,rival,response,plans,valid,read,set,swap,shape,districtOptions,districtChoice,pickDistrict,applyDistrict,districtBreak};
 });

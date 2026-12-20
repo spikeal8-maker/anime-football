@@ -1876,3 +1876,4 @@ body:has(#root>.story-opening):not(:has(#yard-mobile-nav[aria-expanded=true]))>#
 .district-plan button[aria-pressed="true"]{color:#181e18;background:#e9cc91;border-color:#ffdfa4;font-weight:800}
 .district-plan p{margin:.3rem 0 0;color:#e6ead8;font-size:.75rem;line-height:1.2}
 @media(max-width:560px){.district-plan>div{grid-template-columns:repeat(2,minmax(0,1fr))}.district-plan button{min-height:44px}}
+#turn-panel .half-tabs.district-half-tab{grid-template-columns:minmax(0,1fr)}
