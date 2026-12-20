@@ -414,9 +414,11 @@ function auditionPicker(road){
 }
 function auditionCityReceipt(finalDistrict){
  const q=s.campaign?.auditionCredit;
- if(!q||finalDistrict?.kind!=='trial'||finalDistrict.matchId!==q.matchId||!['link','finish'].includes(q.key)||!Number.isFinite(q.gain)||q.gain<0||q.gain>4)return '';
+ if(!q||finalDistrict?.kind!=='trial'||finalDistrict.matchId!==q.matchId||!['link','finish'].includes(q.key)||!Number.isFinite(q.gain)||q.gain<0||q.gain>4||!Number.isSafeInteger(q.minute)||q.minute<0||q.minute>90)return '';
+ const proof=Story.auditionArchive(s,MatchReport.find(s,q.matchId));
  return '<p class="road-choice-receipt"><b>Тренер запомнил:</b> '+(q.key==='link'?'пас под опекой':'твой гол')+' на '+q.minute+'′.'+
-  (q.gain>0?' '+(q.key==='link'?'Концентрация':'Уверенность')+' +'+fmt(q.gain)+'.':'')+'</p>';
+  (q.gain>0?' '+(q.key==='link'?'Концентрация':'Уверенность')+' +'+fmt(q.gain)+'.':'')+
+  (proof?' '+btn('openAuditionArchive','К эпизоду','quiet'):'')+'</p>';
 }
 function districtLiveStake(s,g){
  if(g.m.storyDistrictKey!=='D-G3')return null;
@@ -942,6 +944,7 @@ function reportsPage(){
  const openReport=MatchReport.districtOpenArchive(s),openEvents=new Map(openReport?.report.id===r.id?openReport.targets.map(t=>[t.event,t]):[]);
  const openPasses=openEvents.size?'<aside class="fixture-weather-guide"><b>Кому доверил мяч</b><div class="row">'+
   [...openEvents.values()].map(t=>btn('jumpOpenDistrict:'+t.event,t.minute+'′ · '+e(t.name),'quiet')).join('')+'</div></aside>':'';
+ const audition=Story.auditionArchive(s,r);
  const shift=MatchReport.districtHalfReceipt(s,r),shiftCard=shift?'<aside class="fixture-weather-guide"><b>Смена тактики в перерыве</b><p>'+
   e(Tactics.read(shift.from).name)+' → '+e(Tactics.read(shift.to).name)+'<br>После первого тайма '+shift.score.join(' : ')+' · итог '+r.score.join(' : ')+'</p>'+
   btn('reportDistrictHalf','К последнему ходу первого тайма','quiet')+'</aside>':'';
@@ -954,7 +957,7 @@ function reportsPage(){
  (r.xpAwards?.length?'<details class="form-details match-xp"><summary>Опыт за матч · '+r.xpAwards.length+' игроков</summary><ul>'+r.xpAwards.map(x=>{const labels=Cinema.unlockedLabels(x);return '<li><b>'+e(x.name)+'</b> · +'+x.gain+' опыта'+(x.after>x.before?' · уровень '+x.before+' → '+x.after:'')+(labels.length?'<br><b>Открыто:</b> '+labels.map(e).join(', '):'')+'</li>';}).join('')+'</ul></details>':'')+
  (r.benchMorale?.length?'<p>Не вышли на поле: '+r.benchMorale.map(x=>e(x.name)+' · мотивация −'+Math.round(x.loss*10)/10).join(' · ')+'</p>':'')+
  (r.substitutions.length?'<p>Замены: '+r.substitutions.map(x=>e(x.out)+' → '+e(x.in)).join(' · ')+'</p>':'')+
- (r.turns.length?'<h3 id="report-turns-title" tabindex="-1">Ходы и счёт</h3><ol class="report-turns">'+r.turns.map(x=>'<li'+(point?.event===x.event?' id="report-lesson-turn" tabindex="-1"':firstAction!==null&&firstAction===x.event?' id="report-recruit-turn" tabindex="-1"':scoutEvent!==null&&scoutEvent===x.event?' id="report-district-pass" tabindex="-1"':openEvents.has(x.event)?' id="report-open-district-'+x.event+'" tabindex="-1"':shift?.event===x.event?' id="report-district-half" tabindex="-1"':'')+' class="'+(x.goal?'report-goal':'')+'"><div class="row spread"><strong>'+x.minute+'′ · '+e(x.actor)+(scoutEvent!==null&&scoutEvent===x.event?' · Пас, который отметил тренер':openEvents.has(x.event)?' · Пас: '+e(openEvents.get(x.event).name):'')+'</strong><span class="tag">'+(x.goal?'Гол · ':'')+x.score.join(' : ')+'</span></div><div class="report-events"><div><small>Наш ход</small>'+event(x.our)+'</div><div><small>Ответ соперника</small>'+event(x.reply)+'</div></div>'+goalDiagram(x)+(scoutEvent!==null&&scoutEvent===x.event||openEvents.has(x.event)?districtPassDiagram(x):'')+'</li>').join('')+'</ol>':'')+
+ (r.turns.length?'<h3 id="report-turns-title" tabindex="-1">Ходы и счёт</h3><ol class="report-turns">'+r.turns.map(x=>'<li'+(point?.event===x.event?' id="report-lesson-turn" tabindex="-1"':firstAction!==null&&firstAction===x.event?' id="report-recruit-turn" tabindex="-1"':scoutEvent!==null&&scoutEvent===x.event?' id="report-district-pass" tabindex="-1"':openEvents.has(x.event)?' id="report-open-district-'+x.event+'" tabindex="-1"':shift?.event===x.event?' id="report-district-half" tabindex="-1"':audition?.event===x.event?' id="report-audition-turn" tabindex="-1"':'')+' class="'+(x.goal?'report-goal':'')+'"><div class="row spread"><strong>'+x.minute+'′ · '+e(x.actor)+(scoutEvent!==null&&scoutEvent===x.event?' · Пас, который отметил тренер':openEvents.has(x.event)?' · Пас: '+e(openEvents.get(x.event).name):audition?.event===x.event?' · Тренер отметил эпизод':'')+'</strong><span class="tag">'+(x.goal?'Гол · ':'')+x.score.join(' : ')+'</span></div><div class="report-events"><div><small>Наш ход</small>'+event(x.our)+'</div><div><small>Ответ соперника</small>'+event(x.reply)+'</div></div>'+goalDiagram(x)+(scoutEvent!==null&&scoutEvent===x.event||openEvents.has(x.event)||audition?.event===x.event&&audition.key==='link'?districtPassDiagram(x):'')+'</li>').join('')+'</ol>':'')+
  (r.series?.length?'<h3 id="report-series-title" tabindex="-1">Серия пенальти</h3>'+penaltyLog(MatchReport.seriesRows(r.series,r.penalties)):'')+'</section>';
 }
 function cupPage(){
@@ -2486,13 +2489,17 @@ if(k==='jumpOpenDistrict'&&tab==='reports'&&/^[1-9][0-9]*$/.test(v)){
  const proof=MatchReport.districtOpenArchive(s);
  if(proof?.report.id===reportId&&proof.targets.some(x=>x.event===Number(v))){const el=$('#report-open-district-'+v);el?.focus({preventScroll:true});el?.scrollIntoView({block:'center'});}return;
 }
+if(k==='openAuditionArchive'&&tab==='career'&&!MatchSave.read(s)){
+ const credit=s.campaign?.auditionCredit,q=Story.auditionArchive(s,MatchReport.find(s,credit?.matchId));
+ if(q){reportId=q.matchId;nav('reports');const el=$('#report-audition-turn');el?.focus({preventScroll:true});el?.scrollIntoView({block:'center'});}return;
+}
 if(k==='reportDistrictHalf'&&tab==='reports'&&MatchReport.districtHalfReceipt(s,MatchReport.find(s,reportId))){
  const el=$('#report-district-half');el?.focus({preventScroll:true});el?.scrollIntoView({block:'center'});return;
 }
 if(k==='backDistrict'&&tab==='reports'&&MatchReport.find(s,reportId)?.kind==='district'){
  const id=reportId,fromScout=scoutReportOrigin===id;reportId=null;scoutReportOrigin=null;nav('career');
  const normal=/^[a-zA-Z0-9_-]+$/.test(id)?$('[data-action="openDistrictReport:'+id+'"]'):null;
- const button=(fromScout?$('[data-action="openDistrictScout"]'):null)??normal;
+ const button=(fromScout?$('[data-action="openDistrictScout"]'):null)??(Story.auditionArchive(s,MatchReport.find(s,id))?$('[data-action="openAuditionArchive"]'):null)??normal;
  let details=button?.closest('details');
  while(details){details.open=true;details=details.parentElement?.closest('details');}
  (button??$('.yard-district-more summary'))?.focus({preventScroll:false});

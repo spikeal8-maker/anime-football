@@ -956,12 +956,12 @@ function commit(g,version,id,expectedTo){
  const compact=q=>q?{label:q.label,result:q.result,p:q.p??null}:null;
  const goalSide=m.score[0]>before.score[0]?'our':m.score[1]>before.score[1]?'rival':null;
  const shotMap=goalSide&&goalPositions(m,goalSide==='our'?before:mid);
- const measuredPass=m.storyFixture==='street'&&m.storyDistrictKey==='D-G1'&&p.id==='P09'&&completedPass&&
-   outletPoint?.kind==='receive'&&outletPoint.id===completedPass.to;
- const passMap=measuredPass?{from:{x:before.ball.x,y:before.ball.y},to:{x:mid.ball.x,y:mid.ball.y}}:null;
  const audition=m.storyFixture==='street'&&m.storyDistrictKey==='D-TRY'&&p.id==='P09'&&p.team===0&&attack&&!restart?
    m.audition==='finish'&&goalSide==='our'&&shotResult==='гол'?'finish':
    m.audition==='link'&&completedPass&&auditionPress?'link':null:null;
+ const measuredPass=m.storyFixture==='street'&&(m.storyDistrictKey==='D-G1'||audition==='link')&&p.id==='P09'&&completedPass&&
+   outletPoint?.kind==='receive'&&outletPoint.id===completedPass.to;
+ const passMap=measuredPass?{from:{x:before.ball.x,y:before.ball.y},to:{x:mid.ball.x,y:mid.ball.y}}:null;
  const replyGoal=goalSide==='rival'&&rival?.label==='Удар соперника'?{x:(m.half===1?0:105),y:34}:null;
  g.timeline.push({event:g.serial,minute:Math.floor(minutes(g)),actor:p.name,actorId:p.id,...(completedPass?{completedPass}:{}),...(audition?{audition}:{}),our:compact(user),reply:compact(rival),goal:goalSide,score:[...m.score],...(shotMap?{shotMap}:{}),...(passMap?{passMap}:{})});
  g.serial++;g.phase='show';
