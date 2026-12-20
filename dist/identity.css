@@ -301,6 +301,10 @@ body.in-turn{background:#0e1614}
 .match-angle-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));max-width:320px}
 #turn-panel .match-angle-options .turn-pick{justify-content:center;flex-wrap:wrap;column-gap:5px;min-width:0}
 .match-angle-options b{font-variant-numeric:tabular-nums}
+.match-aim-dock{display:grid;gap:4px;min-width:0}
+.match-aim-dock .match-angle-options{max-width:none}
+.match-aim-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:4px}
+#turn-panel .match-aim-actions button{min-height:44px;min-width:0;margin:0}
 .match-aim-result{display:block;color:#d9ecb6;font-size:.74rem;line-height:1.18;margin-top:3px}
 @media (min-width:761px) and (hover:hover) and (pointer:fine){
  #turn-panel .match-aims .turn-pick{min-height:36px}

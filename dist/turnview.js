@@ -126,6 +126,11 @@ function shotAimPanel(g,options){
   return '<button class="turn-pick" type="button" data-turn="shotAim:'+id+'" aria-pressed="'+selected+'" aria-label="'+description+'" title="'+description+'"><span>'+name+'</span><b>'+odds+'</b></button>';
  }).join('')+'</div>':'';
 }
+function derbyAimDock(angles,strike,hint,error){
+ return '<section id="match-command-list" class="match-aim-dock" aria-label="Выбор угла удара">'+angles+
+  '<div class="match-aim-actions"><button type="button" data-turn="shotLane:shot" class="turn-pick" aria-pressed="true">К действиям</button>'+strike+'</div>'+
+  (error?'<p role="alert">Прицел не сохранён. Угол удара не изменился.</p>':'')+hint+'</section>';
+}
 function nearestDefender(g){
  if(g.phase!=='choose'||g.restart||T.own(g)?.team!==1)return null;
  const first=defendingPlayers(g)[0];
@@ -1501,7 +1506,7 @@ function ui(){
  const shotButtons=shots.length?'<div class="match-aims" role="group" aria-label="Линия удара на поле">'+shots.map(o=>{
   const [short,name]=shotNames[o.id];return '<button class="turn-pick" data-turn="shotLane:'+o.id+'" aria-label="'+name+'" title="'+name+'" aria-pressed="'+(o.id===shotId)+'">'+matchIcon('shot')+'<span>'+short+'</span></button>';
  }).join('')+'</div>':'';
- const shotAimButtons=aimMode&&shotId==='shot'?shotAimPanel(g,act):'';
+ const shotAimButtons=!R.moreActions&&aimMode&&shotId==='shot'?shotAimPanel(g,act):'';
  const shotHint=shot?'<span class="match-aim-result" role="status">Гол '+Math.round(shot.chance*100)+'% · '+(shot.blockers.length?'защитников на линии: '+shot.blockers.length:'линия свободна')+'</span>':'';
 
  const moveChoices=T.movementAlternatives(g,act);
@@ -1524,7 +1529,8 @@ function ui(){
  const paging=pageOptions(more,R.morePage);
  R.morePages=paging.total;R.morePage=R.moreActions?paging.page:0;
  const variants=R.moreActions&&!R.picker;
- R.visibleMoves=variants?paging.moves:quick;
+ const aimedStrike=shotAimButtons?act.find(x=>x.id==='shot'&&!x.tired):null;
+ R.visibleMoves=aimedStrike?[aimedStrike]:variants?paging.moves:quick;
  const firstPass=!R.picker&&!variants?yardKickoffGuide(g,R.visibleMoves):null;
  const command=(x,i)=>{
   const receiver=x.to?F.get(m,x.to):null,outlet=x.clearTo?F.get(m,x.clearTo):null;
@@ -1561,7 +1567,7 @@ function ui(){
  const restartAims=!variants&&g.restart?.kind==='free'&&shots.length;
 
  const readCue=!R.picker&&lane?.read?'<p class="yard-read-lane" role="status"><b aria-hidden="true">∕∕</b> Защита ждёт короткий пас по этой линии. На передачу на ход этот штраф не действует.</p>':'';
- const yardCue=firstPass?'Выбери, что важнее: сохранить мяч, продвинуться или сыграть на партнёра. Соперник ответит только после твоего действия.':!R.picker?yardMatchCue(g,R.visibleMoves,act,variants):'';
+ const yardCue=aimedStrike?'':firstPass?'Выбери, что важнее: сохранить мяч, продвинуться или сыграть на партнёра. Соперник ответит только после твоего действия.':!R.picker?yardMatchCue(g,R.visibleMoves,act,variants):'';
  const distance=!R.picker&&!variants&&m.storyFixture==='street'?T.attackDistance(g):null;
  const distanceHint=distance?'<p class="district-shot-range" aria-label="До ворот '+Math.ceil(distance.metres)+' м. Для удара нужно приблизиться на '+Math.ceil(distance.needed)+' м">До ворот <b>'+Math.ceil(distance.metres)+' м</b> · для удара ещё '+Math.ceil(distance.needed)+' м</p>':'';
 
@@ -1571,10 +1577,10 @@ function ui(){
  const scoutHint=districtCue&&opts.districtPassPending?.(g)&&!R.picker?
    (attacking?(a.id==='P09'?'Выбери партнёра и отдай пас.':'Отдай мяч №9: следующий точный пас должен сделать он.'):'Сначала верни мяч команде.'):'';
  P.innerHTML=actionScore(g,clock)+(districtCue?'<p class="district-live-cue" role="status">'+buttonText(districtCue)+(scoutHint?' <small>'+buttonText(scoutHint)+'</small>':'')+'</p>':'')+(yardCue?'<p class="yard-match-cue" role="status">'+buttonText(yardCue)+'</p>':'')+(R.playError?'<p role="alert">Ход не сохранился. Можно повторить действие.</p>':'')+restartDisplay(g.restart)+toolbar+readCue+directions+(restartAims?'<div class="match-restart-aims">'+shotButtons+'</div>':'')+
-  '<div class="turn-live-actions">'+(R.picker?'<section class="turn-picker" aria-label="'+pickText+'"><h3>'+(R.nearby?'Игроки рядом':pickText)+'</h3>'+(R.nearby?'<p class="muted">'+(R.nearby.length===1?'Этому игроку сейчас нельзя отдать пас.':'Точки пересеклись. Выбери игрока по номеру и имени.')+'</p>':'')+targetFilters+'<div class="turn-player-grid">'+(list||'<p class="muted">Открытых адресатов нет. Посмотри все варианты.</p>')+'</div>'+(R.nearby?button('allTargets','Показать всех','quiet'):'')+'</section>': '<div id="match-command-list" class="turn-buttons match-command-grid'+(R.moreActions?' match-variants':'')+'">'+
+  '<div class="turn-live-actions">'+(R.picker?'<section class="turn-picker" aria-label="'+pickText+'"><h3>'+(R.nearby?'Игроки рядом':pickText)+'</h3>'+(R.nearby?'<p class="muted">'+(R.nearby.length===1?'Этому игроку сейчас нельзя отдать пас.':'Точки пересеклись. Выбери игрока по номеру и имени.')+'</p>':'')+targetFilters+'<div class="turn-player-grid">'+(list||'<p class="muted">Открытых адресатов нет. Посмотри все варианты.</p>')+'</div>'+(R.nearby?button('allTargets','Показать всех','quiet'):'')+'</section>': aimedStrike?derbyAimDock(shotAimButtons,command(aimedStrike,0),shotHint,R.aimError):'<div id="match-command-list" class="turn-buttons match-command-grid'+(R.moreActions?' match-variants':'')+'">'+
    R.visibleMoves.map(command).join('')+'</div>')+'</div>'+
-  (!variants&&!restartAims&&shotButtons?'<div class="match-aim-strip">'+shotButtons+'</div>':'')+shotAimButtons+(shotAimButtons&&R.aimError?'<p role="alert">Прицел не сохранён. Угол удара не изменился.</p>':'')+shotHint+distanceHint+
-  (g.restart||R.picker||R.moreActions?'':'<p class="match-keys" aria-label="Горячие клавиши"><kbd>Q</kbd> '+(attacking?'адресат':'защитник')+(quick.some(x=>quickShortcut(x)==='E')?' · <kbd>E</kbd> пас':'')+(quick.some(x=>quickShortcut(x)==='R')?' · <kbd>R</kbd> удар':'')+(g.plan?' · <kbd>Пробел</kbd> движение':'')+'</p>')+
+  (!aimedStrike&&!variants&&!restartAims&&shotButtons?'<div class="match-aim-strip">'+shotButtons+'</div>':'')+(aimedStrike?'':shotHint)+distanceHint+
+  (g.restart||R.picker||R.moreActions||aimedStrike?'':'<p class="match-keys" aria-label="Горячие клавиши"><kbd>Q</kbd> '+(attacking?'адресат':'защитник')+(quick.some(x=>quickShortcut(x)==='E')?' · <kbd>E</kbd> пас':'')+(quick.some(x=>quickShortcut(x)==='R')?' · <kbd>R</kbd> удар':'')+(g.plan?' · <kbd>Пробел</kbd> движение':'')+'</p>')+
 
   '<div id="turn-analysis" class="turn-extras"'+(R.analysis&&!variants?'':' hidden')+'><p class="turn-context-hint">'+(R.hint||desc)+'</p>'+(g.restart?.kind==='pen'?'':'<div class="turn-choicebar turn-tools">'+button('profile',R.profile?'Скрыть карточку':'Карточка игрока','turn-pick')+'</div>')+movement+moveLegend+(retreat&&!R.picker?'<p class="turn-move-preview">□ Голубая линия: отход на '+Math.round(retreat.d*10)/10+' м к своим воротам.</p>':'')+(shadow&&!R.picker?'<p class="turn-move-preview">○ Зелёная линия: сопровождение, позиция со стороны ворот.</p>':'')+rhythm+(anchor&&!R.picker?'<p class="turn-move-preview anchor-preview"><span><b aria-hidden="true">△</b> Якорь I: позиция в '+Math.round(anchor.metres*10)/10+' м. Не отбирает мяч сразу.</span></p>':'')+(lane&&!lane.offside&&lane.blockers.length?'<p class="pass-route-hint">Прямую линию закрывают: <b>'+lane.blockers.map(x=>buttonText(x.name)).join(', ')+'</b>. Можно выбрать другой пас.</p>':'')+(receive?'<p class="pass-route-hint">Пас на ход: пунктир отмечает точку приёма в '+Math.round(receive.metres)+' м впереди.</p>':'')+(act.some(x=>x.id==='header')?'<p class="pair-hint"><b>Мяч после навеса:</b> можно пробить головой этим ходом.</p>':'')+(gust&&!R.picker?'<p class="pass-route-hint">Ветер: ромб показывает, где принять верховой пас. Снос '+Number(gust.metres.toFixed(1)).toLocaleString('ru-RU')+' м.</p>':'')+(fog&&!R.picker?'<p class="pass-route-hint">Туман: пунктирный круг показывает '+fog.passRange+' м. '+(fog.outside?'Адресат дальше круга, пас менее точен. ':'За кругом пас менее точен. ')+'Удары сложнее с расстояния больше '+fog.shotRange+' м.</p>':'')+pairHint+profile+(g.restart?.kind==='pen'?'':'<button class="turn-pick turn-odds-toggle" data-turn="odds" aria-expanded="'+(R.odds===true)+'">'+(R.odds?'Скрыть объяснение':'Из чего складывается шанс?')+'</button>'+(R.odds?oddsPanel(g,act):''))+'</div>';
 
@@ -1909,7 +1915,8 @@ function action(value){
   }
   if(selected[0]==='shotLane'&&!R.picker&&['shot','header','phoenix','free-near','free-far'].includes(selected[1])&&T.shotLane(g,selected[1])){
    const id=selected[1];R.shotGuide=R.shotGuide?.serial===g.serial&&R.shotGuide.id===id?null:{id,serial:g.serial};
-   ui();paint();R.panel.querySelector('[data-turn="shotLane:'+id+'"]')?.focus({preventScroll:true});return;
+   ui();paint();const focus=R.shotGuide&&id==='shot'?R.panel.querySelector('.match-angle-options [aria-pressed="true"]'):null;
+   (focus??R.panel.querySelector('[data-turn="shotLane:'+id+'"]'))?.focus({preventScroll:true});return;
   }
   if(value==='odds'&&!R.picker&&g.restart?.kind!=='pen'){R.odds=!R.odds;ui();R.panel.querySelector('[data-turn="odds"]')?.focus({preventScroll:true});return;}
   if(value==='profile'){R.profile=!R.profile;ui();paint();return}
