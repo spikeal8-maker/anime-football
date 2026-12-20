@@ -479,7 +479,12 @@ function career(){
   const weather=roadWeather(s.day,roadPlay);
   hud(weather);
   const districtScene=YardPrologue.district(roadPlay,points,Presentation.read(s).reduce,weather,Presentation.read(s).weatherFX,Story.districtArrival(s,roadPlay),previous,report?.kind==='district',Tactics.rivals[roadRivalPlan(roadPlay)],groupProgress,MatchReport.districtScout(s,roadPlay),s.campaign?.yardSettings?.role,Story.heroAlias(s));
-  root.innerHTML=(roadPlay.districtKey==='D-G1'?openingFrame(districtScene):districtScene)+
+  const open=s.campaign.route==='open'&&roadPlay.districtKey==='D-G1'?
+   '<p class="road-choice-receipt"><b>Задача открытой тренировки:</b> отдай героем точный пас двум разным партнёрам. Если получится, оба выйдут увереннее в следующий тур.</p>':'';
+  const achieved=s.campaign.route==='open'&&roadPlay.districtKey==='D-G2'?s.campaign.openDistrict:null;
+  const ready=achieved?.matchId===previous?.matchId&&Array.isArray(achieved?.targets)&&achieved.targets.length===2?
+   '<p class="road-choice-receipt"><b>Двое получили мяч в первом туре:</b> '+achieved.targets.map(x=>reportEscape(x.name)+' · уверенность '+fmt(x.before)+' → '+fmt(x.after)).join('; ')+'.</p>':'';
+  root.innerHTML=(roadPlay.districtKey==='D-G1'?openingFrame(districtScene):districtScene)+open+ready+
    '<details class="yard-district-more"><summary>Таблица и результаты</summary>'+districtCard()+'</details>';mountPracticeArt();return;
  }
  if(!waiting&&['city','city-debut'].includes(roadState)){
@@ -1546,6 +1551,7 @@ function finalizeMatch(g){
    const reward=applyMatchResult(match,kind);
    const report=MatchReport.record(next,terminal,kind);
    if(report?.kind==='yard')Story.settleYardLink(next,report);
+   if(report?.kind==='district')Story.settleOpenDistrict(next,report);
    if(report?.kind==='league'){WorldFinal.settlePath(next,report);WorldFinal.settleManager(next,match,report);WorldFinal.settleCoach(next,match,report);WorldFinal.settleMentorTrack(next,report);}
    if(report&&match.official===true&&next.league?.results?.at(-1)?.matchId===report.id)PairDrill.followup(next,report);
    return reward;
@@ -1576,7 +1582,7 @@ function openMatch(p,locked=false){
  tab=p.kind==='network'?'club-network':p.kind==='community'?'city':p.kind==='cup'?'cup':(p.kind==='league'||p.kind==='world')?'league':'career';
  document.body.classList.add('in-turn');
  TurnView.shell(root,p.g.m,{restore:p.g,short:p.kind==='short',presentation:Presentation.read(s),
-  districtObjective:p.kind==='short'?g=>MatchReport.districtScoutObjective(s,g):null,
+  districtObjective:p.kind==='short'?g=>MatchReport.districtScoutObjective(s,g)??Story.openDistrictObjective(s,g):null,
   districtPassPending:p.kind==='short'?g=>MatchReport.districtPassPending(s,g):null,
   heroAlias:Story.heroAlias(s),
   cityObjective:p.kind==='league'?m=>Story.cityMatchObjective(s,m):null,
