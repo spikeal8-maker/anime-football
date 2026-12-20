@@ -997,7 +997,7 @@ function drawOverview(p,s){
  const where=map(s.ball.x,s.ball.y);ell(c,...where,3,3,'#102322');ell(c,...where,2,2,'#fffdf3');
 }
 function fieldGuides(view,ambient){
- const g=view.g, signature=[g.serial,g.target,g.plan?.x,g.plan?.y,g.m.control,view.shotGuide?.id,view.picker,view.analysis,view.moreActions].join('/');
+ const g=view.g, signature=[g.serial,g.target,g.plan?.x,g.plan?.y,g.m.control,view.shotGuide?.id,g.shotAimPick?.lane,view.picker,view.analysis,view.moreActions].join('/');
  if(ambient&&view.fieldGuides?.key===signature&&view.fieldGuides.match===g)return view.fieldGuides.value;
  const options=T.opts(g),shot=view.shotGuide?.serial===g.serial&&!view.picker?T.shotLane(g,view.shotGuide.id,options):null;
  const opt=T.availableReceiver(g),pass=shot||!opt?null:F.get(g.m,opt.id);
@@ -1475,10 +1475,13 @@ function ui(){
  const shots=R.picker?[]:act.filter(o=>!o.tired&&o.parts&&['shot','header','phoenix','free-near','free-far'].includes(o.id));
  const shotId=R.shotGuide?.serial===g.serial?R.shotGuide.id:null;
  const shot=shots.some(o=>o.id===shotId)?T.shotLane(g,shotId,act):null;
- const shotNames={shot:['Линия','Линия удара'], 'free-near':['Ближний','Линия: ближний угол'], 'free-far':['Дальний','Линия: дальний угол'], header:['Головой','Линия удара головой'], phoenix:['Феникс','Линия «Феникса»']};
+ const aimMode=shots.some(x=>x.id==='shot')?T.shotAimValue(g):null;
+ const shotNames={shot:aimMode?['Прицел','Выбрать угол удара']:['Линия','Линия удара'], 'free-near':['Ближний','Линия: ближний угол'], 'free-far':['Дальний','Линия: дальний угол'], header:['Головой','Линия удара головой'], phoenix:['Феникс','Линия «Феникса»']};
  const shotButtons=shots.length?'<div class="match-aims" role="group" aria-label="Линия удара на поле">'+shots.map(o=>{
   const [short,name]=shotNames[o.id];return '<button class="turn-pick" data-turn="shotLane:'+o.id+'" aria-label="'+name+'" title="'+name+'" aria-pressed="'+(o.id===shotId)+'">'+matchIcon('shot')+'<span>'+short+'</span></button>';
  }).join('')+'</div>':'';
+ const shotAimButtons=aimMode&&shotId==='shot'?'<div class="match-aims" role="group" aria-label="Куда пробить">'+[['near','Ближний'],['center','Центр'],['far','Дальний']].map(([id,label])=>
+  '<button class="turn-pick" type="button" data-turn="shotAim:'+id+'" aria-pressed="'+(aimMode===id)+'">'+label+'</button>').join('')+'</div>':'';
  const shotHint=shot?'<span class="match-aim-result" role="status">Гол '+Math.round(shot.chance*100)+'% · '+(shot.blockers.length?'защитников на линии: '+shot.blockers.length:'линия свободна')+'</span>':'';
 
  const moveChoices=T.movementAlternatives(g,act);
@@ -1550,7 +1553,7 @@ function ui(){
  P.innerHTML=actionScore(g,clock)+(districtCue?'<p class="district-live-cue" role="status">'+buttonText(districtCue)+(scoutHint?' <small>'+buttonText(scoutHint)+'</small>':'')+'</p>':'')+(yardCue?'<p class="yard-match-cue" role="status">'+buttonText(yardCue)+'</p>':'')+(R.playError?'<p role="alert">Ход не сохранился. Можно повторить действие.</p>':'')+restartDisplay(g.restart)+toolbar+readCue+directions+(restartAims?'<div class="match-restart-aims">'+shotButtons+'</div>':'')+
   '<div class="turn-live-actions">'+(R.picker?'<section class="turn-picker" aria-label="'+pickText+'"><h3>'+(R.nearby?'Игроки рядом':pickText)+'</h3>'+(R.nearby?'<p class="muted">'+(R.nearby.length===1?'Этому игроку сейчас нельзя отдать пас.':'Точки пересеклись. Выбери игрока по номеру и имени.')+'</p>':'')+targetFilters+'<div class="turn-player-grid">'+(list||'<p class="muted">Открытых адресатов нет. Посмотри все варианты.</p>')+'</div>'+(R.nearby?button('allTargets','Показать всех','quiet'):'')+'</section>': '<div id="match-command-list" class="turn-buttons match-command-grid'+(R.moreActions?' match-variants':'')+'">'+
    R.visibleMoves.map(command).join('')+'</div>')+'</div>'+
-  (!variants&&!restartAims&&shotButtons?'<div class="match-aim-strip">'+shotButtons+'</div>':'')+shotHint+distanceHint+
+  (!variants&&!restartAims&&shotButtons?'<div class="match-aim-strip">'+shotButtons+'</div>':'')+shotAimButtons+(shotAimButtons&&R.aimError?'<p role="alert">Прицел не сохранён. Угол удара не изменился.</p>':'')+shotHint+distanceHint+
   (g.restart||R.picker||R.moreActions?'':'<p class="match-keys" aria-label="Горячие клавиши"><kbd>Q</kbd> '+(attacking?'адресат':'защитник')+(quick.some(x=>quickShortcut(x)==='E')?' · <kbd>E</kbd> пас':'')+(quick.some(x=>quickShortcut(x)==='R')?' · <kbd>R</kbd> удар':'')+(g.plan?' · <kbd>Пробел</kbd> движение':'')+'</p>')+
 
   '<div id="turn-analysis" class="turn-extras"'+(R.analysis&&!variants?'':' hidden')+'><p class="turn-context-hint">'+(R.hint||desc)+'</p>'+(g.restart?.kind==='pen'?'':'<div class="turn-choicebar turn-tools">'+button('profile',R.profile?'Скрыть карточку':'Карточка игрока','turn-pick')+'</div>')+movement+moveLegend+(retreat&&!R.picker?'<p class="turn-move-preview">□ Голубая линия: отход на '+Math.round(retreat.d*10)/10+' м к своим воротам.</p>':'')+(shadow&&!R.picker?'<p class="turn-move-preview">○ Зелёная линия: сопровождение, позиция со стороны ворот.</p>':'')+rhythm+(anchor&&!R.picker?'<p class="turn-move-preview anchor-preview"><span><b aria-hidden="true">△</b> Якорь I: позиция в '+Math.round(anchor.metres*10)/10+' м. Не отбирает мяч сразу.</span></p>':'')+(lane&&!lane.offside&&lane.blockers.length?'<p class="pass-route-hint">Прямую линию закрывают: <b>'+lane.blockers.map(x=>buttonText(x.name)).join(', ')+'</b>. Можно выбрать другой пас.</p>':'')+(receive?'<p class="pass-route-hint">Пас на ход: пунктир отмечает точку приёма в '+Math.round(receive.metres)+' м впереди.</p>':'')+(act.some(x=>x.id==='header')?'<p class="pair-hint"><b>Мяч после навеса:</b> можно пробить головой этим ходом.</p>':'')+(gust&&!R.picker?'<p class="pass-route-hint">Ветер: ромб показывает, где принять верховой пас. Снос '+Number(gust.metres.toFixed(1)).toLocaleString('ru-RU')+' м.</p>':'')+(fog&&!R.picker?'<p class="pass-route-hint">Туман: пунктирный круг показывает '+fog.passRange+' м. '+(fog.outside?'Адресат дальше круга, пас менее точен. ':'За кругом пас менее точен. ')+'Удары сложнее с расстояния больше '+fog.shotRange+' м.</p>':'')+pairHint+profile+(g.restart?.kind==='pen'?'':'<button class="turn-pick turn-odds-toggle" data-turn="odds" aria-expanded="'+(R.odds===true)+'">'+(R.odds?'Скрыть объяснение':'Из чего складывается шанс?')+'</button>'+(R.odds?oddsPanel(g,act):''))+'</div>';
@@ -1763,11 +1766,11 @@ function reviewFrame(ts){
  frameId=requestAnimationFrame(reviewFrame);
 }
 const attackingTurn=g=>T.own(g)?.team===0;
-function applyBreak(change,after=null,focus=null){
+function applyBreak(change,after=null,focus=null,errorKey='breakError'){
  const next=structuredClone(R.g);
  if(!change(next))return;
- if(R.opts.storeDecision&&R.opts.storeDecision(next)!==true){R.breakError=true;ui();return;}
- R.g=next;R.m=next.m;R.breakError=false;
+ if(R.opts.storeDecision&&R.opts.storeDecision(next)!==true){R[errorKey]=true;ui();return;}
+ R.g=next;R.m=next.m;R[errorKey]=false;
  if(!R.opts.storeDecision)R.opts.store?.(next);
  after?.();ui();paint();syncAmbient();
  if(focus)(focus==='#turn-panel'?R.panel:R.panel.querySelector(focus))?.focus?.({preventScroll:true});
@@ -1775,7 +1778,7 @@ function applyBreak(change,after=null,focus=null){
 function action(value){
  const locked=arguments[1]===true;
  if(!R)return;const {g,m}=R;
- if(!locked&&R.opts.exclusive&&/^(?:play:|series(?:-first)?:|subin:|plan:|halfShape:|half$|rally$|resumeStorm$|retryResult$)/.test(value)){
+ if(!locked&&R.opts.exclusive&&/^(?:play:|series(?:-first)?:|subin:|plan:|halfShape:|shotAim:|half$|rally$|resumeStorm$|retryResult$)/.test(value)){
   const view=R,serial=g.serial,phase=g.phase;
   return view.opts.exclusive(()=>R===view&&R.g===g&&R.g.serial===serial&&R.g.phase===phase&&action(value,true));
  }
@@ -1876,6 +1879,9 @@ function action(value){
    R.targetOrder=R.targetOrder===order?'distance':order;ui();R.panel.querySelector('[data-turn="'+value+'"]')?.focus({preventScroll:true});return;
   }
   if(value==='picker'){R.picker=!R.picker;R.nearby=null;R.openTargets=T.openPassFilter(g);R.hint='';ui();paint();if(R.picker){(R.panel.querySelector('[data-turn="targetFilter:all"]')??R.panel.querySelector('.pass-target:not([disabled])'))?.focus({preventScroll:true});}else R.panel.querySelector('[data-turn="picker"]')?.focus({preventScroll:true});return}
+  if(selected[0]==='shotAim'&&!R.picker&&R.shotGuide?.id==='shot'&&R.shotGuide.serial===g.serial){
+   applyBreak(q=>T.setShotAim(q,selected[1]),null,'[data-turn="'+value+'"]','aimError');return;
+  }
   if(selected[0]==='shotLane'&&!R.picker&&['shot','header','phoenix','free-near','free-far'].includes(selected[1])&&T.shotLane(g,selected[1])){
    const id=selected[1];R.shotGuide=R.shotGuide?.serial===g.serial&&R.shotGuide.id===id?null:{id,serial:g.serial};
    ui();paint();R.panel.querySelector('[data-turn="shotLane:'+id+'"]')?.focus({preventScroll:true});return;
@@ -1905,7 +1911,7 @@ function action(value){
  const contacts=!volume||cue==='whistle'?[]:cue==='touch'?Pitch.passAudio(fx):Pitch.shotAudio(fx);
  R.contactAudio=contacts.length&&Presentation.unlockEffects()?{fx,rest:contacts}:null;
  if(!contacts.length)Presentation.play(cue,volume);
- Presentation.playWeather(m.weather,volume);if(!R.opts.storeDecision)R.opts.store?.(g);R.picker=false;R.nearby=null;R.profile=false;R.moreActions=false;R.analysis=false;
+ Presentation.playWeather(m.weather,volume);if(!R.opts.storeDecision)R.opts.store?.(g);R.picker=false;R.nearby=null;R.profile=false;R.moreActions=false;R.analysis=false;R.aimError=false;
  showCinema(fx);R.fxStamp=0;
  syncPossession(R.host,g,true);
  byId('turn-clock').textContent=String(Math.floor(T.minutes(g))).padStart(2,'0')+'′ · Розыгрыш';

@@ -139,6 +139,23 @@ function ef(g,p,k){
 }
 function blockersOn(p,q,enemy){const dx=q.x-p.x,dy=q.y-p.y,z=dx*dx+dy*dy||1;return enemy.filter(e=>{const t=((e.x-p.x)*dx+(e.y-p.y)*dy)/z;return t>.08&&t<.96&&Math.hypot(e.x-p.x-dx*t,e.y-p.y-dy*t)<2.4})}
 const blockOn=(p,q,enemy)=>blockersOn(p,q,enemy).length;
+function shotAimMode(g){
+ const a=active(g),m=g.m;
+ return g.shotAimRules===1&&m.storyFixture==='yard'&&g.phase==='choose'&&!g.restart&&a?.team===0&&own(g)?.id===a.id&&
+   dist(a,{x:attackX(m,a),y:34})<=openPlayShotRange?{a,m}:null;
+}
+function shotAimValue(g){
+ const state=shotAimMode(g),q=g.shotAimPick;
+ if(!state)return null;
+ return q?.serial===g.serial&&q.actor===state.a.id&&['near','far'].includes(q.lane)?q.lane:'center';
+}
+function setShotAim(g,lane){
+ const state=shotAimMode(g);
+ if(!state||!['near','center','far'].includes(lane)||shotAimValue(g)===lane||!opts(g).some(x=>x.id==='shot'&&!x.tired))return false;
+ if(lane==='center')delete g.shotAimPick;
+ else g.shotAimPick={serial:g.serial,actor:state.a.id,lane};
+ return true;
+}
 function shotScreen(g,p,q,enemy){
  const line=blockersOn(p,q,enemy.filter(x=>x.role!=='GK'));
  const defender=line.reduce((best,x)=>!best||ef(g,x,'tackle')>ef(g,best,'tackle')?x:best,null);
@@ -427,7 +444,17 @@ function opts(g){
    const yardFinishBonus=Math.max(0,Math.min(finish,.96-parts[0]));
    parts[0]+=yardFinishBonus;
    const will=bonus>0?{...(linkedWill?{linkWillBonus:bonus}:pressure?{pressureWillBonus:bonus}:{willBonus:bonus}),...(useScore?{willScoreBonus:boost}:{})}:{};
-   add('shot','Удар',bonus||yardFinishBonus?parts[0]*(1-parts[1])*(1-parts[2]):base,{parts,...screen,...will,...(yardFinishBonus>0?{yardFinishBonus}:{})});if(special&&a.role==='FW'){const [r,b]=shot(13);add('dragon','Удар дракона',r,{parts:b,...screen,super:true});
+   const lane=shotAimValue(g),aimed=lane==='near'||lane==='far',extra=yardFinishBonus>0?{yardFinishBonus}:{};
+   if(aimed){
+    const nearSide=a.y<34?-1:a.y>34?1:dir(m,a),y=34+2.3*nearSide*(lane==='near'?1:-1);
+    const target={x:goal.x,y},wall=shotScreen(g,a,target,enemies),k=keeper(m,1),d=dist(a,target);
+    const precision=prob(ef(g,a,'shot')*.75+ef(g,a,'hold')*.14+a.focus*.11-34-d*.85-Math.abs(a.y-y)*.25-4-fogShot(g,d));
+    const hit=clamp(precision+bonus+yardFinishBonus,.04,.96);
+    const block=wall.defender?prob(ef(g,wall.defender,'tackle')-ef(g,a,'shot')-14+Math.min(3,wall.count-1)*7):0;
+    const save=prob(ef(g,k,'save')*.74-ef(g,a,'shot')*.8+d*.25-14+(Math.abs(k.y-34)-Math.abs(k.y-y))*7);
+    add('shot',lane==='near'?'Удар в ближний угол':'Удар в дальний угол',hit*(1-block)*(1-save),{parts:[hit,block,save],blocker:wall.defender?.id,screenCount:wall.count,goalY:y,aimLane:lane,...will,...extra});
+   }else add('shot','Удар',bonus||yardFinishBonus?parts[0]*(1-parts[1])*(1-parts[2]):base,{parts,...screen,...will,...extra});
+   if(special&&a.role==='FW'){const [r,b]=shot(13);add('dragon','Удар дракона',r,{parts:b,...screen,super:true});
     const defenders=enemies.filter(e=>e.role!=='GK');
     if(a.comet&&dist(a,goal)<=24&&!defenders.some(e=>dist(a,e)<4)&&!blockOn(a,goal,defenders)){
      const [q,h]=shot(4);add('comet',F.cometName,q,{parts:h,...screen,super:true,superCost:9});
@@ -895,7 +922,7 @@ function commit(g,version,id,expectedTo){
  }else if(option.parts){if(option.yardFinishBonus)g.yardFinishUsed=true;Stats.mark(m,p,'shots');const [hit,block,save]=option.parts;yes=rand(g)<hit;res=yes?'в створ':'мимо';if(yes&&block&&rand(g)<block){yes=false;res='блок';shotBlocker=get(m,option.blocker)}if(yes&&rand(g)<save){yes=false;res='сейв'}if(yes){res='гол';goalMind=goal(g,0,p);struck=true}else {
    const gx=attackX(m,p),goalie=keeper(m,1);
    if(res==='мимо'||(res==='сейв'&&rand(g)<.43)||(res==='блок'&&dist(shotBlocker,{x:gx,y:34})<=18&&rand(g)<.36)){
-    exitPoint={x:gx===105?106:-1,y:p.y<34?24:44};
+    exitPoint={x:gx===105?106:-1,y:option.aimLane?(option.goalY<34?25:43):p.y<34?24:44};
     res+=' · '+ballOut(g,p,exitPoint,res==='мимо'?p.team:goalie.team);interrupted=true;
    }else owner(g,res==='блок'?shotBlocker:goalie);
  }shotResult=res;}
@@ -1118,5 +1145,5 @@ function half(g){
  }
  return flip(g,2,1)
 }
-return {create,plan,movePadOpen,setMovePad,nudgePlan,clearPlan,target,clearTarget,opts,movementAlternatives,anchorPreview,actionEnergy,attackDistance,shotLane,explainOption,canAffordAction,learnedAvailability,receivers,receiverChoices,stageYardPartner,suggestYardPartner,passingGuide,directPassLane,openPassFilter,setOpenPassFilter,fogView,windPreview,receivingPreview,availableReceiver,commit,complete,resumeStorm,half,halftimeEnergy,halftimeFitness,snap,active,own,restartInfo,fieldStepLabel,auditionWindow,speed,minutes,shooter,firstKickerOptions,chooseFirstKicker,shootoutPreview,seriesStake,kickout};
+return {create,plan,movePadOpen,setMovePad,nudgePlan,clearPlan,target,clearTarget,opts,movementAlternatives,anchorPreview,actionEnergy,attackDistance,shotAimValue,setShotAim,shotLane,explainOption,canAffordAction,learnedAvailability,receivers,receiverChoices,stageYardPartner,suggestYardPartner,passingGuide,directPassLane,openPassFilter,setOpenPassFilter,fogView,windPreview,receivingPreview,availableReceiver,commit,complete,resumeStorm,half,halftimeEnergy,halftimeFitness,snap,active,own,restartInfo,fieldStepLabel,auditionWindow,speed,minutes,shooter,firstKickerOptions,chooseFirstKicker,shootoutPreview,seriesStake,kickout};
 });
