@@ -395,8 +395,22 @@
  function eligible(s,c,f,key){
   return !!(c&&f&&key===f.key&&s.day>=f.day&&lineupReady(s,c)&&c.results.at(-1)?.day!==s.day&&number(c.budget)&&c.budget>=wages(c));
  }
+ function fixtureIncome(c,f,own,theirs){
+  return (f.home?150:120)+(own>theirs?90:own===theirs?45:20)+level(c)*15;
+ }
+ function fixtureBudgetPreview(s){
+  const c=state(s),f=next(s);
+  if(!c||!f||!number(c.budget)||s.pendingMatch)return null;
+  const wage=wages(c),before=c.budget,shortfall=Math.max(0,wage-before);
+  const trained=c.training?.fixture===f.key&&c.training.cost===clinicPrice?clinicPrice:0;
+  const outcomes=shortfall?[]:[[0,1,'loss'],[0,0,'draw'],[1,0,'win']].map(([own,theirs,id])=>{
+   const ingress=fixtureIncome(c,f,own,theirs),after=before+ingress-wage;
+   return {id,income:ingress,after};
+  });
+  return outcomes.some(x=>!number(x.after))?null:{fixture:f.key,before,wage,trained,shortfall,outcomes};
+ }
  function settleRound(s,c,f,score,extra={}){
-  const [own,theirs]=score,wage=wages(c),income=(f.home?150:120)+(own>theirs?90:own===theirs?45:20)+level(c)*15;
+  const [own,theirs]=score,wage=wages(c),income=fixtureIncome(c,f,own,theirs);
   const rem=c.budget+income-wage;if(!number(rem))return null;
   const result={key:f.key,round:f.round,day:s.day,score:[...score],plan:c.plan,starters:[...c.lineup],before:c.budget,income,wage,after:rem,...extra};
   const t=c.training;
@@ -475,5 +489,5 @@
   return settleRound(s,c,f,[own,theirs],{mode:'simulated',...preview});
  }
 
- return {offers,plans,gate,purchasePath,worldClubOpportunity,quote,acquire,state,purchaseReceipt,age,selectPlan,swap,next,play,simulationChances,seasonObjective,loanOptions,loanPreview,loanPlayer,recallPreview,recallLoan,lineupReady,lineupStatus,lineupPreview,clinicPrice,clinicOptions,lineupWeatherEffect,trainYoung,roundBudget,seasonBudget,fixtureConditions,createMatch,canRecord,recordMatch,standings,verdict,growthPreview,mentorOptions,selectMentor,rollPreview,successionOptions,pickSuccession,roll,archiveLookup,archiveBudget,archivedRounds,honours,season,level,levels,wages};
+ return {offers,plans,gate,purchasePath,worldClubOpportunity,quote,acquire,state,purchaseReceipt,age,selectPlan,swap,next,play,simulationChances,seasonObjective,loanOptions,loanPreview,loanPlayer,recallPreview,recallLoan,lineupReady,lineupStatus,lineupPreview,clinicPrice,clinicOptions,lineupWeatherEffect,trainYoung,roundBudget,seasonBudget,fixtureBudgetPreview,fixtureConditions,createMatch,canRecord,recordMatch,standings,verdict,growthPreview,mentorOptions,selectMentor,rollPreview,successionOptions,pickSuccession,roll,archiveLookup,archiveBudget,archivedRounds,honours,season,level,levels,wages};
 });
