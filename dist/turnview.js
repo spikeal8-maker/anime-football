@@ -1578,6 +1578,11 @@ function ui(){
   const districtBreak=Tactics.districtBreak(g);
   const coach=m.worldCoach&&Tactics.valid(m.worldCoach.from)?
    '<p class="muted">Задача играющего тренера: смени тактику и '+(m.score[0]>m.score[1]?'сохрани лидерство':'улучши разницу голов')+'.</p>':'';
+  const shape=Squad.halfShapeOptions(g);
+  const shapeChoice=shape?.candidates.length?'<details class="match-tactics half-shape"'+(shape.selected?' open':'')+'><summary>Схема: '+Squad.form[shape.from].name+' → '+Squad.form[shape.to].name+'</summary>'+
+   '<small>'+(shape.dest==='MF'?'Оттяни одного форварда в полузащиту.':'Подними одного полузащитника в атаку.')+' Игроки перестроятся после свистка.</small>'+
+   '<div class="row">'+shape.candidates.map(p=>'<button data-turn="halfShape:'+p.id+'" aria-pressed="'+(p===shape.selected)+'">'+buttonText(p.name)+'</button>').join('')+
+   (shape.selected?button('halfShape:keep','Оставить прежнюю схему','quiet'):'')+'</div></details>':'';
   const tactic=show||districtBreak?'<section class="match-tactics"><strong>Тактика второго тайма</strong>'+coach+'<small>'+cur.description+'</small><div class="row">'+
    (districtBreak??Object.keys(Tactics.plans)).map(k=>'<button data-turn="plan:'+k+'" aria-pressed="'+(Tactics.plans[k]===cur)+'">'+Tactics.plans[k].name+'</button>').join('')+'</div></section>':'';
   const saved=show&&m.subs.length?'<div class="turn-sub-log">'+m.subs.map(e=>'↑ '+e.in+' · ↓ '+e.out).join('<br>')+'</div>':'';
@@ -1585,7 +1590,7 @@ function ui(){
   const captain=leader?'<section class="match-tactics captain-talk"><strong>Капитан · '+leader.name+'</strong>'+(talk?'<small role="status" tabindex="-1">'+talk.name+' поддержал игроков на поле: мотивация +'+talk.mot+', стресс −'+talk.stress+'.</small>':'<small>Один разговор за матч; настрой меняется только у партнёров на поле.</small>'+button('rally','Поддержать команду','quiet'))+'</section>':'';
   const tabButton=(key,icon,label,enabled=true)=>'<button data-turn="halfView:'+key+'" class="turn-pick half-tab" aria-pressed="'+(R.halfView===key)+'" aria-label="'+label+'"'+(enabled?'':' disabled')+'>'+matchIcon(icon)+'<span>'+label+'</span></button>';
   const tools=show?'<nav class="half-tabs" aria-label="Подготовка второго тайма">'+tabButton('tactic','aim','Тактика')+tabButton('subs','people','Замены '+(3-m.subs.length))+tabButton('captain','hold','Капитан',!!leader)+'</nav>':districtBreak?'<nav class="half-tabs district-half-tab" aria-label="Подготовка второго тайма">'+tabButton('tactic','aim','Сменить тактику')+'</nav>':'';
-  const content=R.halfView==='tactic'?tactic:R.halfView==='subs'?saved+options:R.halfView==='captain'?captain:'';
+  const content=R.halfView==='tactic'?tactic+shapeChoice:R.halfView==='subs'?saved+options:R.halfView==='captain'?captain:'';
   P.innerHTML='<div class="half-dock">'+(R.breakError?'<p role="alert">Не удалось сохранить. Перерыв и состав не изменились; повтори действие.</p>':'')+'<div class="half-heading"><div class="turn-info"><strong>Перерыв</strong><small>'+(show||districtBreak?'Тактика: '+cur.name:'Команды меняются воротами.')+'</small></div>'+button('half',g.extra?'Второй дополнительный тайм':'Второй тайм','primary')+'</div>'+tools+'</div>'+
    (content?'<div class="half-options">'+content+'</div>':'<p class="half-rest">'+(!g.short&&!g.extra?'При выходе на поле игроки первого тайма восстановят до 15 энергии.':'После перерыва команды меняются воротами.')+'</p>');
 
@@ -1770,7 +1775,7 @@ function applyBreak(change,after=null,focus=null){
 function action(value){
  const locked=arguments[1]===true;
  if(!R)return;const {g,m}=R;
- if(!locked&&R.opts.exclusive&&/^(?:play:|series(?:-first)?:|subin:|plan:|half$|rally$|resumeStorm$|retryResult$)/.test(value)){
+ if(!locked&&R.opts.exclusive&&/^(?:play:|series(?:-first)?:|subin:|plan:|halfShape:|half$|rally$|resumeStorm$|retryResult$)/.test(value)){
   const view=R,serial=g.serial,phase=g.phase;
   return view.opts.exclusive(()=>R===view&&R.g===g&&R.g.serial===serial&&R.g.phase===phase&&action(value,true));
  }
@@ -1831,8 +1836,9 @@ function action(value){
   ui();R.panel.querySelector('[data-turn="'+value+'"]')?.focus({preventScroll:true});return;
  }
  if(value==='rally'&&!R.manual){applyBreak(Squad.rally,null,'.captain-talk [role=status]');return}
- if(value==='half'&&!R.manual){applyBreak(T.half,()=>{R.subOut=null;R.halfView=null},'#turn-panel');return}
+ if(value==='half'&&!R.manual){applyBreak(q=>{Squad.applyHalfShape(q);return T.half(q);},()=>{R.subOut=null;R.halfView=null},'#turn-panel');return}
  if(g.phase==='half'&&!R.manual){const [name,out,into]=value.split(':');
+  if(name==='halfShape'){applyBreak(q=>Squad.chooseHalfShape(q,out),null,out==='keep'?'.half-shape summary':'[data-turn="halfShape:'+out+'"]');return;}
   if(name==='plan'){applyBreak(q=>Tactics.swap(q,out),null,'[data-turn="plan:'+out+'"]');return;}
   if(name==='subout'&&Squad.changes(g,out).length){R.subOut=out;ui();R.panel.querySelector('.turn-picker h3')?.focus({preventScroll:true});if(R.panel.querySelector('.half-options'))R.panel.querySelector('.half-options').scrollTop=0;return}
   if(name==='subin'&&R.subOut===out){applyBreak(q=>Squad.substitute(q,out,into),()=>{R.subOut=null},'[data-turn="half"]');return;}

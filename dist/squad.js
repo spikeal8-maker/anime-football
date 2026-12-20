@@ -161,12 +161,41 @@ function dress(s,m,key=s.formation,official=false){
  m.players=[...active,...m.players.filter(p=>p.team===1)];m.formation=key;m.clubKit=F.clubKit(s);m.captain=pickCaptain(active,s.captain)?.id;m.starter=preferred.id;m.bench=pool(s).filter(p=>!unavailable.includes(p.id)&&!active.some(q=>p.id===q.id)).map(p=>({...structuredClone(p),spacePass:F.canSpacePass(s,p),orbit:F.canOrbit(s,p),sprintMove:F.canSprintMove(s,p),rocket:F.canRocket(s,p),keeperWings:F.canKeeperWings(s,p),keeperDome:F.canKeeperDome(s,p),keeperGuard:F.canKeeperGuard(s,p),granite:F.canGranite(s,p),shield:F.canShield(s,p),anchor:F.canAnchor(s,p),comet:F.canComet(s,p),thunder:F.canThunder(s,p),phoenix:F.canPhoenix(s,p),vortex:F.canVortex(s,p),focusMove:F.canFocusMove(s,p),focusTwo:F.canFocusTwo(s,p),focusThree:F.canFocusThree(s,p),willMove:F.canWillMove(s,p),willTwo:F.canWillTwo(s,p),willThree:F.canWillThree(s,p),rhythmMove:F.canRhythmMove(s,p),rhythmTwo:F.canRhythmTwo(s,p),rhythmThree:F.canRhythmThree(s,p),experienceMove:F.canExperienceMove(s,p),experienceTwo:F.canExperienceTwo(s,p),experienceThree:F.canExperienceThree(s,p),balanceMove:F.canBalanceMove(s,p),balanceTwo:F.canBalanceTwo(s,p)}));m.subs=[];m.exited=[];
  return m
 }
+function halfShapeOptions(g){
+ const m=g?.m;
+ if(g?.phase!=='half'||g.extra||g.short||m?.half!==1||m.shapeRules!==1||m.official!==true||!m.fixture||m.storyCity||
+    !['433','442'].includes(m.formation)||!Array.isArray(m.players))return null;
+ const players=m.players.filter(p=>p.team===0);
+ const from=m.formation,to=from==='433'?'442':'433',moving=from==='433'?'FW':'MF',dest=from==='433'?'MF':'FW';
+ if(players.length!==11||players.some(p=>p.sentOff||!Number.isFinite(p.hy))||new Set(players.map(p=>p.id)).size!==11||
+    ['GK','DF','MF','FW'].some(role=>players.filter(p=>p.role===role).length!==form[from].slots.filter(slot=>slot.role===role).length))return null;
+ const candidates=players.filter(p=>p.role===moving&&!p.strain);
+ return {from,to,dest,candidates,selected:candidates.find(p=>p.id===g.halfShapePick)??null};
+}
+function chooseHalfShape(g,id){
+ const q=halfShapeOptions(g);
+ if(id==='keep'){if(!g.halfShapePick)return false;delete g.halfShapePick;return true;}
+ if(!q?.candidates.some(p=>p.id===id)||q.selected?.id===id)return false;
+ g.halfShapePick=id;return true;
+}
+function applyHalfShape(g){
+ const q=halfShapeOptions(g);if(!q?.selected)return false;
+ const m=g.m,players=m.players.filter(p=>p.team===0),slots=form[q.to].slots;
+ const role=p=>p===q.selected?q.dest:p.role;
+ for(const type of ['GK','DF','MF','FW']){
+  const group=players.filter(p=>role(p)===type).sort((a,b)=>a.hy-b.hy||a.slot-b.slot);
+  const target=slots.flatMap((slot,i)=>slot.role===type?[{...slot,i}]:[]).sort((a,b)=>a.y-b.y||a.i-b.i);
+  for(let j=0;j<group.length;j++){const p=group[j],v=target[j];Object.assign(p,{hx:v.x,hy:v.y,slot:v.i,role:type});}
+ }
+ m.formation=q.to;m.halfShape={from:q.from,to:q.to,id:q.selected.id,name:q.selected.name};
+ delete g.halfShapePick;return true;
+}
 function changes(g,id){if(g.phase!=='half'||g.extra||!(g.m.subs?.length<3)||g.short)return [];const p=g.m.players.find(p=>p.id===id&&p.team===0);if(!p||p.sentOff||p.entered>0)return [];return (g.m.bench||[]).filter(x=>x.role===p.role&&!g.m.players.some(q=>q.id===x.id)&&!g.m.exited.some(q=>q.id===x.id))}
 function substitute(g,outId,inId){
  const m=g.m, i=m.players.findIndex(x=>x.id===outId&&x.team===0),pl=changes(g,outId).find(p=>p.id===inId);
  if(i<0||!pl)return false;
- const out=m.players[i];m.exited.push({...out,exited:g.round});m.players[i]={...structuredClone(pl),team:0,number:shirt(pl.id,out.number),slot:out.slot,x:out.x,y:out.y,hx:out.hx,hy:out.hy,spent:0,entered:g.round};
+ const out=m.players[i];if(g.halfShapePick===outId)delete g.halfShapePick;m.exited.push({...out,exited:g.round});m.players[i]={...structuredClone(pl),team:0,number:shirt(pl.id,out.number),slot:out.slot,x:out.x,y:out.y,hx:out.hx,hy:out.hy,spent:0,entered:g.round};
  if(m.owner===outId)m.owner=inId;if(m.control===outId)m.control=inId;m.bench=m.bench.filter(p=>p.id!==inId);m.subs.push({out:out.name,in:pl.name,outId,inId});return true
 }
-return {settleInjuries,settleBenchMorale,benchMoraleStatus,suspension,matchPlan,cityLineupOption,approvedLineupTrial,lineupReadiness,recoveryReplacement,discipline,clubCaptain,appoint,matchCaptain,rally,limit,form,reserves,ensure,pool,loaned,contractCount,known,sheet,shape,select,replace,dress,shirt,changes,substitute};
+return {settleInjuries,settleBenchMorale,benchMoraleStatus,suspension,matchPlan,cityLineupOption,approvedLineupTrial,lineupReadiness,recoveryReplacement,discipline,clubCaptain,appoint,matchCaptain,rally,limit,form,reserves,ensure,pool,loaned,contractCount,known,sheet,shape,select,replace,dress,shirt,halfShapeOptions,chooseHalfShape,applyHalfShape,changes,substitute};
 });
