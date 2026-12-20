@@ -1846,3 +1846,5 @@ body:has(#root>.story-opening):not(:has(#yard-mobile-nav[aria-expanded=true]))>#
 
 #turn-panel .match-command-grid .match-first-pass{grid-column:1/-1;min-height:44px;border-color:#fbd68a;background:#4e3a22;color:#fff0ca}
 #turn-panel .match-command-grid .match-first-pass .match-command-word{white-space:normal;font-weight:800;text-align:left}
+
+.yard-next-goal{margin:.25rem 0 .45rem;padding:.38rem .5rem;background:#273e32;color:#fff0ce;border-inline-start:2px solid #ffd486;line-height:1.3}

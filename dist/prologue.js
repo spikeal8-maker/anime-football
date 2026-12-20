@@ -689,7 +689,7 @@ window.YardPrologue=(()=>{
    '<div class="yard-window"'+weatherClass+'>'+picture+interviewArt+
    (interview?'':'<div class="yard-scrim"></div>'+sky.label+resultTitle+voice)+
    '<p class="yard-reader">'+name+((painted||interview)?' остаётся рядом, пока София подводит итог.':win?(alias?' даёт пять игроку «'+alias+'».':' даёт Алексу пять.'):draw?(alias?' пожимает руку игроку «'+alias+'».':' пожимает Алексу руку.'):(alias?' кладёт руку на плечо игроку «'+alias+'».':' кладёт руку Алексу на плечо.'))+'</p></div>'+
-   '<div class="yard-actions">'+(interview?voice:'')+upNext+'<div class="yard-places">'+
+   '<div class="yard-actions">'+(interview?voice:'')+'<p class="yard-next-goal"><b>Зачем играть дальше?</b> Дерби показало, что двор ещё играет. Чтобы площадка не опустела, выбери, кто поможет собрать следующую встречу: ребята или тренер.</p>'+upNext+'<div class="yard-places">'+
    route('open','Открыть тренировки','borrow')+route('trial','Позвать тренера','right')+'</div>'+
    review+netAction+ballReturn+(debrief?.receipt?'<p class="road-choice-receipt" role="status">'+debrief.receipt+'</p>':debrief?.choices?'<details class="form-details"><summary>Поговорить после матча: '+debrief.name+'</summary><div class="yard-debrief-choices">'+Object.entries(debrief.choices).map(([id,o])=>'<button type="button" class="quiet" data-action="yardDebrief:'+id+'"><b>'+o.label+'</b>'+(Number.isInteger(o.delta)?'<small>'+o.statLabel+': '+(o.delta?o.before+' → '+o.after:'без изменения')+'</small>':'')+'</button>').join('')+'</div></details>':'')+(report?'<button class="yard-give-back quiet" type="button" data-action="openYardReport">'+icons.hold+'Протокол матча</button>':'')+'</div></section>';
  }
