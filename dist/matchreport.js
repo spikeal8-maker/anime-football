@@ -207,6 +207,15 @@ function districtOpponentRead(s,fixture){
  if(forward>=3&&forward*3>=unique.size*2)return {matchId:r.id,plan:'block',count:forward,total:unique.size,kind:'forward'};
  return null;
 }
+function yardFirstGoal(report){
+ if(report?.kind!=='yard'||report.partial!==false||!Number.isSafeInteger(report.score?.[0])||report.score[0]<1||!Array.isArray(report.turns))return null;
+ const r=report.turns.find(x=>x?.goal==='our');
+ const map=goalMap(r);
+ if(!map||r.score?.[0]!==1||typeof map.scorer!=='string'||!map.scorer||
+  !Number.isSafeInteger(r.event)||r.event<0||!Number.isSafeInteger(r.minute)||r.minute<0||r.minute>150||
+  report.turns.filter(x=>x.event===r.event).length!==1)return null;
+ return {scorer:map.scorer,event:r.event,minute:r.minute};
+}
 function yardLearning(report){
  if(report?.kind!=='yard'||!Array.isArray(report.turns))return null;
  const rows=report.turns.filter(x=>Number.isSafeInteger(x?.event)&&x.event>=0&&Number.isSafeInteger(x.minute)&&x.minute>=0);
@@ -251,5 +260,5 @@ function savePractice(s,key,value){
 }
 const all=s=>s.matchReports??[];
 const find=(s,id)=>all(s).find(x=>x.id===id)??null;
-return {record,all,find,managerReport,cityReport,leagueReport,nationalDebutReport,recruitReport,seriesRows,goalMap,yardReport,districtScout,districtScoutArchive,districtOpenArchive,districtHalfReceipt,formationReview,districtOpponentRead,districtScoutObjective,districtPassPending,districtPassMap,yardLearning,practiceKey,practiceSeed,practiceSample,practiceReceipt,savePractice}
+return {record,all,find,managerReport,cityReport,leagueReport,nationalDebutReport,recruitReport,seriesRows,goalMap,yardReport,districtScout,districtScoutArchive,districtOpenArchive,districtHalfReceipt,formationReview,districtOpponentRead,districtScoutObjective,districtPassPending,districtPassMap,yardFirstGoal,yardLearning,practiceKey,practiceSeed,practiceSample,practiceReceipt,savePractice}
 });
