@@ -80,7 +80,7 @@ const matchIcons={
 };
 function matchIcon(k){return '<svg class="match-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+matchIcons[k]+'</svg>'}
 const quickText={
- run:['move','Бег'],cover:['move','Сдвиг'],retreat:['retreat','Отойти'],shadow:['shadow','Сдержать'],'lane-read':['intercept','Линия'],shot:['shot','Удар'],
+ run:['move','Бег'],cover:['move','Сдвиг'],retreat:['retreat','Отойти'],shadow:['shadow','Сдержать'],close:['tackle','Закрыть угол'],'lane-read':['intercept','Линия'],shot:['shot','Удар'],
  hold:['hold','Удержать'],tackle:['tackle','Отбор'],slide:['slide','Подкат'],save:['save','Сейв'],
  pass:['pass','Пас'],longpass:['lob','Длинный'],loft:['lob','Длинный'],through:['lead','На ход'],lob:['lob','Навес'],cross:['lob','Навес'],
  header:['shot','Головой'],dragon:['aim','Дракон'],'restart-short':['whistle','Коротко'],'restart-long':['lob','Длинный'],
@@ -92,7 +92,7 @@ function movementCaption(option,planned){
  if(option.id==='run'||option.id==='cover')return [planned?'play':quickText[option.id][0],quickText[option.id][1]];
  return null;
 }
-function splitQuickActions(act,preferred,pinDragon=false){
+function splitQuickActions(act,preferred,pinDragon=false,pinClose=false){
  if(act.length<=4)return [act,[]];
  const pick=(ids)=>act.find(x=>ids.includes(x.id)&&!x.tired)||act.find(x=>ids.includes(x.id));
  const retreat=act.find(x=>x.id==='retreat'&&!x.tired);
@@ -100,6 +100,11 @@ function splitQuickActions(act,preferred,pinDragon=false){
  const lane=act.find(x=>x.id==='lane-read'&&!x.tired);
  const dragon=pinDragon&&act.some(x=>x.id==='shot'&&!x.tired)?act.find(x=>x.id==='dragon'&&x.super&&!x.tired):null;
  const compact=retreat||shadow||lane?[pick(['cover']),pick(['tackle','save','slide']),retreat,lane||shadow||pick(['close'])].filter(Boolean):[pick(['run','cover']),preferred||pick(['pass','shortStart']),pick(['shot','header','free-near']),dragon||pick(['hold','tackle','save','slide'])].filter(Boolean);
+ const guard=pinClose?act.find(x=>x.id==='close'&&!x.tired):null;
+ if(guard&&!compact.includes(guard)){
+  if(compact.length<4)compact.push(guard);
+  else compact[compact.findIndex(x=>!['cover','tackle','save'].includes(x.id))]=guard;
+ }
  for(const x of act)if(compact.length<4&&!compact.includes(x))compact.push(x);
  return [compact,act.filter(x=>!compact.includes(x))];
 }
@@ -1520,7 +1525,8 @@ function ui(){
 
  const preferred=attacking&&g.target?recommendedPass(g,g.target,R.openTargets,R.targetOrder):null;
  const picked=preferred&&act.find(x=>x.id===preferred.id&&x.to===g.target&&!x.tired);
- let [quick,more]=splitQuickActions(act,picked,m.storyFixture==='street'&&attacking&&!g.restart);
+ const defenderForecast=m.storyFixture==='yard'&&!R.picker&&!attacking?T.defendingShotChoices(g,act):null;
+ let [quick,more]=splitQuickActions(act,picked,m.storyFixture==='street'&&attacking&&!g.restart,!!defenderForecast);
  const advancePass=more.find(x=>x.id==='through'&&derbyTradeoff(g,x));
  if(advancePass&&!quick.some(x=>x.id==='shot'||x.id==='header')){
   const replace=quick.length===4?quick.findIndex(x=>!['run','hold','pass','through'].includes(x.id)&&x!==picked):-1;
@@ -1544,9 +1550,11 @@ function ui(){
   const full=x.label+(receiver?' → '+receiver.name:outlet?' → '+outlet.name:x.laneTarget?' · линия к '+F.get(m,x.laneTarget).name:'')+(x.d?' · '+Math.round(x.d)+' м':'')+
    (x.tired?' · мало энергии':energyLabel(x))+(x.patternPenalty?' · соперник прочитал два последних паса · −'+Math.round(x.patternPenalty*100)+' п. п.':'')+(x.patternBypass?' · в свободную зону мимо защитника · +'+Math.round(x.patternBypass*100)+' п. п.':'')+(x.foulOnMiss?' · фол '+Math.round((1-x.p)*x.foulOnMiss*100)+'%':'')+
    (x.rhythmBonus?' · Ритм I':'')+(x.linkRhythmBonus?' · Ритм III':'')+(x.pressureRhythmBonus?' · Ритм II':'')+(x.yardFinishBonus?' · Удар после связки':'')+(x.willBonus?' · Воля I':'')+(x.linkWillBonus?' · Воля III':'')+(x.pressureWillBonus?' · Воля II':'')+(x.experienceBonus?' · Опыт I':'')+(x.linkExperienceBonus?' · Опыт III':'')+(x.pressureExperienceBonus?' · Опыт II':'')+(x.balanceBonus?' · Баланс I':'')+(x.pressureBalanceBonus?' · Баланс II':'')+(x.linkFocusBonus?' · Фокус III':'')+(x.pressureFocusBonus?' · Фокус II':'')+(chance==='ОФС'?' · офсайд':chance==='Позиция'?'':' · шанс '+Math.round(x.p*100)+'%');
-  const label=buttonText(full),candidate=quickShortcut(x);
+  const forecast=defenderForecast?.choices.find(q=>q.id===x.id);
+  const defensiveNote=forecast?'Гол соперника: '+Math.round(forecast.chance*100)+'%':null;
+  const label=buttonText(full+(defensiveNote?' · '+defensiveNote:'')),candidate=quickShortcut(x);
   const shortcut=!R.moreActions&&candidate&&!R.visibleMoves.slice(0,i).some(o=>quickShortcut(o)===candidate)?candidate:'';
-  const trade=!variants?derbyTradeoff(g,x):null;
+  const trade=!variants?(derbyTradeoff(g,x)??(defensiveNote?{title:short,note:defensiveNote}:null)):null;
   const word=trade?.title??(R.moreActions?x.label:short);
   return '<button class="turn-opt match-command'+(trade?' match-tradeoff':'')+((!trade&&(picked?x===picked:i===0))?' primary':'')+(x.super?' special':'')+'" data-turn="play:'+g.serial+':'+x.id+':'+(x.to||'')+'" title="'+label+(shortcut?' · '+(shortcut==='Space'?'Пробел':shortcut):'')+'" aria-label="'+label+'"'+(shortcut?' aria-keyshortcuts="'+shortcut+'"':'')+(x.tired?' disabled':'')+'><span class="match-command-icon">'+matchIcon(icon)+'<b>'+chance+'</b></span><span class="match-command-word">'+buttonText(word)+(trade?'<small class="match-tradeoff-note">'+buttonText(trade.note)+'</small>':'')+'</span></button>';
  };
@@ -1572,7 +1580,7 @@ function ui(){
  const restartAims=!variants&&g.restart?.kind==='free'&&shots.length;
 
  const readCue=!R.picker&&lane?.read?'<p class="yard-read-lane" role="status"><b aria-hidden="true">∕∕</b> Защита ждёт короткий пас по этой линии. На передачу на ход этот штраф не действует.</p>':'';
- const yardCue=aimedStrike?'':firstPass?'Выбери, что важнее: сохранить мяч, продвинуться или сыграть на партнёра. Соперник ответит только после твоего действия.':!R.picker?yardMatchCue(g,R.visibleMoves,act,variants):'';
+ const yardCue=aimedStrike?'':defenderForecast&&!variants?'Соперник может пробить. На позиционных действиях показан шанс его гола.':firstPass?'Выбери, что важнее: сохранить мяч, продвинуться или сыграть на партнёра. Соперник ответит только после твоего действия.':!R.picker?yardMatchCue(g,R.visibleMoves,act,variants):'';
  const distance=!R.picker&&!variants&&m.storyFixture==='street'?T.attackDistance(g):null;
  const distanceHint=distance?'<p class="district-shot-range" aria-label="До ворот '+Math.ceil(distance.metres)+' м. Для удара нужно приблизиться на '+Math.ceil(distance.needed)+' м">До ворот <b>'+Math.ceil(distance.metres)+' м</b> · для удара ещё '+Math.ceil(distance.needed)+' м</p>':'';
 
