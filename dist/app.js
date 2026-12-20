@@ -540,7 +540,9 @@ function career(){
   const yardRole=Object.hasOwn(Story.yardRoles,s.campaign.yardSettings?.role??'')?Story.yardRoles[s.campaign.yardSettings.role].role:null;
   const debutRole=plan?.slots.find(slot=>slot.id==='P09')?.role;
   const roleAtKickoff=plan?{yard:yardRole?positionNames[yardRole]:null,city:debutRole?positionNames[debutRole]:null,task:Story.cityDebutTask(debutRole)?.label}:null;
-  root.innerHTML=YardPrologue.cityEntry(Story.cityRoutes,s.coins,s.campaign.city?.route,f,!!next,s.campaign.district?.finish,Presentation.read(s).reduce,finalDistrict,report?.kind==='district',Presentation.read(s).weatherFX,s.campaign.city,{borrow:Story.cityGearPreview(s,'borrow'),repair:Story.cityGearPreview(s,'repair')},readiness,roleAtKickoff,roadState==='city-debut'?cityRoleControls():'',Story.heroAlias(s))+
+  const visual=Presentation.read(s),rival=officialRivalTactic(f?.opponent);
+  const warmup=roadState==='city-debut'&&!visual.lite&&!visual.contrast?{key:rival,tip:Tactics.rivals[rival].tip}:null;
+  root.innerHTML=YardPrologue.cityEntry(Story.cityRoutes,s.coins,s.campaign.city?.route,f,!!next,s.campaign.district?.finish,Presentation.read(s).reduce,finalDistrict,report?.kind==='district',Presentation.read(s).weatherFX,s.campaign.city,{borrow:Story.cityGearPreview(s,'borrow'),repair:Story.cityGearPreview(s,'repair')},readiness,roleAtKickoff,roadState==='city-debut'?cityRoleControls():'',Story.heroAlias(s),warmup)+
    auditionCityReceipt(finalDistrict)+'<details class="yard-district-more"><summary>Итоги Кубка районов</summary>'+districtCard()+'</details>'+'<div class="home-links city-entry-links">'+(blocked?'':btn('goteam','Состав','quiet'))+btn('openLeague','Календарь','quiet')+'</div>';mountPracticeArt();return;
  }
  const debut=Story.cityDebrief(s);
@@ -679,6 +681,7 @@ function leagueVenuePreview(f){
  const alt=key==='lisbon-harbor-overhead'?'Красный мост, крыши Лиссабона и маяк вокруг футбольного поля':key==='north-port-overhead'?'Маяк, море и синие трибуны за футбольным полем':key==='district-garden-snow'?'Заснеженные деревья и светящиеся фонари вокруг поля':key==='district-garden-overhead'?'Фонари, деревья и беседка вокруг поля':'Трибуны домашней «Авроры» вокруг поля';
  return '<figure class="fixture-venue-preview" data-venue-preview="'+key+'"><img src="'+reportEscape(src)+'" alt="'+alt+'" width="1240" height="698" loading="lazy" decoding="async"><figcaption>'+reportEscape(f.venue)+'</figcaption></figure>';
 }
+function officialRivalTactic(opponent){return Tactics.rivalKey(opponent?.style||'Контратаки');}
 function leagueRivalPreview(f){
  const prefs=Presentation.read(s);
  if(!f||prefs.lite||prefs.contrast||f.home!=='sora'||f.away!=='ray'||f.opponent?.name!=='Сора Сити'||
@@ -1663,7 +1666,7 @@ function start(first=false,fixture=null,cup=false,road=null){
  const seed=(Date.now()^Math.imul(++s.nextMatch,2654435761))>>>0;
  const opponent=road?League.club(road.club):fixture?.opponent,arena=road?.arena||fixture?.arena||(s.day%2?'aurora':'port');
  const m=F.match({...s,weather:road?roadWeather(s.day,road):fixture?.weather??F.forecastWeather(s.day,arena)},opponent?League.opponentRows(rows,opponent):rows,seed);
- if(!first)m.rivalPlan=Tactics.rivalKey(opponent?.style||'Контратаки');
+ if(!first)m.rivalPlan=officialRivalTactic(opponent);
  m.arena=arena;if(fixture){m.surface=fixture.surface??m.arena;if(fixture.place)m.fixturePlace=fixture.place;m.kickoffLight=Stadium.fixtureLight(fixture);}m.opponentName=opponent?.name||'Норд Юнайтед';if(fixture?.community)m.communityKey=fixture.key;else if(fixture?.neutral)m.worldKey=fixture.key;else if(cup)m.cupKey=fixture.key;else m.fixture=fixture?.key;m.stadium=Stadium.snapshot(s,fixture);if(m.stadium)m.homeSupport=Stadium.crowdSupport(m);
  if(!first){if(!Squad.dress(s,m,s.formation,!!fixture&&!fixture.community)){toast('Для официального матча не хватает доступных игроков.');return}m.starter=m.control}m.venue=fixture?.venue||(s.day%2?'Аврора':'Северный порт');
  if(m.fixture&&!first){const debut=WorldFinal.managerKickoff(s,m);if(debut)m.managerDebut=debut;const coaching=WorldFinal.coachKickoff(s,m);if(coaching)m.worldCoach=coaching;}

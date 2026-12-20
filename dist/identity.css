@@ -1884,3 +1884,13 @@ body:has(#root>.story-opening):not(:has(#yard-mobile-nav[aria-expanded=true]))>#
 .district-stakes ul{list-style:none;margin:.16rem 0 0;padding:0;display:flex;flex-wrap:wrap;gap:.12rem .6rem;font-size:.76rem}
 .district-stakes li{white-space:nowrap}
 .audition-plan>div{grid-template-columns:repeat(3,minmax(0,1fr))}
+
+.city-warmup-layer{visibility:hidden;pointer-events:none}
+[data-city-warmup][data-district-warmup-art=ready] .city-warmup-layer{visibility:visible}
+[data-city-warmup][data-district-warmup-art=ready] .city-warmup-fallback{display:none}
+[data-city-warmup] .yard-anime-sprite :is(.district-stance,.district-stride) image{opacity:1}
+[data-city-warmup] .yard-practice-vector{display:none}
+.yard-city:not(.yard-short) [data-city-warmup] [data-district-footwork] :is(.district-stance,.district-stride){animation:district-plant .95s steps(1,end) both;animation-delay:calc(.27s + var(--beat,0)*.12s)}
+.yard-city:not(.yard-short) [data-city-warmup] [data-district-footwork] .district-stride{animation-name:district-stride-cel}
+.city-warmup-note{font-size:.78rem;color:#d9edda}
+@media(prefers-reduced-motion:reduce){[data-city-warmup] :is(.district-demo-run,.district-demo-ball,[data-district-footwork] *){animation:none!important}}
