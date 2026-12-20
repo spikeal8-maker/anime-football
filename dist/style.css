@@ -680,6 +680,12 @@ body.in-turn>#tabs{display:none}
 .match-resume-meta{margin:.2rem 0;color:#c6e4dc;font-size:clamp(.72rem,2.9vw,.86rem);line-height:1.25;overflow-wrap:anywhere}
 
 @media (prefers-reduced-motion: no-preference) {
- .yard-keeper-slide{animation:yard-keeper-reposition .42s .28s both ease-out}
+ .yard-keeper-slide,.yard-barrier-slide{animation:yard-keeper-reposition .38s .80s both ease-out}
+ .yard-keeper-catch{animation:yard-keeper-catch .28s .64s ease-out both;transform-origin:0 16px}
+ .yard-blockers-finale{animation:yard-blockers-exit .24s .82s ease-out both}
+ @keyframes yard-keeper-catch{0%,100%{transform:none}55%{transform:translateY(1px) scaleY(.87)}}
+ @keyframes yard-blockers-exit{from{opacity:1}to{opacity:0}}
  @keyframes yard-keeper-reposition{from{transform:translateX(var(--keeper-from))}to{transform:translateX(0)}}
 }
+
+@media(prefers-reduced-motion:reduce){.yard-blockers-finale{display:none}}

@@ -2035,7 +2035,7 @@ test('Offline worker caches only the game shell, keeps online responses, and doe
   const m=keys.get(k);return {put:async(k,v)=>m.set(k,v),match:async k=>m.get(k)};
  }};
  const stored={ok:true,status:200,headers:{get:()=> 'text/html'},tag:'cached',
-  clone(){return {...this,text:async()=>'<small id="game-release" data-release="0880">'};}};
+  clone(){return {...this,text:async()=>'<small id="game-release" data-release="0881">'};}};
  const online={ok:true,status:200,tag:'online'},unprocessable={ok:false,status:404},outage={ok:false,status:503};
  let incoming=stored,repair=stored;const requests=[];
  const context={URL,AbortController,setTimeout,clearTimeout,caches:cache,self:{location:{origin},clients:{claim:async()=>{}},addEventListener:(k,f)=>events[k]=f},
@@ -3083,13 +3083,13 @@ test('Offline status is reported by the controlling worker for its own cache, no
  const vm=require('node:vm'),source=fs.readFileSync('dist/offline-worker.js','utf8'),origin='https://game.example';
  const handlers={};let wanted=[],answer,available=false;
  vm.runInNewContext(source,{URL,self:{location:{origin},addEventListener:(k,f)=>{handlers[k]=f}},
-  caches:{match:async(url,{cacheName})=>{wanted.push([url,cacheName]);return available?{ok:true,headers:{get:()=>'text/html'},text:async()=>'<small id="game-release" data-release="0880">'}:undefined;}}});
+  caches:{match:async(url,{cacheName})=>{wanted.push([url,cacheName]);return available?{ok:true,headers:{get:()=>'text/html'},text:async()=>'<small id="game-release" data-release="0881">'}:undefined;}}});
  const ask=async(data='offline-copy-status')=>{let work;handlers.message({data,ports:[{postMessage:x=>{answer=x}}],waitUntil:x=>{work=x}});await work;};
  await ask('other');assert.equal(wanted.length,0);
- await ask();assert.equal(answer.cached,false);assert.equal(answer.release,'0880');
+ await ask();assert.equal(answer.cached,false);assert.equal(answer.release,'0881');
  available=true;await ask();assert.equal(answer.cached,true);
- assert.deepEqual(wanted,[[origin+'/','rising-stars-shell-0880'],[origin+'/','rising-stars-shell-0880']]);
- const html=fs.readFileSync('dist/index.html','utf8');assert.match(html,/data-release="0880"/);
+ assert.deepEqual(wanted,[[origin+'/','rising-stars-shell-0881'],[origin+'/','rising-stars-shell-0881']]);
+ const html=fs.readFileSync('dist/index.html','utf8');assert.match(html,/data-release="0881"/);
  assert.match(html,/а не текущая/);
 });
 test('Pass chooser can rank recipients by exact affordable legal chance without making a decision',()=>{
@@ -4473,11 +4473,11 @@ test('A stale HTML release cannot replace the last working offline shell',async(
  vm.runInNewContext(source,{URL,self:{location:{origin},addEventListener:(k,f)=>{handlers[k]=f},clients:{claim(){}}},
   fetch:async()=>page(remote),
   caches:{open:async()=>({put:async(url,response)=>{saved=response;written.push(url)}}),
-   match:async()=>saved?.clone(),keys:async()=>['rising-stars-shell-0760','rising-stars-shell-0880'],delete:async key=>removed.push(key)}});
+   match:async()=>saved?.clone(),keys:async()=>['rising-stars-shell-0760','rising-stars-shell-0881'],delete:async key=>removed.push(key)}});
  const event=(type,data={})=>{let work;handlers[type]({...data,waitUntil:x=>{work=x}});return work;};
  await assert.rejects(event('install'),/release mismatch/);assert.deepEqual(written,[]);assert.deepEqual(removed,[]);
  saved=page('0760');await event('message',{data:'offline-copy-status',ports:[{postMessage:x=>answer=x}]});assert.equal(answer.cached,false);
- remote='0880';await event('install');assert.deepEqual(written,[origin+'/']);await event('activate');assert.deepEqual(removed,['rising-stars-shell-0760']);
+ remote='0881';await event('install');assert.deepEqual(written,[origin+'/']);await event('activate');assert.deepEqual(removed,['rising-stars-shell-0760']);
  await event('message',{data:'offline-copy-status',ports:[{postMessage:x=>answer=x}]});assert.equal(answer.cached,true);
 });
 
@@ -5452,7 +5452,7 @@ test('Hosted duel uses distinct invites, concealed choices, atomic turns, reload
  const DB={prepare(text){return {bind(...args){const stmt=sql.prepare(text);return {first:async()=>stmt.get(...args),run:async()=>({meta:{changes:Number(stmt.run(...args).changes)}})};}};}};
  const origin='https://game.example';
  const call=(path,method='GET',token=null,body,from=origin)=>worker.fetch(new Request(origin+path,{method,headers:{...(method==='POST'?{Origin:from}:{}),...(token?{Authorization:'Bearer '+token}:{})},body:body===undefined?undefined:JSON.stringify(body)}),{DB});
- const home=await call('/');assert.match(await home.text(),/data-release="0880"/);
+ const home=await call('/');assert.match(await home.text(),/data-release="0881"/);
  assert.equal((await call('/offline-worker.js')).status,200);assert.equal((await call('/duel-client.js')).status,200);
  assert.equal((await call('/api/duel','POST',null,undefined,'https://other.invalid')).status,403);
  const created=await call('/api/duel','POST');assert.equal(created.status,201);const {id,host,guest}=await created.json(),root='/api/duel/'+id;
@@ -5696,7 +5696,7 @@ test('Playing the intro preview neither reads nor overwrites the existing career
  node('#root').handlers.click({target:{closest:()=>({dataset:{action:'pickFirstBall:buy'}})}});
  assert.equal(access,0);assert.equal(JSON.parse(trial).coins,965);assert.match(node('#root').innerHTML,/Теперь мяч свой/);
  node('#root').handlers.click({target:{closest:()=>({dataset:{action:'leaveYardRoute'}})}});
- assert.equal(access,0);assert.equal(JSON.parse(trial).coins,965);assert.match(node('#root').innerHTML,/Три удара до темноты/);
+ assert.equal(access,0);assert.equal(JSON.parse(trial).coins,965);assert.match(node('#root').innerHTML,/Три гола до темноты/);
  const run=source=>vm.runInContext(source,c);
  run("nav('settings');act('previewReset')");
  assert.match(node('#root').innerHTML,/Сбросить только просмотр пролога/);
@@ -5725,7 +5725,7 @@ test('Yard training puts actionable goal zones in the same artwork and animates 
  assert.match(end,/3\/3/);assert.match(end,/data-action="roadInvite:ren"/);assert.doesNotMatch(end,/data-action="roadKick"/);
  assert.doesNotMatch(end,/yard-goal-hotspots|data-action="roadAim:/);
  assert.match(end,/<h2 id="yard-title">Кого позвать\?<\/h2>/);
- assert.doesNotMatch(end,/Три удара до темноты|Нажми на игрока или выбери ниже/);
+ assert.doesNotMatch(end,/Три гола до темноты|Нажми на игрока или выбери ниже/);
  const reloaded=drill(3,null,undefined,labels,null,Story.invites,true,'');
  assert.doesNotMatch(reloaded,/yard-goal-hotspots|data-action="roadAim:/);
  assert.match(reloaded,/data-action="roadInvite:leo"/);
@@ -9842,14 +9842,14 @@ test('Checking a release only links to a confirmed newer shell and never mutates
  const root=fs.readFileSync('dist/app.js','utf8'),start=root.indexOf('function releaseFromManifest(');
  const source=root.slice(start,root.indexOf('let installOffer=',start));
  const nodes=Object.fromEntries(['game-update-status','game-update-check','game-update-link','game-release'].map(id=>['#'+id,{isConnected:true,dataset:{release:'0760'}}]));
- let release='0880',fail=false;
+ let release='0881',fail=false;
  const ctx={AbortController,setTimeout,clearTimeout,URL,window:{location:{href:'https://game.example/?intro=1'}},$:key=>nodes[key],
   fetch:async (url,options)=>{assert.equal(url,'/game-release.txt');assert.equal(options.cache,'no-store');assert.equal(options.credentials,'omit');assert.equal(options.redirect,'error');if(fail)throw Error();return new Response(release+'\n',{headers:{'content-type':'text/plain'}});}};
  const run=require('node:vm').runInNewContext(source+';checkGameRelease',ctx);
  await run();assert.equal(nodes['#game-update-link'].href,'/play-current?intro=1');assert.equal(nodes['#game-update-link'].hidden,false);
  ctx.window.location.href='https://game.example/play-current?intro=1&scene=opening';await run();assert.equal(nodes['#game-update-link'].href,'/play-current?intro=1&scene=opening');
  release='0760';await run();assert.equal(nodes['#game-update-link'].hidden,true);assert.match(nodes['#game-update-status'].textContent,/последняя/);
- for(const invalid of ['0759','<small id="game-release" data-release="9999">','10000000','0880 extra']){
+ for(const invalid of ['0759','<small id="game-release" data-release="9999">','10000000','0881 extra']){
   release=invalid;await run();assert.equal(nodes['#game-update-link'].hidden,true);assert.match(nodes['#game-update-status'].textContent,/не изменились/);
  }
  fail=true;await run();assert.equal(nodes['#game-update-link'].hidden,true);assert.match(nodes['#game-update-status'].textContent,/не изменились/);
@@ -9868,7 +9868,7 @@ test('Loading the latest game keeps logic inline and fetches art separately, whi
  assert.equal(direct.status,200);assert.equal(direct.headers.get('cache-control'),'no-store');
  const on=await direct.text(),off=await canonical.text();
  const withoutSmallPortraits=h=>h.replace(/window\.RisingRosterPortraits=\{[^\n]+\};/,'').replace(/window\.RisingDerbyOpeningArt=\{[^\n]+\};\n/,'');
- assert.doesNotMatch(withoutSmallPortraits(on),/data:image\/webp;base64,Ukl/);assert.match(on,/data-release="0880"/);
+ assert.doesNotMatch(withoutSmallPortraits(on),/data:image\/webp;base64,Ukl/);assert.match(on,/data-release="0881"/);
  assert(Buffer.byteLength(off)-Buffer.byteLength(on)>240000);
  const firstMatch=JSON.parse(on.match(/window\.RisingDerbyOpeningArt=(\{[^\n]+\});/)[1]);
  assert.deepEqual(Object.keys(firstMatch),['surround','yard-turf-compact']);
@@ -9957,7 +9957,7 @@ test('First launch tells the story before showing ball choices or playing music;
  act('yardEffects');assert.match(read(),/data-action="yardEffects" aria-pressed="true">Звуки тренировки/);
  assert.equal(vm.runInContext('Story.roadStage(s)',c),'first-ball');assert.equal(audio.length,2);
  act('yardEffects');assert.match(read(),scene);
- act('yardEffects');act('pickFirstBall:borrow');assert.match(read(),/Мяч на один вечер/);act('leaveYardRoute');assert.match(read(),/Три удара до темноты/);
+ act('yardEffects');act('pickFirstBall:borrow');assert.match(read(),/Мяч на один вечер/);act('leaveYardRoute');assert.match(read(),/Три гола до темноты/);
  assert.match(read(),/aria-label="Звуки игры" aria-pressed="true"/);
  assert.equal(vm.runInContext('Presentation.read(s).volume',c),50);assert.equal(audio.length,2);
  const note=require('./dist/music').samples('intro');assert(note.length>22050*10&&note.some(x=>Math.abs(x)>.1));
@@ -11860,12 +11860,12 @@ test('Data saver skips first automatic offline download, but the player can requ
 });
 
 test('Explicit offline repair rebuilds only the exact active release for a non-preview tab',async()=>{
- const vm=require('node:vm'),handlers={},origin='https://game.example',html='<small id="game-release" data-release="0880">';
+ const vm=require('node:vm'),handlers={},origin='https://game.example',html='<small id="game-release" data-release="0881">';
  let downloaded=0,cache=null;
  vm.runInNewContext(fs.readFileSync('dist/offline-worker.js','utf8'),{URL,self:{location:{origin},addEventListener:(k,f)=>{handlers[k]=f}},
   fetch:async url=>{assert.equal(url,origin+'/index.html');downloaded++;return new Response(html,{headers:{'content-type':'text/html'}})},
   caches:{match:async()=>cache?.clone(),open:async()=>({put:async(url,r)=>{assert.equal(url,origin+'/');cache=r.clone();}})}});
- const repair=(url,release='0880')=>{let work;const replies=[];
+ const repair=(url,release='0881')=>{let work;const replies=[];
   handlers.message({data:{kind:'offline-copy-install',release},source:{url},ports:[{postMessage:r=>replies.push(r.cached)}],waitUntil:p=>{work=p}});
   return Promise.resolve(work).then(()=>replies);
  };
@@ -13873,4 +13873,30 @@ test('First national away preparation affects the actual kickoff and survives re
  assert(!Story.applyAwayPrep(restore,resumed.g.m));
  assert(L.record(restore,{...scout,phase:'FINISHED',score:[1,0]}));
  assert.equal(Story.awayPrep(restore,L.next(restore).key),null);
+});
+
+test('Early yard shot animation uses the keeper and barrier of the completed attempt, not next turn',()=>{
+ const s=Story.beginRoad(setup());assert(Story.pickFirstBall(s,'borrow'));
+ const vm=require('node:vm'),ctx={window:{}};
+ vm.runInNewContext(fs.readFileSync('dist/prologue.js','utf8'),ctx);
+ const render=(last,reduce=false,aim=null)=>{
+  const x=s.campaign.solo,t=x.goals<3?Story.soloReading(s):null;
+  return ctx.window.YardPrologue.drill(x.goals,aim,'left',Story.soloLabels,last,x.goals===3?Story.invites:null,reduce,'',null,'borrow',[],0,null,false,null,'солнце',true,null,t,null,last?Story.soloShotLayout(s):null);
+ };
+ assert.equal(Story.soloShotLayout(s),null);
+ const savedByKeeper=Story.soloShot(s,'middle','ground');assert.equal(savedByKeeper.reason,'keeper');
+ assert.match(render(savedByKeeper),/data-yard-shot-keeper="middle" data-yard-shot-barrier="right"[^]+yard-keeper-catch/);
+ const goal=Story.soloShot(s,'left','ground');assert(goal.hit);
+ assert.deepEqual(Story.soloShotLayout(structuredClone(s)),{keeper:'middle',barrier:'right'});
+ const animated=render(goal);
+ assert.match(animated,/data-yard-shot-keeper="middle" data-yard-shot-barrier="right"[^]+data-yard-keeper-lane="left"[^]+yard-keeper-slide" style="--keeper-from:96px"[^]+data-yard-barrier-lane="middle"[^]+yard-barrier-slide" style="--keeper-from:96px"/);
+ assert.doesNotMatch(render(goal,true),/data-yard-shot-keeper|yard-keeper-slide/);
+ assert.doesNotMatch(render(null,false,'right'),/data-yard-shot-keeper|yard-keeper-slide/);
+ assert(Story.soloShot(s,'right','ground').hit);
+ const final=Story.soloShot(s,'middle','ground');assert(final.hit);
+ assert.match(render(final),/yard-blockers-finale" aria-hidden="true" data-yard-shot-keeper="right" data-yard-shot-barrier="left"/);
+ assert.doesNotMatch(render(final,true),/yard-blockers-finale/);
+ const css=fs.readFileSync('dist/style.css','utf8'),motion=fs.readFileSync('dist/identity.css','utf8');
+ assert.match(css,/yard-keeper-reposition \.38s \.80s both/);
+ assert.match(motion,/yard-training-ball \.76s/);
 });

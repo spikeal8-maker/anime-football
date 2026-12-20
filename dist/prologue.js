@@ -707,7 +707,7 @@ window.YardPrologue=(()=>{
    '<g class="yard-handoff-orb"><ellipse cy="2" rx="7.5" ry="2" fill="#172922" opacity=".6"/><g class="yard-handoff-spin"><circle r="7.6" fill="#fff3cf" stroke="#3f4d45" stroke-width="1"/>'+balls+'</g></g>'+
    '<g transform="translate(230 313)"><path class="yard-handoff-contact" d="M-9 1l-9 3M8 1l9 3M1-4l5-5" fill="none" stroke="#ffdda0" stroke-width="1.5" stroke-linecap="round"/></g></g>';
  }
- function drill(goals,aim,target,labels,last,invite,short,origin,arrival,ballId,steps,volume=0,friendPreviews=null,introduced=false,resumedShot=null,weather=null,weatherFX=true,alias=null,tactics=null,mastery=null){
+ function drill(goals,aim,target,labels,last,invite,short,origin,arrival,ballId,steps,volume=0,friendPreviews=null,introduced=false,resumedShot=null,weather=null,weatherFX=true,alias=null,tactics=null,mastery=null,playedLayout=null){
   const sky=yardForecast(weather,weatherFX);
   const borrowed=arrival==='borrow'&&!short&&!last&&!aim&&!invite;
   const ownArrival=(arrival==='repair'||arrival==='buy')&&ballId===arrival&&!short&&!last&&!aim&&!invite;
@@ -753,14 +753,27 @@ window.YardPrologue=(()=>{
     '<img src="'+portrait+'" alt="" decoding="async" data-friend-portrait="'+id+'"></span>':icon;
    return '<button type="button" data-action="roadInvite:'+id+'" aria-label="Позвать: '+p.name+'"'+(plan?' aria-describedby="yard-friend-'+id+'"':'')+'>'+face+'<span><b>'+p.name+'</b><small>'+inviteHints[id]+'</small>'+friendBenefit(id,plan)+'</span></button>';
   }).join('')+'</div>':'';
-  const blockers=tactics?'<g class="yard-shot-blockers" aria-hidden="true"><g data-yard-keeper-lane="'+tactics.keeper+'" transform="translate('+pos[tactics.keeper]+' 220)"><g'+(!short&&tactics.read&&last?.reason==='high'&&!last.read?' class="yard-keeper-slide" style="--keeper-from:'+(pos[tactics.open]-pos[tactics.keeper])+'px"':'')+'>'+player(0,0,'#e0a448','yard-training-keeper','',false,'neighbour')+'</g></g><g transform="translate('+pos[tactics.barrier]+' 250)"><rect x="-25" y="-19" width="50" height="17" rx="3" fill="#d79459" stroke="#332d26" stroke-width="2"/><path d="m-21 -3 11-14m4 14 11-14m4 14 11-14" stroke="#ffdeb0" stroke-width="3"/></g></g>':'';
+  const validLayout=q=>q&&Object.hasOwn(pos,q.keeper)&&Object.hasOwn(pos,q.barrier);
+  const played=lastLane&&!short&&validLayout(playedLayout)?playedLayout:null;
+  const current=validLayout(tactics)?tactics:played;
+  const transition=(part,kind)=>{
+   const before=played?.[part]??(part==='keeper'&&!short&&tactics?.read&&previous==='high'&&!last.read?tactics.open:null);
+   const shift=Object.hasOwn(pos,before)?pos[before]-pos[current[part]]:0;
+   return shift?' class="'+kind+'" style="--keeper-from:'+shift+'px"':'';
+  };
+  const blockers=current?'<g class="yard-shot-blockers'+(!tactics?' yard-blockers-finale':'')+'" aria-hidden="true"'+
+   (played?' data-yard-shot-keeper="'+played.keeper+'" data-yard-shot-barrier="'+played.barrier+'"':'')+
+   '><g data-yard-keeper-lane="'+current.keeper+'" transform="translate('+pos[current.keeper]+' 220)"><g'+transition('keeper','yard-keeper-slide')+'><g'+
+   (played&&previous==='keeper'?' class="yard-keeper-catch"':'')+'>'+player(0,0,'#e0a448','yard-training-keeper','',false,'neighbour')+
+   '</g></g></g><g data-yard-barrier-lane="'+current.barrier+'" transform="translate('+pos[current.barrier]+' 250)"><g'+transition('barrier','yard-barrier-slide')+
+   '><rect x="-25" y="-19" width="50" height="17" rx="3" fill="#d79459" stroke="#332d26" stroke-width="2"/><path d="m-21 -3 11-14m4 14 11-14m4 14 11-14" stroke="#ffdeb0" stroke-width="3"/></g></g></g>':'';
   const control=!tactics?'':hasAim?'<div class="yard-shot-types"><button type="button" class="yard-kick" data-action="roadKick:ground">'+icons.shot+'Низом</button><button type="button" class="yard-kick" data-action="roadKick:loft">'+icons.shot+'Верхом</button></div>':'<div class="yard-aim-choices" aria-label="Куда бить">'+[['left','Влево'],['middle','По центру'],['right','Вправо']].map(([lane,title])=>'<button type="button" class="yard-aim-pick" data-action="roadAim:'+lane+'">'+title+'</button>').join('')+'</div>';
   const skillChoice=mastery?.done?'<p class="solo-mastery"><span role="status" tabindex="-1">'+escapeText(mastery.done.label)+' '+mastery.done.before+' → '+mastery.done.after+'</span></p>':
    mastery?.choices?'<div class="solo-mastery"><p>Ты забил низом и верхом. Что закрепить?</p><div class="row">'+Object.entries(mastery.choices).map(([id,q])=>
      '<button type="button" class="quiet" data-action="soloMastery:'+id+'">'+escapeText(q.label)+' +'+(q.after-q.before)+'</button>').join('')+'</div></div>':'';
   const objective=finished?'Выбери, кого позовёшь. Вместе разучите передачи перед дерби.':'Забей трижды, чтобы позвать друга на тренировку. Низом пробей в свободную зону; верхом перебрось низкий барьер. Не бей туда, где стоит вратарь. Гол обоими способами открывает выбор навыка.'+(drift?' Ветер сносит верховой удар '+(drift>0?'вправо':'влево')+'; удар низом не сносит.':'');
   return '<section class="yard-intro yard-drill'+(borrowed?' yard-ball-arrived':'')+(ownArrival?' yard-own-ball-arrived':'')+(finished?' yard-invitation':'')+(!finished&&lastLane&&!short?' yard-reset-ball':'')+(finished&&lastLane&&last.hit?' yard-invitation-arrival':'')+(short?' yard-short':'')+'" aria-labelledby="yard-title"><div class="yard-window"'+ballLook(ballId)+' data-shot="'+(lastLane?(last.hit?'hit':'miss'):'ready')+'"'+(['ground','loft'].includes(last?.style)?' data-shot-style="'+last.style+'"':'')+' style="--yard-end-x:'+x+'px;--yard-end-y:'+y+'px"'+reaction+netHit+'>'+art(true,'',sky.overlay+(borrowed?handoff():choiceArt+carry)+blockers+path+draftArc+kickContact,false,sky.backdrop,true)+'<div class="yard-scrim"></div>'+
-   '<div class="yard-title"><span>Глава 01 · Тренировка во дворе</span><h2 id="yard-title">'+(finished?'Кого позвать?':'Три удара до темноты')+'</h2>'+ballTag+'</div>'+
+   '<div class="yard-title"><span>Глава 01 · Тренировка во дворе</span><h2 id="yard-title">'+(finished?'Кого позвать?':'Три гола до темноты')+'</h2>'+ballTag+'</div>'+
    (finished?'':'<button class="yard-drill-audio" type="button" data-action="yardEffects" aria-label="Звуки игры" aria-pressed="'+(volume>0)+'" title="'+(volume>0?'Выключить звуки игры':'Включить звуки игры')+'">'+svg('<path d="M4 9v6h4l5 4V5L8 9z"/>'
     +(volume>0?'<path d="M17 9q4 3 0 6m2-9q6 6 0 12"/>':'<path d="m17 10 4 4m0-4-4 4"/>'))+'</button>')+
    (borrowed?'<p class="yard-handoff-line" aria-hidden="true"><b>Сосед:</b> «'+(alias?escapeText(alias)+', вот мяч.':introduced?'Алекс, вот мяч.':'Вот мяч.')+' Попробуй попасть в левый угол».</p>':'')+
