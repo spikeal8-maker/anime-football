@@ -1111,6 +1111,21 @@ function drawReadPass(c,p,lane,contrast=false){
  c.moveTo(px-6,py+4);c.lineTo(px,py-5);c.moveTo(px,py+4);c.lineTo(px+6,py-5);c.stroke();
  c.lineWidth=1.7;c.strokeStyle=contrast?'#ffffff':'#ffd87c';c.stroke();c.restore();return true;
 }
+function drawYardSupportPath(c,p,fx,contrast=false){
+ const id=fx?.yardOutletMove;
+ if(!['P06','P10'].includes(id)||!(fx.duration>0)||!Number.isFinite(fx.elapsed)||fx.elapsed/fx.duration<.48)return false;
+ const from=fx.mid?.p?.[id],to=fx.end?.p?.[id];
+ const inside=q=>Number.isFinite(q?.x)&&Number.isFinite(q?.y)&&q.x>=0&&q.x<=105&&q.y>=0&&q.y<=68;
+ if(!inside(from)||!inside(to)||Math.hypot(to.x-from.x,to.y-from.y)<.2)return false;
+ const [ax,ay]=p.v(from.x,from.y),[bx,by]=p.v(to.x,to.y),length=Math.hypot(bx-ax,by-ay);
+ if(length<1)return false;
+ const dx=(bx-ax)/length,dy=(by-ay)/length;
+ c.save();c.strokeStyle=contrast?'#fff':'#c1fad7';c.lineWidth=2;c.beginPath();
+ c.moveTo(ax,ay);c.lineTo(bx,by);c.lineTo(bx-dx*5-dy*3,by-dy*5+dx*3);
+ c.moveTo(bx,by);c.lineTo(bx-dx*5+dy*3,by-dy*5-dx*3);c.stroke();
+ c.beginPath();c.arc(bx,by,8,0,Math.PI*2);c.stroke();c.restore();
+ return true;
+}
 function paint(ambient=false){
  if(!R?.size)return;
  const g=R.g,s=stateVisual(g),a=T.active(g),picking=g.phase==='choose'&&!R.review,hints=picking?fieldGuides(R,ambient):null;
@@ -1201,6 +1216,7 @@ function paint(ambient=false){
    c.beginPath();c.arc(x,y,13,0,Math.PI*2);c.stroke();c.restore();
   }
  }
+ if(g.m.storyFixture==='yard'&&(g.phase==='show'||R.review))drawYardSupportPath(c,p,R.review?.fx??g.fx,R.opts.presentation?.contrast===true);
  const q=R.m.players.filter(p=>!p.sentOff).map(p=>({...p,...s.p[p.id]})).sort((a,b)=>p.v(a.x,a.y)[1]-p.v(b.x,b.y)[1]);
  const target=hints?.target??null;
  for(const x of q){sprite(c,p,x,x.id===s.who,x.id===s.owner,s.gait?.[x.id],s.poses?.[x.id],picking&&ambience>0?(1+Math.sin(ambience*3+x.slot*.73+x.team*1.2))/2:0);}

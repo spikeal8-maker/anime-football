@@ -756,7 +756,7 @@ function support(g,o,skip,covering=null,askOutlet=false){
    const old=point(p,normal.x,normal.y,limit),x=o.x-7*dir(g.m,o);
    const candidates=[-8,8].map(d=>point(p,x,o.y+d,limit)).filter(q=>dist(o,q)<dist(o,old)-.3&&blockOn(o,q,enemy)<=blockOn(o,old,enemy));
    const best=candidates.sort((a,b)=>blockOn(o,a,enemy)-blockOn(o,b,enemy)||dist(o,a)-dist(o,b))[0];
-   if(best){position(p,best);g.yardOutletUsed=true;response=p.name;continue;}
+   if(best){position(p,best);g.yardOutletUsed=true;response={id:p.id,name:p.name};continue;}
   }
   position(p,point(p,normal.x,normal.y,limit));
  }
@@ -915,8 +915,12 @@ function commit(g,version,id,expectedTo){
  }
  g.cleanPassRun=id==='pass'&&!restart&&!option.offside&&yes&&own(g)?.team===0&&!g.restart?Math.min(2,(g.cleanPassRun===1||g.cleanPassRun===2?g.cleanPassRun:0)+1):0;
  if(sentCross&&m.owner===sentCross&&!g.restart)g.air={receiver:sentCross,serial:g.serial+1};
+ let yardOutletMove=null;
  if(m.score.join()!==oldScore)kick(g,m.score[0]>before.score[0]?1:0);
- else if(!g.restart){const outlet=support(g,own(g),p.id,covering,id==='hold'&&yes&&!restart);if(outlet)user.result+=' · '+outlet+' приблизился под короткий пас';}
+ else if(!g.restart){
+  const outlet=support(g,own(g),p.id,covering,id==='hold'&&yes&&!restart);
+  if(outlet){yardOutletMove=outlet.id;user.result+=' · '+outlet.name+' приблизился под короткий пас';}
+ }
  const end=snap(g),previous=g.round;if(!extension)g.round++;m.time=m.duration*(minutes(g)/90);
  if(!g.timeline){g.timeline=[];g.timelinePartial=previous>0;}
  const compact=q=>q?{label:q.label,result:q.result,p:q.p??null}:null;
@@ -928,7 +932,7 @@ function commit(g,version,id,expectedTo){
  const replyGoal=goalSide==='rival'&&rival?.label==='Удар соперника'?{x:(m.half===1?0:105),y:34}:null;
  g.timeline.push({event:g.serial,minute:Math.floor(minutes(g)),actor:p.name,actorId:p.id,...(completedPass?{completedPass}:{}),our:compact(user),reply:compact(rival),goal:goalSide,score:[...m.score],...(shotMap?{shotMap}:{}),...(passMap?{passMap}:{})});
  g.serial++;g.phase='show';
- g.fx={before,mid,end,user,rival,special:!!option.super,move:option.id,to:option.to??null,actor:p.id,foe:shotBlocker?.id??foe.id,shotResult,...(motion?{motion}:{}),...(replyGoal?{replyGoal}:{}),...(replyMotion?{replyMotion}:{}),elapsed:0,duration:option.super?1.38:.82};
+ g.fx={before,mid,end,user,rival,special:!!option.super,move:option.id,to:option.to??null,actor:p.id,foe:shotBlocker?.id??foe.id,shotResult,...(motion?{motion}:{}),...(replyGoal?{replyGoal}:{}),...(replyMotion?{replyMotion}:{}),...(yardOutletMove?{yardOutletMove}:{}),elapsed:0,duration:option.super?1.38:.82};
  if(exitPoint)mid.ball=exitPoint;
  else if(contact)mid.ball={...contact.point};
  else if(shotResult)mid.ball={x:attackX(m,option.pen?o:p),y:shotResult.startsWith('мимо')?(option.goalY===undefined?25:option.goalY<34?27:41):(option.goalY??34)};
