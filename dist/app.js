@@ -1624,7 +1624,7 @@ function openMatch(p,locked=false){
  tab=p.kind==='network'?'club-network':p.kind==='community'?'city':p.kind==='cup'?'cup':(p.kind==='league'||p.kind==='world')?'league':'career';
  document.body.classList.add('in-turn');
  TurnView.shell(root,p.g.m,{restore:p.g,short:p.kind==='short',presentation:Presentation.read(s),
-  districtObjective:p.kind==='short'?g=>MatchReport.districtScoutObjective(s,g)??Story.openDistrictObjective(s,g)??Story.auditionObjective(g)??districtLiveStake(s,g):null,
+  districtObjective:p.kind==='short'?g=>MatchReport.districtScoutObjective(s,g)??Story.openDistrictObjective(s,g)??Story.auditionObjective(g,Tactical.auditionWindow(g))??districtLiveStake(s,g):null,
   districtPassPending:p.kind==='short'?g=>MatchReport.districtPassPending(s,g):null,
   heroAlias:Story.heroAlias(s),
   cityObjective:p.kind==='league'?m=>Story.cityMatchObjective(s,m):null,

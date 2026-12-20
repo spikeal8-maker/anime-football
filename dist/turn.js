@@ -822,11 +822,22 @@ function missedPenalty(p){
  const loss=Math.min(12,clamp(p.conf));p.conf-=loss;p.penaltyConfidenceLoss=loss;return loss;
 }
 const confidenceNote=n=>n?' · уверенность −'+Number(n.toFixed(1)):'';
+function auditionWindow(g){
+ const m=g?.m;
+ if(g?.phase!=='choose'||m?.storyFixture!=='street'||m.storyDistrictKey!=='D-TRY'||m.audition!=='link')return null;
+ if(Array.isArray(g.timeline)&&g.timeline.some(x=>x?.actorId==='P09'&&x.audition==='link'))return {state:'done'};
+ if(g.restart)return {state:'restart'};
+ const a=active(g),ball=own(g);
+ if(ball?.team!==0)return {state:'recover'};
+ if(ball.id!=='P09'||a?.id!==ball.id)return {state:'teammate'};
+ const close=near(a,side(m,1)),metres=close?dist(a,close):Infinity;
+ return metres<5?{state:'press',id:close.id,x:close.x,y:close.y}:{state:'open'};
+}
 function commit(g,version,id,expectedTo){
  if(g.phase!=='choose'||g.serial!==version)return false;const option=opts(g).find(o=>o.id===id);if(!option||option.tired||(expectedTo!==undefined&&(option.to??'')!==expectedTo))return false;
  const m=g.m,p=active(g),o=own(g),foe=near(p,side(m,1));
  m.playerStats??={};
- const cost=actionEnergy(g,option);
+ const cost=actionEnergy(g,option),auditionPress=auditionWindow(g)?.state==='press';
  const before=snap(g);let comboMid=null;let yes=true,res='успех',struck=false,shotResult=null,shotBlocker=null,goalMind=null,oldScore=m.score.join(), attack=o.team===0, interrupted=false;
  const extension=!!g.extension, restart=g.restart;g.air=null;let sentCross=null,completedPass=null,exitPoint=null,forcedReply=null,patternRead=false;g.extension=false;g.restart=null;
  if(option.combo){
@@ -950,7 +961,7 @@ function commit(g,version,id,expectedTo){
  const passMap=measuredPass?{from:{x:before.ball.x,y:before.ball.y},to:{x:mid.ball.x,y:mid.ball.y}}:null;
  const audition=m.storyFixture==='street'&&m.storyDistrictKey==='D-TRY'&&p.id==='P09'&&p.team===0&&attack&&!restart?
    m.audition==='finish'&&goalSide==='our'&&shotResult==='гол'?'finish':
-   m.audition==='link'&&completedPass&&foe&&dist(before.p[p.id],before.p[foe.id])<5?'link':null:null;
+   m.audition==='link'&&completedPass&&auditionPress?'link':null:null;
  const replyGoal=goalSide==='rival'&&rival?.label==='Удар соперника'?{x:(m.half===1?0:105),y:34}:null;
  g.timeline.push({event:g.serial,minute:Math.floor(minutes(g)),actor:p.name,actorId:p.id,...(completedPass?{completedPass}:{}),...(audition?{audition}:{}),our:compact(user),reply:compact(rival),goal:goalSide,score:[...m.score],...(shotMap?{shotMap}:{}),...(passMap?{passMap}:{})});
  g.serial++;g.phase='show';
@@ -1071,5 +1082,5 @@ function half(g){
  }
  return flip(g,2,1)
 }
-return {create,plan,movePadOpen,setMovePad,nudgePlan,clearPlan,target,clearTarget,opts,movementAlternatives,anchorPreview,actionEnergy,attackDistance,shotLane,explainOption,canAffordAction,learnedAvailability,receivers,receiverChoices,stageYardPartner,suggestYardPartner,passingGuide,directPassLane,openPassFilter,setOpenPassFilter,fogView,windPreview,receivingPreview,availableReceiver,commit,complete,resumeStorm,half,halftimeEnergy,halftimeFitness,snap,active,own,restartInfo,fieldStepLabel,speed,minutes,shooter,firstKickerOptions,chooseFirstKicker,shootoutPreview,seriesStake,kickout};
+return {create,plan,movePadOpen,setMovePad,nudgePlan,clearPlan,target,clearTarget,opts,movementAlternatives,anchorPreview,actionEnergy,attackDistance,shotLane,explainOption,canAffordAction,learnedAvailability,receivers,receiverChoices,stageYardPartner,suggestYardPartner,passingGuide,directPassLane,openPassFilter,setOpenPassFilter,fogView,windPreview,receivingPreview,availableReceiver,commit,complete,resumeStorm,half,halftimeEnergy,halftimeFitness,snap,active,own,restartInfo,fieldStepLabel,auditionWindow,speed,minutes,shooter,firstKickerOptions,chooseFirstKicker,shootoutPreview,seriesStake,kickout};
 });

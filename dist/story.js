@@ -894,11 +894,17 @@ function auditionEvent(key,turns){
    Number.isSafeInteger(x.minute)&&x.minute>=0&&x.minute<=90&&turns.filter(y=>y?.event===x.event).length===1&&
    (key==='finish'?x.goal==='our':typeof x.completedPass?.to==='string'&&x.completedPass.to!=='P09'))??null;
 }
-function auditionObjective(g){
+function auditionObjective(g,window=null){
  const m=g?.m,key=m?.audition;
  if(m?.storyFixture!=='street'||m.storyDistrictKey!=='D-TRY'||!['link','finish'].includes(key))return null;
  const hit=auditionEvent(key,g.timeline);
- return hit?'Тренер отметил твой эпизод · '+hit.minute+'′':key==='link'?'Твоя цель: точный пас №9 под опекой':'Твоя цель: гол с игры за №9';
+ if(hit)return 'Тренер отметил твой эпизод · '+hit.minute+'′';
+ if(key==='finish')return 'Твоя цель: гол с игры за №9';
+ if(window?.state==='press')return '№9 под опекой: точный пас сейчас засчитается';
+ if(window?.state==='recover')return 'Верни мяч команде, затем найди №9';
+ if(window?.state==='teammate')return 'Дай мяч №9: засчитывается его точный пас под опекой';
+ if(window?.state==='restart')return 'Сначала разыграй остановку. Засчитывается пас с игры.';
+ return 'Твоя цель: точный пас №9 под опекой';
 }
 function settleAudition(s,report){
  const c=s.campaign,r=districtFinish(s),last=c?.district?.knockout?.at(-1),key=c?.auditionPlan?.key;
