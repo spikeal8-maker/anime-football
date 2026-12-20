@@ -464,7 +464,7 @@ function career(){
  if(!waiting&&roadState==='yard'&&roadPlay){
   const y=s.campaign.yardSettings,weather=roadWeather(s.day,roadPlay);
   hud(weather);
-  root.innerHTML=openingFrame(YardPrologue.kickoff(roadPlay,Story.yardCaptains[y?.captain]?.name,Story.yardRoles[y?.role]?.name,Presentation.read(s).reduce,y,weather,Presentation.read(s).weatherFX,s.campaign.solo?.invite,Story.yardMatchBall(s),Story.canReviseYardRole(s),Story.yardTrainingLink(s),Story.yardCaptainChoices(s),Story.heroAlias(s)));mountPracticeArt();return;
+  root.innerHTML=openingFrame(YardPrologue.kickoff(roadPlay,Story.yardCaptains[y?.captain]?.name,Story.yardRoles[y?.role]?.name,Presentation.read(s).reduce,y,weather,Presentation.read(s).weatherFX,s.campaign.solo?.invite,Story.yardMatchBall(s),Story.canReviseYardRole(s),Story.yardTrainingLink(s),Story.yardCaptainChoices(s),Story.heroAlias(s),Story.yardSupport(s)));mountPracticeArt();return;
  }
  const yardResult=s.campaign?.results?.yard;
  if(!waiting&&roadState==='decision'&&Array.isArray(yardResult?.score)&&yardResult.score.length===2&&yardResult.score.every(x=>Number.isSafeInteger(x)&&x>=0)){
@@ -1614,7 +1614,7 @@ function start(first=false,fixture=null,cup=false,road=null){
  if(first)s.chapterSeen=true;
  if(road){m.storyFixture=road.id;if(road.districtKey){m.storyDistrictKey=road.districtKey;m.storyDistrictKnockout=road.knockout===true;}m.homeName='Двор Рэя';m.opponentName=road.rival;m.venue=road.place;m.surface=road.arena;if(road.id==='yard'||road.districtKey)Story.applyYardSetup(s,m);if(road.id==='street')m.rivalPlan=roadRivalPlan(road);}
  const kickoff=Tactical.create(m,{short:first,energyRules:2,weatherRules:1,groundRoll:1,weatherFair:1,windFlight:1,experienceCurve:1,experienceTwoRules:1,experienceThreeRules:1,focusCurve:1,willCurve:1,controlCurve:1,rhythmTwoRules:1,rhythmThreeRules:1,balanceTwoRules:1,afterPassRules:1,willThreeRules:1,defensiveHandoffRules:2,retreatRules:1,shadowRules:1,laneReadRules:1});
- if(road?.id==='yard'){kickoff.yardPatternRules=3;const ball=Story.yardMatchBall(s);if(ball)kickoff.yardBall=ball;}
+ if(road?.id==='yard'){kickoff.yardPatternRules=3;const ball=Story.yardMatchBall(s);if(ball)kickoff.yardBall=ball;const outlet=Story.yardSupport(s);if(outlet)kickoff.yardOutlet=outlet.id;}
  if(road?.id==='yard'&&Object.hasOwn(Story.invites,s.campaign.solo?.invite??'')){
   const partner=Story.invites[s.campaign.solo.invite].player;
   Tactical.stageYardPartner(kickoff,partner);

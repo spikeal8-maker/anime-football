@@ -744,9 +744,24 @@ function reply(g,guard,anchorId=null,laneRead=null){
  if(anchored)Stats.mark(m,p,'tackles');
  owner(g,p);return note(g,1,'Продвижение',anchored?'Якорь I: остановили обводку':'наш отбор',dribbleChance)
 }
-function support(g,o,skip,covering=null){const grip=g.weatherFair===1?fieldGrip(g):1;for(const p of g.m.players){if(p.sentOff||p.id===o.id||p.id===skip||p.id===covering)continue;const gx=dir(g.m,p)>0?4.8:100.2;if(keeper(g.m,p.team)?.id===p.id){position(p,point(p,gx,clamp(o.y,28.5,39.5),2.3*grip));continue}
- const q=Plans.shape(g.m,p,o,dir(g.m,p),minutes(g));
- position(p,point(p,q.x,q.y,2.4*grip))}}
+function support(g,o,skip,covering=null,askOutlet=false){
+ const grip=g.weatherFair===1?fieldGrip(g):1,limit=2.4*grip,enemy=askOutlet?side(g.m,1):[];
+ let response=null;
+ for(const p of g.m.players){
+  if(p.sentOff||p.id===o.id||p.id===skip||p.id===covering)continue;
+  const gx=dir(g.m,p)>0?4.8:100.2;
+  if(keeper(g.m,p.team)?.id===p.id){position(p,point(p,gx,clamp(o.y,28.5,39.5),2.3*grip));continue;}
+  const normal=Plans.shape(g.m,p,o,dir(g.m,p),minutes(g));
+  if(askOutlet&&g.m.storyFixture==='yard'&&!g.yardOutletUsed&&['P10','P06'].includes(g.yardOutlet)&&p.id===g.yardOutlet&&p.team===0&&o.id==='P09'&&dist(o,p)>5){
+   const old=point(p,normal.x,normal.y,limit),x=o.x-7*dir(g.m,o);
+   const candidates=[-8,8].map(d=>point(p,x,o.y+d,limit)).filter(q=>dist(o,q)<dist(o,old)-.3&&blockOn(o,q,enemy)<=blockOn(o,old,enemy));
+   const best=candidates.sort((a,b)=>blockOn(o,a,enemy)-blockOn(o,b,enemy)||dist(o,a)-dist(o,b))[0];
+   if(best){position(p,best);g.yardOutletUsed=true;response=p.name;continue;}
+  }
+  position(p,point(p,normal.x,normal.y,limit));
+ }
+ return response;
+}
 function adjustedEnergy(g,p,base){return base*F.effortFactor(p)*(g.m.weather==='жара'?F.weather['жара'].drain:1);}
 function energyDebit(g,p,base){return Math.max(0,Math.min(p.energy-p.spent,adjustedEnergy(g,p,base)));}
 const awayCanSpend=(g,p,base)=>g.weatherFair!==1||p.energy-p.spent+1e-8>=adjustedEnergy(g,p,base);
@@ -901,7 +916,7 @@ function commit(g,version,id,expectedTo){
  g.cleanPassRun=id==='pass'&&!restart&&!option.offside&&yes&&own(g)?.team===0&&!g.restart?Math.min(2,(g.cleanPassRun===1||g.cleanPassRun===2?g.cleanPassRun:0)+1):0;
  if(sentCross&&m.owner===sentCross&&!g.restart)g.air={receiver:sentCross,serial:g.serial+1};
  if(m.score.join()!==oldScore)kick(g,m.score[0]>before.score[0]?1:0);
- else if(!g.restart) support(g,own(g),p.id,covering);
+ else if(!g.restart){const outlet=support(g,own(g),p.id,covering,id==='hold'&&yes&&!restart);if(outlet)user.result+=' · '+outlet+' приблизился под короткий пас';}
  const end=snap(g),previous=g.round;if(!extension)g.round++;m.time=m.duration*(minutes(g)/90);
  if(!g.timeline){g.timeline=[];g.timelinePartial=previous>0;}
  const compact=q=>q?{label:q.label,result:q.result,p:q.p??null}:null;
