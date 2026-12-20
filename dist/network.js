@@ -311,7 +311,7 @@
   delete c.nextSuccession;
   if(candidate)c.mentor={id:candidate.id,name:candidate.name,role:candidate.role,since:nextSeason};
   delete c.nextMentor;
-  const summary=finances?{...r,cash:[finances.before,finances.income,finances.wage,finances.training]}:r;
+  const summary=finances?{...r,cash:[finances.before,finances.income,finances.wage,finances.training,...(finances.support?[finances.support]:[])]}:r;
   const rounds=roundEntries(c);
   c.archive=[rounds?{...summary,rounds}:summary,...(Array.isArray(c.archive)?c.archive:[])].slice(0,4096);
   if(Array.isArray(c.archive[8]?.rounds)){const {rounds:expired,...old}=c.archive[8];c.archive[8]=old;}
@@ -348,11 +348,11 @@
  function archiveBudget(c,row){
   if(!row)return null;
   const old=Array.isArray(c.financeArchive)?c.financeArchive.find(x=>x?.season===row.season):null;
-  const cash=Array.isArray(row.cash)&&row.cash.length===4?row.cash:old?[old.before,old.income,old.wage,old.training??0]:null;
+  const cash=Array.isArray(row.cash)&&[4,5].includes(row.cash.length)?row.cash:old?[old.before,old.income,old.wage,old.training??0,old.support??0]:null;
   if(!cash||!cash.every(number)||!number(row.budget))return null;
-  const [before,income,wage,training]=cash,after=before+income-wage-training;
+  const [before,income,wage,training,support=0]=cash,after=before+income+support-wage-training;
   if(!number(after)||after!==row.budget||old&&old.after!==after)return null;
-  return {before,income,wage,training,after};
+  return {before,income,wage,training,after,...(support?{support}:{})};
  }
  function playerTemperament(c,p){
   if(!c||!p||typeof p.id!=='string')return null;
@@ -409,6 +409,18 @@
   });
   return outcomes.some(x=>!number(x.after))?null:{fixture:f.key,before,wage,trained,shortfall,outcomes};
  }
+ function wageSupportQuote(s){
+  const q=fixtureBudgetPreview(s),c=state(s);
+  if(!q?.shortfall||!number(s.coins)||c.wageSupport?.fixture===q.fixture)return null;
+  return {fixture:q.fixture,amount:q.shortfall,from:s.coins,reserve:primaryReserve,available:s.coins-q.shortfall>=primaryReserve};
+ }
+ function supportWages(s,key,expected){
+  const q=wageSupportQuote(s),c=state(s);
+  if(!q?.available||key!==q.fixture||expected!==q.amount)return false;
+  if(F.postCoins(s,-q.amount,'Поддержка клуба «'+offers[c.id].name+'» · '+key,'career')!==-q.amount)return false;
+  c.budget+=q.amount;c.wageSupport={fixture:key,amount:q.amount};
+  return true;
+ }
  function settleRound(s,c,f,score,extra={}){
   const [own,theirs]=score,wage=wages(c),income=fixtureIncome(c,f,own,theirs);
   const rem=c.budget+income-wage;if(!number(rem))return null;
@@ -416,13 +428,15 @@
   const t=c.training;
   if(t?.fixture===f.key&&t.cost===clinicPrice&&number(t.rating)&&typeof t.name==='string'&&typeof t.player==='string')
    result.clinic={player:t.player,name:t.name,cost:t.cost,rating:t.rating};
+  if(c.wageSupport?.fixture===f.key){result.support=c.wageSupport.amount;delete c.wageSupport;}
   c.budget=rem;c.results.push(result);return result;
  }
  function roundBudget(row){
   if(!row||!['before','after','wage','income'].every(k=>number(row[k]))||row.before+row.income-row.wage!==row.after)return null;
   const training=row.clinic?.cost===clinicPrice?clinicPrice:0;
-  if(!number(row.before+training))return null;
-  return {before:row.before+training,training,income:row.income,wage:row.wage,after:row.after,net:row.after-row.before-training};
+  const support=row.support??0,before=row.before+training-support;
+  if(!number(support)||support>row.wage||!number(before))return null;
+  return {before,training,income:row.income,wage:row.wage,after:row.after,net:row.after-before,...(support?{support}:{})};
  }
  function seasonBudget(c){
   if(!c?.results?.length)return null;
@@ -430,7 +444,8 @@
   if(rows.some((r,i)=>!r||i>0&&r.before!==rows[i-1]?.after))return null;
   const b={before:rows[0].before,training:0,income:0,wage:0,after:rows.at(-1).after};
   for(const r of rows)for(const k of ['training','income','wage'])b[k]+=r[k];
-  return Object.values(b).every(number)?{...b,net:b.after-b.before}:null;
+  const support=rows.reduce((sum,x)=>sum+(x.support??0),0);
+  return Object.values(b).every(number)&&number(support)?{...b,net:b.after-b.before,...(support?{support}:{})}:null;
  }
  function fixtureConditions(s){
   const c=state(s),f=next(s);
@@ -489,5 +504,5 @@
   return settleRound(s,c,f,[own,theirs],{mode:'simulated',...preview});
  }
 
- return {offers,plans,gate,purchasePath,worldClubOpportunity,quote,acquire,state,purchaseReceipt,age,selectPlan,swap,next,play,simulationChances,seasonObjective,loanOptions,loanPreview,loanPlayer,recallPreview,recallLoan,lineupReady,lineupStatus,lineupPreview,clinicPrice,clinicOptions,lineupWeatherEffect,trainYoung,roundBudget,seasonBudget,fixtureBudgetPreview,fixtureConditions,createMatch,canRecord,recordMatch,standings,verdict,growthPreview,mentorOptions,selectMentor,rollPreview,successionOptions,pickSuccession,roll,archiveLookup,archiveBudget,archivedRounds,honours,season,level,levels,wages};
+ return {offers,plans,gate,purchasePath,worldClubOpportunity,quote,acquire,state,purchaseReceipt,age,selectPlan,swap,next,play,simulationChances,seasonObjective,loanOptions,loanPreview,loanPlayer,recallPreview,recallLoan,lineupReady,lineupStatus,lineupPreview,clinicPrice,clinicOptions,lineupWeatherEffect,trainYoung,roundBudget,seasonBudget,fixtureBudgetPreview,wageSupportQuote,supportWages,fixtureConditions,createMatch,canRecord,recordMatch,standings,verdict,growthPreview,mentorOptions,selectMentor,rollPreview,successionOptions,pickSuccession,roll,archiveLookup,archiveBudget,archivedRounds,honours,season,level,levels,wages};
 });
