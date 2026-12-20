@@ -767,7 +767,7 @@ function commit(g,version,id,expectedTo){
  m.playerStats??={};
  const cost=actionEnergy(g,option);
  const before=snap(g);let comboMid=null;let yes=true,res='успех',struck=false,shotResult=null,shotBlocker=null,goalMind=null,oldScore=m.score.join(), attack=o.team===0, interrupted=false;
- const extension=!!g.extension, restart=g.restart;g.air=null;let sentCross=null,completedPass=null,exitPoint=null,forcedReply=null;g.extension=false;g.restart=null;
+ const extension=!!g.extension, restart=g.restart;g.air=null;let sentCross=null,completedPass=null,exitPoint=null,forcedReply=null,patternRead=false;g.extension=false;g.restart=null;
  if(option.combo){
    const b=get(m,option.to);Stats.mark(m,p,'passes');
    if(rand(g)>=option.p1){owner(g,foe);res='перехвачен первый пас';}
@@ -792,13 +792,23 @@ function commit(g,version,id,expectedTo){
     res+=' · '+ballOut(g,p,exitPoint,res==='мимо'?p.team:goalie.team);interrupted=true;
    }else owner(g,res==='блок'?shotBlocker:goalie);
  }shotResult=res;}
- else if(option.p<1){yes=rand(g)<option.p;if(!yes)res=attack?'потеря мяча':'неудачный отбор'}
+ else if(option.p<1){
+  const roll=rand(g);yes=roll<option.p;
+  if(!yes)res=attack?'потеря мяча':'неудачный отбор';
+  patternRead=!yes&&id==='pass'&&option.patternPenalty>0&&roll<option.p+option.patternPenalty;
+ }
  if(id==='run'||id==='ghost'||id==='vortex'||id==='sprintburst'||id==='rocket'){if(yes){position(p,option.dst);owner(g,p)}else owner(g,foe)}
  if(option.to&&!option.combo){
    const receiver=get(m,option.to);Stats.mark(m,p,'passes');
    if(yes&&option.offside){judge(g,'offside',1,receiver,'Наш офсайд · свободный удар соперника');res='офсайд при приёме';interrupted=true}
    else if(yes){Stats.mark(m,p,'completed');if(option.landing)position(receiver,option.landing);owner(g,receiver);developLink(m,p,receiver);if(!restart&&['pass','cross','through'].includes(id))completedPass={to:receiver.id,move:id,style:m.playStyle,name:receiver.name};if(option.air){sentCross=receiver.id;res='навес дошёл до '+receiver.name}}
-   else if(!restart&&Math.min(receiver.y,68-receiver.y)<6&&rand(g)<.44){
+   else if(patternRead){
+    const defenders=side(m,1).filter(x=>x.role!=='GK');
+    const mid={x:p.x+(receiver.x-p.x)*.53,y:p.y+(receiver.y-p.y)*.53};
+    const interceptor=blockersOn(p,receiver,defenders).sort((x,y)=>dist(x,mid)-dist(y,mid))[0]??near(mid,defenders)??foe;
+    if(dist(interceptor,mid)<=4)position(interceptor,mid);
+    owner(g,interceptor);res='Перехват: соперник прочитал повторный пас';
+   }else if(!restart&&Math.min(receiver.y,68-receiver.y)<6&&rand(g)<.44){
     exitPoint={x:receiver.x,y:receiver.y<34?-1:69};
     const touch=option.blocks>0?foe.team:p.team;
     res=(touch===foe.team?'рикошет':'неточный пас')+' · '+ballOut(g,p,exitPoint,touch);interrupted=true;
