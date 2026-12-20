@@ -181,6 +181,7 @@ function chooseHalfShape(g,id){
 function applyHalfShape(g){
  const q=halfShapeOptions(g);if(!q?.selected)return false;
  const m=g.m,players=m.players.filter(p=>p.team===0),slots=form[q.to].slots;
+ const boundary=g.timeline?.at(-1),start={x:q.selected.hx,y:q.selected.hy};
  const role=p=>p===q.selected?q.dest:p.role;
  for(const type of ['GK','DF','MF','FW']){
   const group=players.filter(p=>role(p)===type).sort((a,b)=>a.hy-b.hy||a.slot-b.slot);
@@ -188,6 +189,8 @@ function applyHalfShape(g){
   for(let j=0;j<group.length;j++){const p=group[j],v=target[j];Object.assign(p,{hx:v.x,hy:v.y,slot:v.i,role:type});}
  }
  m.formation=q.to;m.halfShape={from:q.from,to:q.to,id:q.selected.id,name:q.selected.name};
+ if(boundary?.minute===45&&Number.isSafeInteger(boundary.event)&&boundary.event>0)
+  m.halfShape.proof={event:boundary.event,score:[...m.score],start,end:{x:q.selected.hx,y:q.selected.hy}};
  delete g.halfShapePick;return true;
 }
 function changes(g,id){if(g.phase!=='half'||g.extra||!(g.m.subs?.length<3)||g.short)return [];const p=g.m.players.find(p=>p.id===id&&p.team===0);if(!p||p.sentOff||p.entered>0)return [];return (g.m.bench||[]).filter(x=>x.role===p.role&&!g.m.players.some(q=>q.id===x.id)&&!g.m.exited.some(q=>q.id===x.id))}

@@ -11,6 +11,15 @@ function record(s,g,kind){
  s.matchReports??=[];
  if(s.matchReports.some(x=>x.id===m.matchId))return false;
  const report={id:m.matchId,day:s.day,season:s.league?.number??1,kind,opponent:m.opponentName??'Норд Юнайтед',score:[...m.score],penalties:m.penalties?[...m.penalties]:null,venue:m.venue??'Аврора',weather:m.weather,turns:structuredClone(g.timeline??[]),partial:g.timelinePartial??!g.timeline,series:structuredClone(g.shoot?.entries??[]),substitutions:structuredClone(m.subs??[]),benchMorale:structuredClone(m.benchMorale??[]),titleMorale:m.titleMorale===true,leagueSlump:structuredClone(m.leagueSlump??[])};
+ if(kind==='league'&&m.official===true&&m.shapeRules===1&&m.half===2&&m.halfShape?.to===m.formation&&m.halfShape?.proof){
+  const row=s.league?.results?.at(-1),one=row?.matches?.find(x=>x.home==='ray'||x.away==='ray'),x=m.halfShape;
+  const moved=[...(m.players??[]),...(m.exited??[])].find(p=>p.team===0&&p.id===x.id&&p.name===x.name);
+  if(row?.key===m.fixture&&row?.matchId===m.matchId&&row?.day===report.day&&one&&moved&&
+     (one.home==='ray'?[one.goalsHome,one.goalsAway]:[one.goalsAway,one.goalsHome]).every((n,i)=>n===m.score[i])){
+   const candidate={from:x.from,to:x.to,id:x.id,name:x.name,...x.proof};
+   if(formationReview({...report,formationShift:candidate}))report.formationShift=structuredClone(candidate);
+  }
+ }
  if(kind==='league'&&m.official===true&&typeof m.managerDebut?.finalId==='string'&&m.managerDebut.finalId){
   const p=[...(m.players??[]),...(m.exited??[])].find(x=>x.team===0&&x.id===m.managerDebut.id&&x.entered===0);
   if(p&&typeof p.name==='string'&&p.name.length<=80){
@@ -158,6 +167,19 @@ function districtOpenArchive(s){
  });
  return targets.every(Boolean)&&targets[0].id!==targets[1].id&&targets[0].event!==targets[1].event?{report:r,targets}:null;
 }
+function formationReview(r){
+ const f=r?.formationShift,points=q=>Array.isArray(q)&&q.length===2&&q.every(n=>Number.isSafeInteger(n)&&n>=0);
+ const spot=q=>Number.isFinite(q?.x)&&q.x>=0&&q.x<=105&&Number.isFinite(q.y)&&q.y>=0&&q.y<=68;
+ if(r?.kind!=='league'||r.partial!==false||!f||!(f.from==='433'&&f.to==='442'||f.from==='442'&&f.to==='433')||
+   !/^P[0-9]+$/.test(f.id??'')||typeof f.name!=='string'||!f.name||f.name.length>80||
+   !Number.isSafeInteger(f.event)||f.event<=0||!points(f.score)||!points(r.score)||!f.score.every((n,i)=>n<=r.score[i])||
+   !spot(f.start)||!spot(f.end)||f.start.x===f.end.x||!Array.isArray(r.turns))return null;
+ const boundary=r.turns.filter(t=>t?.event===f.event),last=boundary[0],at=r.turns.indexOf(last);
+ if(boundary.length!==1||last.minute!==45||!points(last.score)||!last.score.every((n,i)=>n===f.score[i])||
+    !r.turns.slice(at+1).some(t=>t?.event>f.event&&t.minute>45))return null;
+ const pass=t=>t?.actorId===f.id&&['pass','through','cross'].includes(t.completedPass?.move)&&typeof t.completedPass.to==='string';
+ return {...f,passes:[r.turns.slice(0,at+1).filter(pass).length,r.turns.slice(at+1).filter(pass).length]};
+}
 function districtHalfReceipt(s,r){
  const key=r?.districtKey,t=r?.districtHalf,plans=tactics();
  const row=s.campaign?.district?.group?.[key==='D-G2'?1:key==='D-G3'?2:-1];
@@ -229,5 +251,5 @@ function savePractice(s,key,value){
 }
 const all=s=>s.matchReports??[];
 const find=(s,id)=>all(s).find(x=>x.id===id)??null;
-return {record,all,find,managerReport,cityReport,leagueReport,nationalDebutReport,recruitReport,seriesRows,goalMap,yardReport,districtScout,districtScoutArchive,districtOpenArchive,districtHalfReceipt,districtOpponentRead,districtScoutObjective,districtPassPending,districtPassMap,yardLearning,practiceKey,practiceSeed,practiceSample,practiceReceipt,savePractice}
+return {record,all,find,managerReport,cityReport,leagueReport,nationalDebutReport,recruitReport,seriesRows,goalMap,yardReport,districtScout,districtScoutArchive,districtOpenArchive,districtHalfReceipt,formationReview,districtOpponentRead,districtScoutObjective,districtPassPending,districtPassMap,yardLearning,practiceKey,practiceSeed,practiceSample,practiceReceipt,savePractice}
 });

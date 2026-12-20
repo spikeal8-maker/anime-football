@@ -691,3 +691,5 @@ body.in-turn>#tabs{display:none}
 @media(prefers-reduced-motion:reduce){.yard-blockers-finale{display:none}}
 
 .world-armband-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.45rem .8rem;padding:0;list-style:none}.world-armband-list li{display:grid;gap:.15rem;align-content:start}.world-armband-list button{text-align:left;white-space:normal}.world-armband-list small{margin-inline:.35rem;color:#b9d1da}
+
+.report-shape-body{display:flex;align-items:center;flex-wrap:wrap;gap:.4rem .8rem}.report-shape-body>div{flex:1 1 12rem}.report-shape-field{max-width:100%;height:auto}.report-shape-field :is(rect,circle,path,line){stroke:#b5d4a9;fill:none;stroke-width:1}.report-shape-field rect{fill:#1d433c}.report-shape-field line,.report-shape-field .shape-old{stroke:#ffd992;stroke-width:1.6}.report-shape-field .shape-new{fill:#ffd992;stroke:#263a31}.report-shape-field text{fill:#e6f3de;font-size:8px}
