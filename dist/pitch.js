@@ -82,6 +82,7 @@ function yardLabels(w,h,requests,blocked=[]){
 }
 const unit=x=>Math.min(1,Math.max(0,x));
 const interp=(a,b,u)=>({x:a.x+(b.x-a.x)*u,y:a.y+(b.y-a.y)*u});
+const ballRuns=new Set(['run','ghost','vortex','sprintburst','rocket']);
 const firstBeat=.56,passRelease=.22,passArrive=.77,strikeRelease=.19,strikeContact=.77;
 function passAudio(f){
  if(f?.move!=='pass'||f.motion?.kind!=='pass'||!(f.duration>0))return [];
@@ -184,16 +185,30 @@ function replayFrame(f,{brief=false}={}){
   }
  }else {
   ball=interp(a.ball,b.ball,ease);
-  const carry=second?f.rival?.label==='Продвижение'&&['соперник с мячом','соперник прошёл финтом'].includes(f.rival.result):f.move==='run';
+  const carry=second?f.rival?.label==='Продвижение'&&['соперник с мячом','соперник прошёл финтом'].includes(f.rival.result):ballRuns.has(f.move);
+  const feint=second?f.rival?.result==='соперник прошёл финтом':['ghost','vortex'].includes(f.move);
   const carrier=carry&&a.owner===b.owner&&a.p[a.owner]&&b.p[b.owner]&&!brief&&step>0&&step<1;
   if(carrier){
    const from=a.p[a.owner],to=b.p[b.owner],dx=to.x-from.x,dy=to.y-from.y,d=Math.hypot(dx,dy);
    if(d>1.4){
+    const id=a.owner,fw={x:dx/d,y:dy/d},lat={x:-fw.y,y:fw.x};
     const beat=(ease*Math.max(2,Math.min(5,d/2.5)))%1;
-    const sway=Math.sin(beat*Math.PI*2)*.25,lead=Math.sin(Math.PI*step)*(.30+.65*Math.sin(beat*Math.PI));
-    ball={x:Math.max(0,Math.min(105,ball.x+(lead*dx-sway*dy)/d)),y:Math.max(0,Math.min(68,ball.y+(lead*dy+sway*dx)/d))};
-    lift=Math.sin(Math.PI*step)*Math.sin(beat*Math.PI)*.43;
-    if(beat<.17)touch={...ball,kind:'carry',amount:Math.sin(Math.PI*step)*(.70-beat)};
+    const cycle=Math.sin(Math.PI*step),sway=Math.sin(beat*Math.PI*2)*.25,lead=cycle*(.30+.65*Math.sin(beat*Math.PI));
+    if(feint){
+     // First sell the move toward the defender, then veer away. Only the
+     // presentation bends: both match snapshots and the next turn stay exact.
+     const foe=!second?a.p[f.foe]:a.p[a.who],side=foe&&foe!==from?Math.sign((foe.x-from.x)*lat.x+(foe.y-from.y)*lat.y)||1:1;
+     const bend=side*Math.min(1.7,d*.19)*cycle*Math.cos(Math.PI*step);
+     const spot=p[id];p[id]={x:Math.max(0,Math.min(105,spot.x+lat.x*bend)),y:Math.max(0,Math.min(68,spot.y+lat.y*bend))};
+     if(gait[id]){
+      const tangent=side*Math.min(1.7,d*.19)*Math.PI*Math.cos(2*Math.PI*step);
+      gait[id]={...gait[id],dx:dx+lat.x*tangent,dy:dy+lat.y*tangent};
+     }
+    }
+    const feet=feint?p[id]:ball;
+    ball={x:Math.max(0,Math.min(105,feet.x+lead*fw.x+sway*lat.x)),y:Math.max(0,Math.min(68,feet.y+lead*fw.y+sway*lat.y))};
+    lift=cycle*Math.sin(beat*Math.PI)*.43;
+    if(beat<.17)touch={...ball,playerId:id,kind:'carry',amount:cycle*(.70-beat)};
    }
   }
  }
