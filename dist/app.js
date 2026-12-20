@@ -580,15 +580,17 @@ function worldCard(l){
 function worldPathCard(){
  const q=WorldFinal.path(s);if(!q)return '';
  const r=q.selected,done=r?.done;
- const chosen=r?(r.role==='player'?'Продолжать играть':q.member?'Стать наставником: '+reportEscape(q.member.name):'Игрок больше не в составе. Выбери другого.'):'';
- const goal=r?.role==='player'?'Забей героем в матче лиги. Награда: +1 к удару.':'Отдай героем точный пас подопечному в матче лиги. Награда для него: +1 к контролю мяча.';
- const choices=s.pendingMatch||done?'':'<div class="world-path-actions">'+btn('worldPath:player:P09','Продолжать играть','quiet')+
+ const chosen=r?(r.role==='player'?'Продолжать играть':r.role==='manager'?'Руководить составом':q.member?'Стать наставником: '+reportEscape(q.member.name):'Игрок больше не в составе. Выбери другого.'):'';
+ const goal=r?.role==='manager'?(s.reserve?.some(x=>x.id===r.recruit?.id)?'Поставь новичка в стартовый состав и закончи матч лиги.':'Подпиши новичка из академии или на рынке. Если покупаешь, оставь в кассе хотя бы 450 ◈.') :r?.role==='player'?'Забей героем в матче лиги. Награда: +1 к удару.':'Отдай героем точный пас подопечному в матче лиги. Награда для него: +1 к контролю мяча.';
+ const choices=s.pendingMatch||done?'':'<div class="world-path-actions">'+btn('worldPath:player:P09','Продолжать играть','quiet')+btn('worldPath:manager:club','Руководить составом','quiet')+
   q.youth.map(x=>btn('worldPath:mentor:'+x.id,'Наставник · '+reportEscape(x.name),'quiet')).join('')+'</div>';
- const evidence=done&&Number.isSafeInteger(done.minute)&&Number.isFinite(done.before)&&Number.isFinite(done.after)?
+ const manager=r?.role==='manager',signed=manager&&r?.recruit&&(done||s.reserve?.some(x=>x.id===r.recruit.id))?r.recruit:null;
+ const routes=manager&&!done?'<div class="world-path-actions">'+(signed?btn('worldRecruit:team','Открыть состав','quiet'):btn('worldRecruit:academy','В академию','quiet')+btn('worldRecruit:market','На рынок','quiet'))+'</div>':'';
+ const evidence=manager&&done&&Array.isArray(done.score)?'<p role="status">Дебют в старте · '+reportEscape(signed?.name??'Новичок')+' · '+done.score.join(':')+' · контракт '+done.fee+' ◈</p>':done&&Number.isSafeInteger(done.minute)&&Number.isFinite(done.before)&&Number.isFinite(done.after)?
   '<p role="status">Цель выполнена · '+done.minute+'′ · '+(done.skill==='shot'?'удар':'контроль мяча')+' '+done.before+' → '+done.after+'</p>':'';
  return '<section class="panel world-career-path" aria-labelledby="world-path-title"><h2 id="world-path-title" tabindex="-1">Кем быть после финала?</h2>'+
-  '<p>Можно остаться игроком или взять под крыло молодого футболиста. Состав, бюджет и твой прогресс не сбрасываются.</p>'+
-  (r?'<p><b>'+chosen+'</b></p>'+(!done?'<p>'+goal+'</p>':''):'')+evidence+choices+'</section>';
+  '<p>Можно остаться игроком, взять под крыло молодого футболиста или руководить составом. Состав, бюджет и твой прогресс не сбрасываются.</p>'+
+  (r?'<p><b>'+chosen+'</b></p>'+(!done?'<p>'+goal+'</p>':''):'')+(signed&&!done?'<p>Новичок: '+reportEscape(signed.name)+' · контракт '+signed.fee+' ◈</p>':'')+evidence+routes+choices+'</section>';
 }
 function fixtureWeather(f){return '<p class="muted">Прогноз: '+F.weather[f.weather].icon+' '+cap(f.weather)+' · '+f.venue+'</p>'+weatherBriefing(f.weather);}
 function fixtureFooting(f){
@@ -1032,7 +1034,10 @@ function market(){
  const details='<p class="muted">'+reportEscape(o.note)+'</p><dl class="market-values"><dt>Любит</dt><dd>'+cap(p.like)+'</dd><dt>Не любит</dt><dd>'+cap(p.dislike)+'</dd><dt>Потенциал</dt><dd>'+o.potential+'</dd></dl>'+
   '<p>Матчевый прогноз: <b>'+cap(wx)+'</b>. '+(compare?'Сравнение с '+compare.name+' (стартовый состав).':'')+'</p><ul class="market-compare">'+marketSkills[p.role].map(k=>'<li><span>'+sn[k]+'</span><b>'+fmt(F.skill(p,k,wx))+(compare?' / '+fmt(F.skill(compare,k,wx)):'')+'</b></li>').join('')+'</ul>';
  const total=q.fee??Math.floor(o.fee*.65);
- const terms='<footer class="market-final"><div><p class="market-terms">'+(mine?'Продажа':'Подписание')+' · <b>'+total+' ◈</b></p>'+(q.ok?'<small>Остаток после операции: <b>'+(s.coins+(mine?q.fee:-q.fee)).toLocaleString('ru-RU')+' ◈</b></small>':'<p role="status">'+q.reason+'</p>')+'</div>'+
+ const contractPath=WorldFinal.path(s)?.selected;
+ const budgetNote=!mine&&q.ok&&contractPath?.role==='manager'&&!contractPath.done&&!s.reserve?.some(x=>x.id===contractPath.recruit?.id)?
+   '<p>Задача руководителя: '+(s.coins-total>=450?'контракт подойдёт, остаток не меньше 450 ◈.':'контракт не зачтётся, остаток меньше 450 ◈.')+'</p>':'';
+ const terms='<footer class="market-final"><div>'+budgetNote+'<p class="market-terms">'+(mine?'Продажа':'Подписание')+' · <b>'+total+' ◈</b></p>'+(q.ok?'<small>Остаток после операции: <b>'+(s.coins+(mine?q.fee:-q.fee)).toLocaleString('ru-RU')+' ◈</b></small>':'<p role="status">'+q.reason+'</p>')+'</div>'+
  (q.ok?btn((mine?'offersell:':'offersign:')+o.id,(mine?'Подтвердить продажу':'Подписать контракт'),'primary'):'')+'</footer>';
  root.insertAdjacentHTML('beforeend','<dialog id="market-contract" aria-labelledby="offer-title"><div class="market-sheet"><header class="market-sheet-head"><div><span class="eyebrow">'+(mine?'Контракт клуба':'Отчёт скаута')+'</span><h2 id="offer-title">'+p.name+'</h2></div><button type="button" class="quiet" data-action="offercancel" autofocus>Закрыть</button></header><div class="market-sheet-detail" tabindex="0" role="region" aria-label="Отчёт и сравнение">'+details+'</div>'+terms+'</div></dialog>');
  const dialog=$('#market-contract');dialog.addEventListener('cancel',()=>{offerId=null;dialog.remove();root.querySelector('[data-action="offer:'+o.id+'"]')?.focus()});dialog.showModal();
@@ -1500,7 +1505,7 @@ function finalizeMatch(g){
    const reward=applyMatchResult(match,kind);
    const report=MatchReport.record(next,terminal,kind);
    if(report?.kind==='yard')Story.settleYardLink(next,report);
-   if(report?.kind==='league')WorldFinal.settlePath(next,report);
+   if(report?.kind==='league'){WorldFinal.settlePath(next,report);WorldFinal.settleManager(next,match,report);}
    if(report&&match.official===true&&next.league?.results?.at(-1)?.matchId===report.id)PairDrill.followup(next,report);
    return reward;
   });
@@ -1562,6 +1567,7 @@ function start(first=false,fixture=null,cup=false,road=null){
  if(!first)m.rivalPlan=Tactics.rivalKey(opponent?.style||'Контратаки');
  m.arena=arena;if(fixture){m.surface=fixture.surface??m.arena;if(fixture.place)m.fixturePlace=fixture.place;m.kickoffLight=Stadium.fixtureLight(fixture);}m.opponentName=opponent?.name||'Норд Юнайтед';if(fixture?.community)m.communityKey=fixture.key;else if(fixture?.neutral)m.worldKey=fixture.key;else if(cup)m.cupKey=fixture.key;else m.fixture=fixture?.key;m.stadium=Stadium.snapshot(s,fixture);if(m.stadium)m.homeSupport=Stadium.crowdSupport(m);
  if(!first){if(!Squad.dress(s,m,s.formation,!!fixture&&!fixture.community)){toast('Для официального матча не хватает доступных игроков.');return}m.starter=m.control}m.venue=fixture?.venue||(s.day%2?'Аврора':'Северный порт');
+ if(m.fixture&&!first){const debut=WorldFinal.managerKickoff(s,m);if(debut)m.managerDebut=debut;}
  if((m.fixture||m.cupKey||m.worldKey)&&!first)m.cityFixture={id:psel().id,day:s.day,key:fixture.key,kickoff:Stadium.kickoffMinute(fixture),participants:true};
  if(m.fixture&&Story.roadStage(s)==='city-debut')m.storyCity=true;
  if(first)s.chapterSeen=true;
@@ -2202,6 +2208,7 @@ if(k==='tactic'){
 if(k==='resumeMatch'){const p=MatchSave.read(s);if(p&&!TurnView.active())openMatch(p);return}
 if(MatchSave.read(s)&&['advance','travel','buyVehicle','quoteVehicle','equipVehicle','rollSeason','leagueMatch','worldMatch','communityEnter','communityPlay','cupmatch','start','prologue','citymatch','roadMatch','roadChoice','drill','runTrainingPlan','duoOpen','toggleTeamAuto','previewTeamPlan','applyTeamPlan','waitMeeting','waitCity','reserveExhibit','attendExhibit','cancelExhibit','lunaRehearsal','lunaConcert','sofiaWalk','akiraCoffee','victoriaShow','miaPractice','greetFans','emiliaWalk','homeRest','cityContact','cityStoryEvent','previewGift','confirmGift','previewBase','confirmBase','previewStadium','confirmStadium','visit','talk','storyChoose','scoutenroll','offersign','offersell','startswap','shape','appointCaptain','equipKit','scoutchoose','scoutstart'].includes(k)){toast('Сначала закончи или отмени сохранённый матч.');return}
 if(k==='playerCard'&&tab==='team'){const card=$('#player-card');if(card){card.focus({preventScroll:true});card.scrollIntoView({block:'start'});}return}
+if(k==='worldRecruit'&&tab==='league'&&WorldFinal.path(s)?.selected?.role==='manager'&&!MatchSave.read(s)&&['team','academy','market'].includes(v)){if(v==='academy')academyTab='scout';nav(v);return;}
 if(k==='worldPath'&&tab==='league'&&!MatchSave.read(s)){
  const next=structuredClone(s);if(WorldFinal.choosePath(next,v,j)){
   if(save(next)){s=next;render();$('#world-path-title')?.focus({preventScroll:true});}
@@ -3016,7 +3023,7 @@ if(k==='scoutnext'){trialReview=-1;render();return}
 if(k==='scoutback'){candidate=null;trialReview=-1;render();return}
 if(k==='scoutenroll'&&candidate===v){
  const next=structuredClone(s),p=Academy.enroll(next,v);
- if(p){next.selected=p.id;Market.recordCityRecruit(next,p,'academy');if(!save(next)){toast('Зачисление не сохранено. Результат просмотра сохранён, можно повторить.');return}
+ if(p){next.selected=p.id;Market.recordCityRecruit(next,p,'academy');WorldFinal.managerRecruit(next,p,'academy');if(!save(next)){toast('Зачисление не сохранено. Результат просмотра сохранён, можно повторить.');return}
   s=next;render();toast(p.name+' зачислен бесплатно.');}return;
 }
 if(k==='marketrole'&&Object.hasOwn(positionNames,v)){marketRole=v;render();return}
@@ -3024,7 +3031,7 @@ if(k==='offer'&&Market.find(v)){offerId=v;render();return}
 if(k==='offercancel'){const trigger=offerId;offerId=null;$('#market-contract')?.close();$('#market-contract')?.remove();root.querySelector('[data-action="offer:'+trigger+'"]')?.focus();return}
 if((k==='offersign'||k==='offersell')&&tab==='market'&&offerId===v){
  const next=structuredClone(s),entry=k==='offersign'?Market.sign(next,v):Market.sell(next,v);
- if(entry&&k==='offersign')Market.recordCityRecruit(next,entry,'market');
+ if(entry&&k==='offersign'){Market.recordCityRecruit(next,entry,'market');WorldFinal.managerRecruit(next,entry,'market');}
  if(entry&&!save(next)){toast('Трансфер не сохранён. Состав и бюджет не изменились. Можно повторить.');return}
  if(entry){s=next;offerId=null;render();toast(k==='offersign'?entry.name+' теперь в запасе. Добавь его в стартовый состав.':'Трансфер завершён · +'+entry+' ◈.')}else render();
  return

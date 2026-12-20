@@ -27,15 +27,15 @@
   const final=finalForPath(s);if(!final||!Array.isArray(s.p))return null;
   const hero=s.p.find(x=>x.id==='P09');if(!hero)return null;
   const youth=s.p.filter(x=>x.id!=='P09'&&/^[A-Za-z0-9_-]{1,36}$/.test(x.id)&&x.role!=='GK'&&Number.isFinite(x.age)&&x.age<=23);
-  const raw=(Array.isArray(s.worldPaths)?s.worldPaths:[]).find(x=>x?.finalId===final.id),role=raw?.role==='mentor'||raw?.role==='player'?raw.role:null;
-  const selected=role?(raw.id==='P09'&&role==='player'||role==='mentor'&&/^[A-Za-z0-9_-]{1,36}$/.test(raw.id??'')&&raw.id!=='P09'?raw:null):null;
+  const raw=(Array.isArray(s.worldPaths)?s.worldPaths:[]).find(x=>x?.finalId===final.id),role=['mentor','player','manager'].includes(raw?.role)?raw.role:null;
+  const selected=role?(raw.id==='P09'&&role==='player'||role==='manager'&&raw.id==='club'||role==='mentor'&&/^[A-Za-z0-9_-]{1,36}$/.test(raw.id??'')&&raw.id!=='P09'?raw:null):null;
   const member=selected?s.p.find(x=>x.id===selected.id):null;
   return {final,hero,youth,selected,member};
  }
  function choosePath(s,role,id){
   const p=path(s);
-  if(!p||s.pendingMatch||p.selected?.done||!['player','mentor'].includes(role))return false;
-  const member=role==='player'&&id==='P09'?p.hero:role==='mentor'?p.youth.find(x=>x.id===id):null;
+  if(!p||s.pendingMatch||p.selected?.done||!['player','mentor','manager'].includes(role))return false;
+  const member=role==='player'&&id==='P09'||role==='manager'&&id==='club'?p.hero:role==='mentor'?p.youth.find(x=>x.id===id):null;
   if(!member||p.selected?.id===id&&p.selected?.role===role)return false;
   const updated={finalId:p.final.id,role,id,day:s.day,done:null};
   s.worldPaths=[updated,...(Array.isArray(s.worldPaths)?s.worldPaths:[]).filter(x=>x&&x.finalId!==p.final.id)].slice(0,16);
@@ -43,7 +43,7 @@
  }
  function settlePath(s,report){
   const p=path(s),q=p?.selected,mate=p?.member;
-  if(!q||q.done||!mate||report?.kind!=='league'||report.partial===true||!Array.isArray(report.turns)||
+  if(!q||q.role==='manager'||q.done||!mate||report?.kind!=='league'||report.partial===true||!Array.isArray(report.turns)||
    typeof report.id!=='string'||!Number.isSafeInteger(report.day)||report.day<=Math.max(q.day-1,p.final.day)||
    !s.league?.results?.some(x=>x.matchId===report.id&&x.day===report.day))return null;
   const event=report.turns.find(x=>x?.actorId==='P09'&&Number.isSafeInteger(x.minute)&&x.minute>=0&&x.minute<=150&&
@@ -55,5 +55,38 @@
   q.done={matchId:report.id,minute:event.minute,event:event.event,skill,before,after:mate.skills[skill]};
   return q.done;
  }
- return {next,available,record,path,choosePath,settlePath};
+ function validRecruit(x){
+  return !!x&&typeof x.id==='string'&&/^P[0-9]+$/.test(x.id)&&typeof x.name==='string'&&x.name.length<=80&&
+   Number.isSafeInteger(x.day)&&Number.isSafeInteger(x.fee)&&(x.source==='market'&&x.fee>0||x.source==='academy'&&x.fee===0);
+ }
+ function managerRecruit(s,player,source){
+  const q=path(s)?.selected;
+  if(q?.role!=='manager'||q.done||!s.reserve?.includes(player)||!Number.isSafeInteger(s.day)||s.day<q.day||
+     validRecruit(q.recruit)&&s.reserve.some(p=>p.id===q.recruit.id))return false;
+  const deal=s.marketHistory?.[0],trial=player.academyEntry;
+  const market=source==='market'&&deal?.type==='in'&&deal.id===player.id&&deal.day===s.day&&Number.isSafeInteger(deal.fee)&&deal.fee>0&&s.coins>=450;
+  const academy=source==='academy'&&player.academy===true&&trial?.joinedDay===s.day&&[2,3].includes(trial.score);
+  if(!market&&!academy)return false;
+  const recruit={id:player.id,name:player.name,source,day:s.day,fee:market?deal.fee:0};
+  if(!validRecruit(recruit))return false;
+  q.recruit=recruit;
+  return true;
+ }
+ function managerKickoff(s,m){
+  const q=path(s)?.selected,r=q?.recruit;
+  if(q?.role!=='manager'||q.done||!validRecruit(r)||!m.fixture||m.official!==true||!s.reserve?.some(x=>x.id===r.id)||
+     !m.players?.some(x=>x.team===0&&x.id===r.id&&x.entered===0))return null;
+  return {finalId:q.finalId,id:r.id};
+ }
+ function settleManager(s,m,report){
+  const q=path(s)?.selected,r=q?.recruit;
+  const last=s.league?.results?.at(-1);
+  if(q?.role!=='manager'||q.done||!validRecruit(r)||m?.managerDebut?.finalId!==q.finalId||m.managerDebut.id!==r.id||
+     m.phase!=='FINISHED'||m.official!==true||report?.kind!=='league'||report.id!==m.matchId||report.id!==last?.matchId||
+     last.key!==m.fixture||report.day!==last.day||report.day<r.day||!score(report.score))return null;
+  if(![...(m.players??[]),...(m.exited??[])].some(x=>x.team===0&&x.id===r.id&&x.entered===0))return null;
+  q.done={matchId:report.id,score:[...report.score],fee:r.fee,source:r.source,player:r.id};
+  return q.done;
+ }
+ return {next,available,record,path,choosePath,settlePath,managerRecruit,managerKickoff,settleManager};
 });
