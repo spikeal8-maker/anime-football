@@ -2035,7 +2035,7 @@ test('Offline worker caches only the game shell, keeps online responses, and doe
   const m=keys.get(k);return {put:async(k,v)=>m.set(k,v),match:async k=>m.get(k)};
  }};
  const stored={ok:true,status:200,headers:{get:()=> 'text/html'},tag:'cached',
-  clone(){return {...this,text:async()=>'<small id="game-release" data-release="0864">'};}};
+  clone(){return {...this,text:async()=>'<small id="game-release" data-release="0865">'};}};
  const online={ok:true,status:200,tag:'online'},unprocessable={ok:false,status:404},outage={ok:false,status:503};
  let incoming=stored,repair=stored;const requests=[];
  const context={URL,AbortController,setTimeout,clearTimeout,caches:cache,self:{location:{origin},clients:{claim:async()=>{}},addEventListener:(k,f)=>events[k]=f},
@@ -3083,13 +3083,13 @@ test('Offline status is reported by the controlling worker for its own cache, no
  const vm=require('node:vm'),source=fs.readFileSync('dist/offline-worker.js','utf8'),origin='https://game.example';
  const handlers={};let wanted=[],answer,available=false;
  vm.runInNewContext(source,{URL,self:{location:{origin},addEventListener:(k,f)=>{handlers[k]=f}},
-  caches:{match:async(url,{cacheName})=>{wanted.push([url,cacheName]);return available?{ok:true,headers:{get:()=>'text/html'},text:async()=>'<small id="game-release" data-release="0864">'}:undefined;}}});
+  caches:{match:async(url,{cacheName})=>{wanted.push([url,cacheName]);return available?{ok:true,headers:{get:()=>'text/html'},text:async()=>'<small id="game-release" data-release="0865">'}:undefined;}}});
  const ask=async(data='offline-copy-status')=>{let work;handlers.message({data,ports:[{postMessage:x=>{answer=x}}],waitUntil:x=>{work=x}});await work;};
  await ask('other');assert.equal(wanted.length,0);
- await ask();assert.equal(answer.cached,false);assert.equal(answer.release,'0864');
+ await ask();assert.equal(answer.cached,false);assert.equal(answer.release,'0865');
  available=true;await ask();assert.equal(answer.cached,true);
- assert.deepEqual(wanted,[[origin+'/','rising-stars-shell-0864'],[origin+'/','rising-stars-shell-0864']]);
- const html=fs.readFileSync('dist/index.html','utf8');assert.match(html,/data-release="0864"/);
+ assert.deepEqual(wanted,[[origin+'/','rising-stars-shell-0865'],[origin+'/','rising-stars-shell-0865']]);
+ const html=fs.readFileSync('dist/index.html','utf8');assert.match(html,/data-release="0865"/);
  assert.match(html,/а не текущая/);
 });
 test('Pass chooser can rank recipients by exact affordable legal chance without making a decision',()=>{
@@ -4473,11 +4473,11 @@ test('A stale HTML release cannot replace the last working offline shell',async(
  vm.runInNewContext(source,{URL,self:{location:{origin},addEventListener:(k,f)=>{handlers[k]=f},clients:{claim(){}}},
   fetch:async()=>page(remote),
   caches:{open:async()=>({put:async(url,response)=>{saved=response;written.push(url)}}),
-   match:async()=>saved?.clone(),keys:async()=>['rising-stars-shell-0760','rising-stars-shell-0864'],delete:async key=>removed.push(key)}});
+   match:async()=>saved?.clone(),keys:async()=>['rising-stars-shell-0760','rising-stars-shell-0865'],delete:async key=>removed.push(key)}});
  const event=(type,data={})=>{let work;handlers[type]({...data,waitUntil:x=>{work=x}});return work;};
  await assert.rejects(event('install'),/release mismatch/);assert.deepEqual(written,[]);assert.deepEqual(removed,[]);
  saved=page('0760');await event('message',{data:'offline-copy-status',ports:[{postMessage:x=>answer=x}]});assert.equal(answer.cached,false);
- remote='0864';await event('install');assert.deepEqual(written,[origin+'/']);await event('activate');assert.deepEqual(removed,['rising-stars-shell-0760']);
+ remote='0865';await event('install');assert.deepEqual(written,[origin+'/']);await event('activate');assert.deepEqual(removed,['rising-stars-shell-0760']);
  await event('message',{data:'offline-copy-status',ports:[{postMessage:x=>answer=x}]});assert.equal(answer.cached,true);
 });
 
@@ -5452,7 +5452,7 @@ test('Hosted duel uses distinct invites, concealed choices, atomic turns, reload
  const DB={prepare(text){return {bind(...args){const stmt=sql.prepare(text);return {first:async()=>stmt.get(...args),run:async()=>({meta:{changes:Number(stmt.run(...args).changes)}})};}};}};
  const origin='https://game.example';
  const call=(path,method='GET',token=null,body,from=origin)=>worker.fetch(new Request(origin+path,{method,headers:{...(method==='POST'?{Origin:from}:{}),...(token?{Authorization:'Bearer '+token}:{})},body:body===undefined?undefined:JSON.stringify(body)}),{DB});
- const home=await call('/');assert.match(await home.text(),/data-release="0864"/);
+ const home=await call('/');assert.match(await home.text(),/data-release="0865"/);
  assert.equal((await call('/offline-worker.js')).status,200);assert.equal((await call('/duel-client.js')).status,200);
  assert.equal((await call('/api/duel','POST',null,undefined,'https://other.invalid')).status,403);
  const created=await call('/api/duel','POST');assert.equal(created.status,201);const {id,host,guest}=await created.json(),root='/api/duel/'+id;
@@ -9842,14 +9842,14 @@ test('Checking a release only links to a confirmed newer shell and never mutates
  const root=fs.readFileSync('dist/app.js','utf8'),start=root.indexOf('function releaseFromManifest(');
  const source=root.slice(start,root.indexOf('let installOffer=',start));
  const nodes=Object.fromEntries(['game-update-status','game-update-check','game-update-link','game-release'].map(id=>['#'+id,{isConnected:true,dataset:{release:'0760'}}]));
- let release='0864',fail=false;
+ let release='0865',fail=false;
  const ctx={AbortController,setTimeout,clearTimeout,URL,window:{location:{href:'https://game.example/?intro=1'}},$:key=>nodes[key],
   fetch:async (url,options)=>{assert.equal(url,'/game-release.txt');assert.equal(options.cache,'no-store');assert.equal(options.credentials,'omit');assert.equal(options.redirect,'error');if(fail)throw Error();return new Response(release+'\n',{headers:{'content-type':'text/plain'}});}};
  const run=require('node:vm').runInNewContext(source+';checkGameRelease',ctx);
  await run();assert.equal(nodes['#game-update-link'].href,'/play-current?intro=1');assert.equal(nodes['#game-update-link'].hidden,false);
  ctx.window.location.href='https://game.example/play-current?intro=1&scene=opening';await run();assert.equal(nodes['#game-update-link'].href,'/play-current?intro=1&scene=opening');
  release='0760';await run();assert.equal(nodes['#game-update-link'].hidden,true);assert.match(nodes['#game-update-status'].textContent,/последняя/);
- for(const invalid of ['0759','<small id="game-release" data-release="9999">','10000000','0864 extra']){
+ for(const invalid of ['0759','<small id="game-release" data-release="9999">','10000000','0865 extra']){
   release=invalid;await run();assert.equal(nodes['#game-update-link'].hidden,true);assert.match(nodes['#game-update-status'].textContent,/не изменились/);
  }
  fail=true;await run();assert.equal(nodes['#game-update-link'].hidden,true);assert.match(nodes['#game-update-status'].textContent,/не изменились/);
@@ -9868,7 +9868,7 @@ test('Loading the latest game keeps logic inline and fetches art separately, whi
  assert.equal(direct.status,200);assert.equal(direct.headers.get('cache-control'),'no-store');
  const on=await direct.text(),off=await canonical.text();
  const withoutSmallPortraits=h=>h.replace(/window\.RisingRosterPortraits=\{[^\n]+\};/,'').replace(/window\.RisingDerbyOpeningArt=\{[^\n]+\};\n/,'');
- assert.doesNotMatch(withoutSmallPortraits(on),/data:image\/webp;base64,Ukl/);assert.match(on,/data-release="0864"/);
+ assert.doesNotMatch(withoutSmallPortraits(on),/data:image\/webp;base64,Ukl/);assert.match(on,/data-release="0865"/);
  assert(Buffer.byteLength(off)-Buffer.byteLength(on)>240000);
  const firstMatch=JSON.parse(on.match(/window\.RisingDerbyOpeningArt=(\{[^\n]+\});/)[1]);
  assert.deepEqual(Object.keys(firstMatch),['surround','yard-turf-compact']);
@@ -11860,12 +11860,12 @@ test('Data saver skips first automatic offline download, but the player can requ
 });
 
 test('Explicit offline repair rebuilds only the exact active release for a non-preview tab',async()=>{
- const vm=require('node:vm'),handlers={},origin='https://game.example',html='<small id="game-release" data-release="0864">';
+ const vm=require('node:vm'),handlers={},origin='https://game.example',html='<small id="game-release" data-release="0865">';
  let downloaded=0,cache=null;
  vm.runInNewContext(fs.readFileSync('dist/offline-worker.js','utf8'),{URL,self:{location:{origin},addEventListener:(k,f)=>{handlers[k]=f}},
   fetch:async url=>{assert.equal(url,origin+'/index.html');downloaded++;return new Response(html,{headers:{'content-type':'text/html'}})},
   caches:{match:async()=>cache?.clone(),open:async()=>({put:async(url,r)=>{assert.equal(url,origin+'/');cache=r.clone();}})}});
- const repair=(url,release='0864')=>{let work;const replies=[];
+ const repair=(url,release='0865')=>{let work;const replies=[];
   handlers.message({data:{kind:'offline-copy-install',release},source:{url},ports:[{postMessage:r=>replies.push(r.cached)}],waitUntil:p=>{work=p}});
   return Promise.resolve(work).then(()=>replies);
  };
@@ -13347,4 +13347,65 @@ test('District opponents alter their actual plan only after a repeated pattern i
  assert(Tactics.response({rivalPlan:other.plan,score:[0,0]},0).depth<Tactics.rivals.balance.depth);
  report.turns[3].event=3;assert.equal(R.districtOpponentRead(s,f),null);
  report.turns[3].event=4;report.partial=true;assert.equal(R.districtOpponentRead(s,f),null);
+});
+
+test('Second district team plan persists and trades short-pass odds against through-ball odds only for that match',()=>{
+ const T=require('./dist/tactics'),MS=require('./dist/matchsave');
+ const s=Story.beginRoad(setup());delete s.campaign.solo;delete s.campaign.yardSettings;
+ assert(Story.recordRoad(s,{storyFixture:'yard',phase:'FINISHED',matchId:'yard-for-plan',score:[1,0]}));
+ assert(Story.chooseRoad(s,'open'));const first=Story.roadFixture(s,'street');
+ assert.equal(T.districtChoice(s,first),null);
+ assert(!T.pickDistrict(s,first,'wide'));
+ assert(Story.recordRoad(s,{storyFixture:'street',storyDistrictKey:first.districtKey,phase:'FINISHED',matchId:'district-plan-origin',score:[0,1]}));
+ const second=Story.roadFixture(s,'street');assert.equal(second.districtKey,'D-G2');
+ assert.equal(T.districtChoice(s,second),'team');
+ assert(!T.pickDistrict(s,second,'__proto__'));
+ const kick=s=>{
+  const m=F.match(s,rows,778);m.storyFixture='street';m.storyDistrictKey=second.districtKey;
+  const switched=T.applyDistrict(s,second,m),g=Turn.create(m,{short:true}),a=Turn.active(g),b=F.get(m,'P10');
+  b.x=a.x+11;b.y=a.y+4;assert(Turn.target(g,b.id));
+  const p=id=>Turn.opts(g).find(q=>q.id===id).p;
+  return {g,switched,short:p('pass'),through:p('through')};
+ };
+ const normal=kick(s);assert(!normal.switched);assert.equal(normal.g.m.playStyle,s.playStyle??'balanced');
+ assert(T.pickDistrict(s,second,'possession'));
+ const saved=JSON.parse(JSON.stringify(s)),short=kick(saved);
+ assert(short.switched);assert.equal(short.g.m.playStyle,'possession');
+ assert(T.pickDistrict(s,second,'counter'));const long=kick(s);
+ assert(long.switched);assert(long.through>short.through);assert(short.short>long.short);
+ assert.equal(s.playStyle,saved.playStyle);
+ assert(MS.begin(saved,short.g,'short'));
+ assert.equal(MS.read(JSON.parse(JSON.stringify(saved))).g.m.playStyle,'possession');
+ assert(!T.pickDistrict(saved,second,'wide'));delete saved.pendingMatch;
+ saved.campaign.district.group[0].matchId='different-first-result';
+ assert.equal(T.districtChoice(saved,second),'team');
+ assert(Story.recordRoad(s,{storyFixture:'street',storyDistrictKey:second.districtKey,phase:'FINISHED',matchId:'district-plan-second',score:[0,0]}));
+ const third=Story.roadFixture(s,'street');assert.equal(T.districtChoice(s,third),null);
+ assert(!T.applyDistrict(s,third,F.match(s,rows,778)));
+ const app=fs.readFileSync('dist/app.js','utf8');
+ assert(app.includes('Tactics.applyDistrict(s,road,m);'));assert(app.includes("Story.heroAlias(s),districtPlanPicker(roadPlay)"));
+});
+
+test('The second district briefing exposes one compact choice and does not select a plan on a failed save',()=>{
+ const T=require('./dist/tactics'),vm=require('node:vm'),app=fs.readFileSync('dist/app.js','utf8');
+ const s=Story.beginRoad(setup());delete s.campaign.solo;delete s.campaign.yardSettings;
+ assert(Story.recordRoad(s,{storyFixture:'yard',phase:'FINISHED',matchId:'yard-plan-ui',score:[1,0]}));
+ assert(Story.chooseRoad(s,'open'));
+ assert(Story.recordRoad(s,{storyFixture:'street',storyDistrictKey:'D-G1',phase:'FINISHED',matchId:'first-plan-ui',score:[1,0]}));
+ const f=Story.roadFixture(s,'street'),ctx={s,window:{},Tactics:T},saved=[];
+ vm.runInNewContext(app.slice(app.indexOf('function districtPlanPicker('),app.indexOf('function roadRivalPlan(')),ctx);
+ vm.runInNewContext(fs.readFileSync('dist/prologue.js','utf8'),ctx);
+ let stored=false,focused=null,notice=null;
+ Object.assign(ctx,{Story,structuredClone,MatchSave:require('./dist/matchsave'),
+  TurnView:{active:()=>false},save:n=>{if(stored)saved.push(n);return stored;},
+  root:{querySelector:x=>({focus:()=>{focused=x;}})},render:()=>{},toast:x=>{notice=x;}});
+ const source=app.slice(app.indexOf("if(k==='districtPlan'"),app.indexOf("if(k==='roadMatch'&&tab"));
+ const click=vm.runInNewContext('(k,v,tab)=>{'+source+'}',ctx);
+ const briefing=()=>ctx.window.YardPrologue.district(f,3,true,'солнце',false,null,null,false,T.rivals.possession,null,null,null,'',ctx.districtPlanPicker(f));
+ assert.match(briefing(),/Играть матч[^]+Наш план на этот матч[^]+aria-pressed="true" data-action="districtPlan:team"/);
+ click('districtPlan','wide','career');assert.match(notice,/План не изменился/);assert.equal(T.districtChoice(ctx.s,f),'team');
+ stored=true;click('districtPlan','wide','team');assert.equal(saved.length,0);
+ click('districtPlan','wide','career');assert.equal(saved.length,1);assert.equal(focused,'[data-action="districtPlan:wide"]');
+ assert.match(briefing(),/aria-pressed="true" data-action="districtPlan:wide"[^]+Лучше навесы/);
+ assert.equal((briefing().match(/aria-pressed="true" data-action="districtPlan:/g)||[]).length,1);
 });

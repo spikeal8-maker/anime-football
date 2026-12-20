@@ -409,7 +409,7 @@ window.YardPrologue=(()=>{
   return '<g data-district-demo="'+key+'">'+demo.runners.map(runner).join('')+(drawn?'':ghost(x,y,endX,endY))+
    '<g class="district-demo-ball" style="--dx:'+(x-endX)+'px;--dy:'+(y-endY)+'px"><g transform="translate('+endX+' '+endY+')"><circle r="6" fill="#fff3cf" stroke="#3f4d45"/><g transform="scale(.7)">'+balls+'</g></g></g></g>';
  }
- function district(f,points,short,weather,effects,arrival,previous,report,tactical,progress=null,scout=null,role=null,heroAlias=''){
+ function district(f,points,short,weather,effects,arrival,previous,report,tactical,progress=null,scout=null,role=null,heroAlias='',prep=''){
   const esc=v=>String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
   const named=typeof heroAlias==='string'&&heroAlias.trim();
   const arena=['port','garden','aurora'].includes(f.arena)?f.arena:'garden';
@@ -473,7 +473,7 @@ window.YardPrologue=(()=>{
    '<div class="yard-title"><span>Кубок районов · '+esc(f.place)+'</span><h2 id="yard-title">'+esc(f.title)+'</h2></div>'+
    '<div class="yard-district-rail"><p class="yard-kickoff-sign">Двор Рэя <span>×</span> '+esc(f.rival)+'</p>'+replay+'</div></div>'+
    '<div class="yard-actions district-match-actions"><div class="district-match-core"><div class="yard-places"><button type="button" data-action="roadMatch:street">'+icons.shot+'<b>'+(trial?'Начать просмотр':'Играть матч')+'</b></button></div><p>'+summary+'</p></div>'+
-   scoutGoal+(firstTip?'<p class="road-choice-receipt district-first-tip">'+firstTip+'</p>':'')+
+   prep+scoutGoal+(firstTip?'<p class="road-choice-receipt district-first-tip">'+firstTip+'</p>':'')+
    (text?'<p class="road-choice-receipt">'+text+changes+'</p>':'')+(supporters?'<p class="yard-net-receipt">'+(named?'Ребята, с которыми ты натянул сетку,':'Ребята, с которыми Алекс натянул сетку,')+(paintedSupport?' пришли поддержать команду.':' пришли с флагом двора.')+'</p>':'')+review+
    (scout&&f.districtKey==='D-G2'?'<p class="road-choice-receipt"><b>Тренер после первого тура:</b> '+(Number.isSafeInteger(scout.minute)?(named?esc(named)+': точный пас на ':'Алекс отдал точный пас на ')+scout.minute+'′.'+(scout.receiver?' Адресат: '+esc(scout.receiver)+'.':'')+' Ищи такие открывания и во втором туре.':'Во втором туре попробуй найти партнёра коротким пасом.')+(Number.isSafeInteger(scout.event)?' <button type="button" class="quiet" data-action="openDistrictScout">Показать пас · '+scout.minute+'′</button>':'')+'</p>':'')+
    (tactical?'<details class="form-details"><summary>Тактика: '+esc(tactical.name)+'</summary><p>'+esc(tactical.tip)+'</p></details>':'')+'</div></section>';

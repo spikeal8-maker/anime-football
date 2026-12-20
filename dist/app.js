@@ -390,6 +390,13 @@ function campaignPage(waiting=false){
    '<ol>'+Story.road.map((x,i)=>'<li'+(x.id===current?' aria-current="step"':'')+'><span class="road-step">'+(i+1)+'</span><div><h3>'+x.title+'</h3><p>'+x.brief+'</p><small>'+(s.campaign.results[x.id]?'Матч сыгран':x.id==='pro'&&promotion?'Повышение заработано':x.id===current?(x.id==='city'&&state==='city-debut'?'Официальный дебют':'Текущий этап'):'Будущая глава')+'</small></div></li>').join('')+'</ol></section>';
 }
 function roadWeather(day,road){return F.forecastWeather(day,road?.arena??'aurora');}
+function districtPlanPicker(road){
+ const plan=Tactics.districtChoice(s,road);
+ if(!plan)return '';
+ return '<fieldset class="district-plan"><legend>Наш план на этот матч</legend><div>'+
+ Object.entries(Tactics.districtOptions).map(([id,[name]])=>'<button type="button" aria-pressed="'+(id===plan)+'" data-action="districtPlan:'+id+'">'+name+'</button>').join('')+
+ '</div><p role="status">'+Tactics.districtOptions[plan][1]+'</p></fieldset>';
+}
 function roadRivalPlan(road){return MatchReport.districtOpponentRead(s,road)?.plan??(Object.hasOwn(Tactics.rivals,road?.tactics??'')?road.tactics:'counter');}
 let cityScoutRole=null,cityScoutExpanded=false;
 function cityShortlist(){
@@ -478,7 +485,7 @@ function career(){
   const previous=Story.districtPrevious(s,roadPlay),report=previous&&MatchReport.find(s,previous.matchId);
   const weather=roadWeather(s.day,roadPlay);
   hud(weather);
-  const districtScene=YardPrologue.district({...roadPlay,tactics:roadRivalPlan(roadPlay)},points,Presentation.read(s).reduce,weather,Presentation.read(s).weatherFX,Story.districtArrival(s,roadPlay),previous,report?.kind==='district',Tactics.rivals[roadRivalPlan(roadPlay)],groupProgress,MatchReport.districtScout(s,roadPlay),s.campaign?.yardSettings?.role,Story.heroAlias(s));
+  const districtScene=YardPrologue.district({...roadPlay,tactics:roadRivalPlan(roadPlay)},points,Presentation.read(s).reduce,weather,Presentation.read(s).weatherFX,Story.districtArrival(s,roadPlay),previous,report?.kind==='district',Tactics.rivals[roadRivalPlan(roadPlay)],groupProgress,MatchReport.districtScout(s,roadPlay),s.campaign?.yardSettings?.role,Story.heroAlias(s),districtPlanPicker(roadPlay));
   const open=s.campaign.route==='open'&&roadPlay.districtKey==='D-G1'?
    '<p class="road-choice-receipt"><b>Задача открытой тренировки:</b> отдай героем точный пас двум разным партнёрам. Если получится, оба выйдут увереннее в следующий тур.</p>':'';
   const achieved=roadPlay.districtKey==='D-G2'?MatchReport.districtOpenArchive(s):null;
@@ -1624,7 +1631,7 @@ function start(first=false,fixture=null,cup=false,road=null){
  if((m.fixture||m.cupKey||m.worldKey)&&!first)m.cityFixture={id:psel().id,day:s.day,key:fixture.key,kickoff:Stadium.kickoffMinute(fixture),participants:true};
  if(m.fixture&&Story.roadStage(s)==='city-debut')m.storyCity=true;
  if(first)s.chapterSeen=true;
- if(road){m.storyFixture=road.id;if(road.districtKey){m.storyDistrictKey=road.districtKey;m.storyDistrictKnockout=road.knockout===true;}m.homeName='Двор Рэя';m.opponentName=road.rival;m.venue=road.place;m.surface=road.arena;if(road.id==='yard'||road.districtKey)Story.applyYardSetup(s,m);if(road.id==='street')m.rivalPlan=roadRivalPlan(road);}
+ if(road){m.storyFixture=road.id;if(road.districtKey){m.storyDistrictKey=road.districtKey;m.storyDistrictKnockout=road.knockout===true;}m.homeName='Двор Рэя';m.opponentName=road.rival;m.venue=road.place;m.surface=road.arena;if(road.id==='yard'||road.districtKey)Story.applyYardSetup(s,m);if(road.id==='street'){m.rivalPlan=roadRivalPlan(road);Tactics.applyDistrict(s,road,m);}}
  const kickoff=Tactical.create(m,{short:first,energyRules:2,weatherRules:1,groundRoll:1,weatherFair:1,windFlight:1,experienceCurve:1,experienceTwoRules:1,experienceThreeRules:1,focusCurve:1,willCurve:1,controlCurve:1,rhythmTwoRules:1,rhythmThreeRules:1,balanceTwoRules:1,afterPassRules:1,willThreeRules:1,defensiveHandoffRules:2,retreatRules:1,shadowRules:1,laneReadRules:1});
  if(road?.id==='yard'){kickoff.yardPatternRules=3;const ball=Story.yardMatchBall(s);if(ball)kickoff.yardBall=ball;const outlet=Story.yardSupport(s);if(outlet)kickoff.yardOutlet=outlet.id;}
  if(road?.id==='yard'&&Object.hasOwn(Story.invites,s.campaign.solo?.invite??'')){
@@ -2680,6 +2687,12 @@ if(k==='roadEnable'&&tab==='career'&&!s.campaign&&!MatchSave.read(s)){
  return;
 }
 if(k==='roadView'&&tab==='career'){const panel=$('.road-map');panel?.scrollIntoView({block:'start'});panel?.querySelector('button')?.focus({preventScroll:true});return;}
+if(k==='districtPlan'&&tab==='career'&&!MatchSave.read(s)&&!TurnView.active()){
+ const next=structuredClone(s),fixture=Story.roadFixture(next,'street');
+ if(!Tactics.pickDistrict(next,fixture,v))return;
+ if(!save(next)){toast('Не удалось сохранить тактику. План не изменился.');return;}
+ s=next;render();root.querySelector('[data-action="districtPlan:'+v+'"]')?.focus({preventScroll:true});return;
+}
 if(k==='roadMatch'&&tab==='career'){
  const f=Story.roadFixture(s,v);if(f)start(true,null,false,f);return
 }

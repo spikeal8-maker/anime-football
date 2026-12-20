@@ -14,6 +14,31 @@ function swap(g,k){
  if(g.phase!=='half'||g.extra||g.short||!valid(k))return false;
  g.m.playStyle=k;return true;
 }
+const districtOptions=Object.freeze({
+ team:Object.freeze(['Как обычно','Остаётся обычный план твоей команды.']),
+ possession:Object.freeze(['Короткий пас','Поддержка и контроль лучше; дальние передачи рискованнее.']),
+ wide:Object.freeze(['Через края','Лучше навесы; короткие пасы в центре сложнее.']),
+ counter:Object.freeze(['Контратака','Легче передачи на ход; удерживать мяч сложнее.'])
+});
+function districtOrigin(s,f){
+ const cup=s.campaign?.district,first=cup?.group?.[0];
+ return f?.id==='street'&&f.districtKey==='D-G2'&&cup?.version===1&&cup.state==='group'&&
+  cup.group?.length===1&&first?.key==='D-G1'&&typeof first.matchId==='string'&&first.matchId?first.matchId:null;
+}
+function districtChoice(s,f){
+ const origin=districtOrigin(s,f),saved=s.campaign?.districtTactic;
+ return !origin?null:saved?.previous===origin&&Object.hasOwn(districtOptions,saved.plan)?saved.plan:'team';
+}
+function pickDistrict(s,f,plan){
+ const origin=districtOrigin(s,f);
+ if(!origin||s.pendingMatch||!Object.hasOwn(districtOptions,plan)||districtChoice(s,f)===plan)return false;
+ s.campaign.districtTactic={previous:origin,plan};return true;
+}
+function applyDistrict(s,f,m){
+ const plan=districtChoice(s,f);
+ if(!valid(plan)||m?.storyFixture!=='street'||m.storyDistrictKey!==f.districtKey)return false;
+ m.playStyle=plan;return true;
+}
 const rivals=Object.freeze({
  balance:Object.freeze({name:'Сбалансированная игра',tip:'Диагональных перекосов нет. Смотри на открытые линии передач.',press:0,depth:0,width:1,burst:0,shoot:0,pass:0,passRange:0}),
  high:Object.freeze({name:'Высокий прессинг',tip:'Соперник раньше сближается с игроком с мячом. Переводи мяч на свободный край.',press:7,depth:5,width:1.04,burst:0,shoot:0,pass:0,passRange:0}),
@@ -40,5 +65,5 @@ function shape(m,p,owner,dir,minute=0){
  if(p.team===1){const op=response(m,minute);x+=dir*(ours?op.burst*.5:op.depth);y=34+(y-34)*op.width;}
  return {x,y};
 }
-return {rivals,rivalKey,rival,response,plans,valid,read,set,swap,shape};
+return {rivals,rivalKey,rival,response,plans,valid,read,set,swap,shape,districtOptions,districtChoice,pickDistrict,applyDistrict};
 });
