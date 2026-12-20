@@ -14,6 +14,8 @@
   if(tie&&(!score(m.penalties)||m.penalties[0]===m.penalties[1]))return null;
   const won=tie?m.penalties[0]>m.penalties[1]:m.score[0]>m.score[1],earned=won?650:150;
   const receipt={key:q.key,season:q.season,day:s.day,id:m.matchId,rival:q.opponent.name,won,score:[...m.score],penalties:tie?[...m.penalties]:null,earned};
+  const captain=m.official===true&&[...(m.players??[]),...(m.exited??[])].find(p=>p.team===0&&p.id===m.captain&&p.entered===0);
+  if(captain&&validCaptainName(captain))receipt.finalCaptain={id:captain.id,name:captain.name};
   s.worldFinals??=[];s.worldFinals.unshift(receipt);F.postCoins(s,earned,'Мировой финал','match');
   if(won)s.worldFinalTitles=(s.worldFinalTitles??0)+1;
   F.matchCondition(s,m,won?1:-1,{finalVictory:won});F.leagueCityFinish(s,m);F.log(s,'Мировой финал · '+(won?'победа':'поражение')+' · +'+earned+' ◈');
@@ -22,6 +24,28 @@
  function finalForPath(s){
   return s.worldFinals?.find(x=>typeof x?.id==='string'&&x.id&&Number.isSafeInteger(x.season)&&x.season>0&&
    Number.isSafeInteger(x.day)&&x.day>=0&&typeof x.won==='boolean'&&score(x.score))??null;
+ }
+ function validCaptainName(p){
+  return /^P[0-9]+$/.test(p?.id??'')&&typeof p.name==='string'&&p.name.length>0&&p.name.length<=80;
+ }
+ function captainLegacy(s,squad){
+  const final=finalForPath(s),from=final?.finalCaptain;
+  if(!validCaptainName(from))return null;
+  const chosen=final.armband;
+  if(chosen&&chosen.from===from.id&&validCaptainName(chosen.to)&&Number.isSafeInteger(chosen.day)&&chosen.day>=final.day&&chosen.day<=s.day)
+   return {from,chosen};
+  if(s.pendingMatch)return {from,choices:[]};
+  const starters=new Set(squad.sheet(s)),available=squad.matchPlan(s,s.formation,true)?.slots??[];
+  const choices=available.filter(x=>starters.has(x.id)&&validCaptainName(x.p)).map(({p,role})=>({
+   id:p.id,name:p.name,role,mot:p.trait==='лидер'?7:4,stress:p.trait==='лидер'?5:3
+  }));
+  return {from,choices};
+ }
+ function chooseArmband(s,squad,id){
+  const q=captainLegacy(s,squad),to=q?.choices?.find(p=>p.id===id);
+  if(!to||q.chosen||s.pendingMatch||!Number.isSafeInteger(s.day)||s.day<finalForPath(s).day)return false;
+  if(s.captain!==id&&!squad.appoint(s,id))return false;
+  finalForPath(s).armband={from:q.from.id,to:{id:to.id,name:to.name},day:s.day};return true;
  }
  const roles=new Set(['player','mentor','coach','manager']);
  function roleStamp(q){
@@ -181,5 +205,5 @@
   freezePath(s,q);
   return q.done;
  }
- return {next,available,record,path,choosePath,history,settlePath,managerRecruit,managerKickoff,settleManager,coachKickoff,settleCoach,mentorTrack,chooseMentorTrack,settleMentorTrack};
+ return {next,available,record,path,choosePath,captainLegacy,chooseArmband,history,settlePath,managerRecruit,managerKickoff,settleManager,coachKickoff,settleCoach,mentorTrack,chooseMentorTrack,settleMentorTrack};
 });

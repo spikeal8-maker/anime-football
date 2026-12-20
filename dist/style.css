@@ -689,3 +689,5 @@ body.in-turn>#tabs{display:none}
 }
 
 @media(prefers-reduced-motion:reduce){.yard-blockers-finale{display:none}}
+
+.world-armband-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.45rem .8rem;padding:0;list-style:none}.world-armband-list li{display:grid;gap:.15rem;align-content:start}.world-armband-list button{text-align:left;white-space:normal}.world-armband-list small{margin-inline:.35rem;color:#b9d1da}

@@ -637,6 +637,15 @@ function worldCard(l){
  const ready=!!WorldFinal.available(s);
  return '<section class="world-final"><div class="eyebrow">Матч за мировой трофей</div><h3>Атлетик Рэй — '+reportEscape(pending.opponent.name)+'</h3><p>День '+pending.day+' · нейтральное поле. При ничьей: дополнительное время и пенальти.</p>'+fixtureWeather(pending)+btn(ready?'worldMatch':'advance',ready?'Играть мировой финал':'Перейти к следующему дню','primary')+'</section>';
 }
+function worldArmbandCard(){
+ const q=WorldFinal.captainLegacy(s,Squad);if(!q)return '';
+ const from=reportEscape(q.from.name);
+ return '<details id="world-armband" class="form-details"'+(q.chosen?' open':'')+'><summary>Капитанская повязка после финала</summary>'+
+  (q.chosen?'<p tabindex="-1" id="world-armband-result" role="status">'+(q.chosen.to.id===q.from.id?from+' сохранил повязку.':from+' передал повязку игроку «'+reportEscape(q.chosen.to.name)+'».')+'</p>':
+  '<p>В финале команду вывел '+from+'. Оставь его капитаном, если он в старте, или назови преемника. В перерыве именно капитан может приободрить команду.</p>'+
+  (q.choices.length?'<ul class="world-armband-list">'+q.choices.map(p=>'<li>'+btn('worldArmband:'+p.id,reportEscape(p.name)+(p.id===q.from.id?' · сохранить повязку':''),'quiet')+
+   '<small>Мотивация +'+p.mot+' · стресс −'+p.stress+'</small></li>').join('')+'</ul>':'<p class="muted">Выбор снова доступен, когда нет незаконченного матча и собран стартовый состав.</p>'))+'</details>';
+}
 function worldPathCard(){
  const q=WorldFinal.path(s);if(!q)return '';
  const r=q.selected,done=r?.done;
@@ -659,7 +668,7 @@ function worldPathCard(){
   '<p role="status">Цель выполнена · '+done.minute+'′ · '+(done.skill==='shot'?'удар':'контроль мяча')+' '+done.before+' → '+done.after+'</p>':'';
  return '<section class="panel world-career-path" aria-labelledby="world-path-title"><h2 id="world-path-title" tabindex="-1">Кем быть после финала?</h2>'+
   '<p>Можно остаться игроком, взять под крыло молодого футболиста, стать играющим тренером или руководить составом. Состав, бюджет и твой прогресс не сбрасываются.</p>'+
-  (r?'<p><b>'+chosen+'</b></p>'+(!done?'<p>'+goal+'</p>':''):'')+(signed&&!done?'<p>Новичок: '+reportEscape(signed.name)+' · контракт '+signed.fee+' ◈</p>':'')+evidence+coaching+mentorNext+routes+choices+'</section>';
+  (r?'<p><b>'+chosen+'</b></p>'+(!done?'<p>'+goal+'</p>':''):'')+(signed&&!done?'<p>Новичок: '+reportEscape(signed.name)+' · контракт '+signed.fee+' ◈</p>':'')+evidence+coaching+mentorNext+routes+choices+worldArmbandCard()+'</section>';
 }
 function fixtureWeather(f){return '<p class="muted">Прогноз: '+F.weather[f.weather].icon+' '+cap(f.weather)+' · '+f.venue+'</p>'+weatherBriefing(f.weather);}
 function fixtureFooting(f){
@@ -2337,6 +2346,11 @@ if(k==='mentorMethod'&&tab==='league'&&!MatchSave.read(s)){
  return;
 }
 if(k==='worldRecruit'&&tab==='league'&&WorldFinal.path(s)?.selected?.role==='manager'&&!MatchSave.read(s)&&['team','academy','market'].includes(v)){if(v==='academy')academyTab='scout';nav(v);return;}
+if(k==='worldArmband'&&tab==='league'&&!MatchSave.read(s)&&!TurnView.active()){
+ const next=structuredClone(s);
+ if(WorldFinal.chooseArmband(next,Squad,v)){if(save(next)){s=next;render();$('#world-armband-result')?.focus({preventScroll:true});}else toast('Повязка не сохранена. Текущий капитан не менялся.');}
+ return;
+}
 if(k==='worldPath'&&tab==='league'&&!MatchSave.read(s)){
  const next=structuredClone(s);if(WorldFinal.choosePath(next,v,j)){
   if(save(next)){s=next;render();$('#world-path-title')?.focus({preventScroll:true});}
