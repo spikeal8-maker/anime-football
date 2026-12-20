@@ -162,6 +162,12 @@ const ordinaryPasses=new Set(['pass','loft','through','cross']);
 function justReceived(g,a){
  return g.afterPassRules===1&&!g.restart&&g.afterPass?.serial===g.serial&&g.afterPass.receiver===a.id&&own(g)?.id===a.id;
 }
+function yardFinishReady(g,p){
+ const last=g.timeline?.at(-1);
+ return g.m.storyFixture==='yard'&&g.phase==='choose'&&!g.yardFinishUsed&&['P10','P06'].includes(g.yardFinish)&&
+  p.id==='P09'&&p.team===0&&justReceived(g,p)&&last?.event===g.serial-1&&last.actorId===g.yardFinish&&
+  last.completedPass?.to===p.id&&['pass','through'].includes(last.completedPass.move);
+}
 function yardReadPenalty(g,a,b){
  if(![1,2,3].includes(g.yardPatternRules)||g.m.storyFixture!=='yard'||g.restart||a.team!==0||b.team!==0||a.id===b.id||
     !Array.isArray(g.timeline)||g.timeline.length<2)return 0;
@@ -417,8 +423,11 @@ function opts(g){
    const useScore=g.willCurve===1||linkedWill;
    const bonus=boost?(useScore?shot(0,boost)[1][0]-parts[0]:Math.min(boost/100,.96-parts[0])):0;
    parts[0]+=bonus;
+   const finish=yardFinishReady(g,a)?Math.max(0,shot(0,(useScore?boost:0)+6)[1][0]-shot(0,useScore?boost:0)[1][0]):0;
+   const yardFinishBonus=Math.max(0,Math.min(finish,.96-parts[0]));
+   parts[0]+=yardFinishBonus;
    const will=bonus>0?{...(linkedWill?{linkWillBonus:bonus}:pressure?{pressureWillBonus:bonus}:{willBonus:bonus}),...(useScore?{willScoreBonus:boost}:{})}:{};
-   add('shot','Удар',bonus?parts[0]*(1-parts[1])*(1-parts[2]):base,{parts,...screen,...will});if(special&&a.role==='FW'){const [r,b]=shot(13);add('dragon','Удар дракона',r,{parts:b,...screen,super:true});
+   add('shot','Удар',bonus||yardFinishBonus?parts[0]*(1-parts[1])*(1-parts[2]):base,{parts,...screen,...will,...(yardFinishBonus>0?{yardFinishBonus}:{})});if(special&&a.role==='FW'){const [r,b]=shot(13);add('dragon','Удар дракона',r,{parts:b,...screen,super:true});
     const defenders=enemies.filter(e=>e.role!=='GK');
     if(a.comet&&dist(a,goal)<=24&&!defenders.some(e=>dist(a,e)<4)&&!blockOn(a,goal,defenders)){
      const [q,h]=shot(4);add('comet',F.cometName,q,{parts:h,...screen,super:true,superCost:9});
@@ -586,7 +595,7 @@ function explainOption(g,o){
  if(o.id==='anchor')return {type:'position',metres:o.d,dribbleBonus:6};
  if(o.id==='keeperguard')return {type:'keeper-outlet',to:get(g.m,o.clearTo).name,chance:o.p};
  if(o.id==='keeperdome')return {type:'guard',normal:o.against[0],dome:o.against[1]};
- if(o.parts){const [hit,block,save]=o.parts;return {type:'shot',screenCount:o.screenCount??0,...(o.willBonus?{willBonus:o.willBonus}:{}),...(o.pressureWillBonus?{pressureWillBonus:o.pressureWillBonus}:{}),...(o.linkWillBonus?{linkWillBonus:o.linkWillBonus}:{}),...(o.willScoreBonus?{willScoreBonus:o.willScoreBonus}:{}),outcomes:[
+ if(o.parts){const [hit,block,save]=o.parts;return {type:'shot',screenCount:o.screenCount??0,...(o.yardFinishBonus?{yardFinishBonus:o.yardFinishBonus}:{}),...(o.willBonus?{willBonus:o.willBonus}:{}),...(o.pressureWillBonus?{pressureWillBonus:o.pressureWillBonus}:{}),...(o.linkWillBonus?{linkWillBonus:o.linkWillBonus}:{}),...(o.willScoreBonus?{willScoreBonus:o.willScoreBonus}:{}),outcomes:[
   ['В створ, без блока и сейва',o.p],['Мимо',1-hit],['Блок соперника',hit*block],['Сейв вратаря',hit*(1-block)*save]
  ]};}
  if(o.combo)return {type:'combo',first:o.p1,second:o.p2,offside:o.offside||o.returnFlag,to:receiver?.name??''};
@@ -883,7 +892,7 @@ function commit(g,version,id,expectedTo){
    Stats.mark(m,o,'shots');if(scored){goalMind=goal(g,o.team,o);struck=true}else{const k=keeper(m,1-o.team);Stats.mark(m,k,'saves');owner(g,k);}
    res=(attack?(scored?'гол':'вратарь отбил'):(scored?'соперник забил':'наш вратарь отбил'))+confidenceNote(scored?0:missedPenalty(o));
    interrupted=true;
- }else if(option.parts){Stats.mark(m,p,'shots');const [hit,block,save]=option.parts;yes=rand(g)<hit;res=yes?'в створ':'мимо';if(yes&&block&&rand(g)<block){yes=false;res='блок';shotBlocker=get(m,option.blocker)}if(yes&&rand(g)<save){yes=false;res='сейв'}if(yes){res='гол';goalMind=goal(g,0,p);struck=true}else {
+ }else if(option.parts){if(option.yardFinishBonus)g.yardFinishUsed=true;Stats.mark(m,p,'shots');const [hit,block,save]=option.parts;yes=rand(g)<hit;res=yes?'в створ':'мимо';if(yes&&block&&rand(g)<block){yes=false;res='блок';shotBlocker=get(m,option.blocker)}if(yes&&rand(g)<save){yes=false;res='сейв'}if(yes){res='гол';goalMind=goal(g,0,p);struck=true}else {
    const gx=attackX(m,p),goalie=keeper(m,1);
    if(res==='мимо'||(res==='сейв'&&rand(g)<.43)||(res==='блок'&&dist(shotBlocker,{x:gx,y:34})<=18&&rand(g)<.36)){
     exitPoint={x:gx===105?106:-1,y:p.y<34?24:44};
