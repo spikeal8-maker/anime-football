@@ -1702,9 +1702,9 @@ function replay(ts){
 }
 function startReview(slow=false){
  if(!R||R.g.phase!=='choose'||R.manual||R.review||!R.previousReplay)return false;
- const pref=R.opts.presentation,brief=pref?.reduce||pref?.lite||(typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches);
+ const pref=R.opts.presentation,brief=!!(pref?.reduce||pref?.lite||pref?.contrast||(typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches));
  const fx=structuredClone(R.previousReplay);fx.elapsed=0;fx.duration=slow?Math.max(3,fx.duration*3):brief?.18:Math.max(.9,fx.duration*1.55);
- R.review={fx,stamp:null,slow,paused:slow,highlight:slow?Pitch.reviewHighlight(fx):null};stopAmbient();ui();paint();
+ R.review={fx,stamp:null,slow,brief,paused:slow,highlight:slow?Pitch.reviewHighlight(fx):null};stopAmbient();ui();paint();
  R.panel.querySelector(slow?'[data-turn="reviewStep"]':'[data-turn="reviewStop"]')?.focus({preventScroll:true});
  if(!slow)frameId=requestAnimationFrame(reviewFrame);
  return true;
@@ -1741,7 +1741,7 @@ function reviewCaption(review,players){
  const frame=review?.slow&&review.paused&&players?.length?Pitch.replayFrame(review.fx):null;
  if(frame?.feint){
   const name=players.find(p=>p.id===frame.feint.id)?.name;
-  if(name)return name+': '+(frame.feint.stage==='sell'?'показывает ложное движение':'уходит в другую сторону, мяч остаётся у него')+'.';
+  if(name)return name+': '+(review.brief?'после финта мяч остался у него':frame.feint.stage==='sell'?'показывает ложное движение':'уходит в другую сторону, мяч остаётся у него')+'.';
  }
  const hit=frame?replayContact(frame,players):null;
  return hit?.text??'Повтор не меняет счёт, время и выбор игрока.';

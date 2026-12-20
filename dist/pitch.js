@@ -187,7 +187,7 @@ function replayFrame(f,{brief=false}={}){
   ball=interp(a.ball,b.ball,ease);
   const carry=second?f.rival?.label==='Продвижение'&&['соперник с мячом','соперник прошёл финтом'].includes(f.rival.result):ballRuns.has(f.move);
   const feint=second?f.rival?.result==='соперник прошёл финтом':['ghost','vortex'].includes(f.move);
-  const carrier=carry&&a.owner===b.owner&&a.p[a.owner]&&b.p[b.owner]&&!brief&&step>0&&step<1;
+  const carrier=carry&&a.owner===b.owner&&a.p[a.owner]&&b.p[b.owner]&&step>0&&step<1;
   if(carrier){
    const from=a.p[a.owner],to=b.p[b.owner],dx=to.x-from.x,dy=to.y-from.y,d=Math.hypot(dx,dy);
    if(d>1.4){
@@ -200,16 +200,20 @@ function replayFrame(f,{brief=false}={}){
      const foe=!second?a.p[f.foe]:a.p[a.who],side=foe&&foe!==from?Math.sign((foe.x-from.x)*lat.x+(foe.y-from.y)*lat.y)||1:1;
      const bend=side*Math.min(1.7,d*.19)*cycle*Math.cos(Math.PI*step);
      if(step>=.17&&step<=.83)feintBeat={id,marker:second?a.who:f.foe,stage:step<.5?'sell':'escape',amount:Math.abs(bend)};
-     const spot=p[id];p[id]={x:Math.max(0,Math.min(105,spot.x+lat.x*bend)),y:Math.max(0,Math.min(68,spot.y+lat.y*bend))};
+     if(!brief){
+      const spot=p[id];p[id]={x:Math.max(0,Math.min(105,spot.x+lat.x*bend)),y:Math.max(0,Math.min(68,spot.y+lat.y*bend))};
+     }
      if(gait[id]){
       const tangent=side*Math.min(1.7,d*.19)*Math.PI*Math.cos(2*Math.PI*step);
       gait[id]={...gait[id],dx:dx+lat.x*tangent,dy:dy+lat.y*tangent};
      }
     }
-    const feet=feint?p[id]:ball;
-    ball={x:Math.max(0,Math.min(105,feet.x+lead*fw.x+sway*lat.x)),y:Math.max(0,Math.min(68,feet.y+lead*fw.y+sway*lat.y))};
-    lift=cycle*Math.sin(beat*Math.PI)*.43;
-    if(beat<.17)touch={...ball,playerId:id,kind:'carry',amount:cycle*(.70-beat)};
+    if(!brief){
+     const feet=feint?p[id]:ball;
+     ball={x:Math.max(0,Math.min(105,feet.x+lead*fw.x+sway*lat.x)),y:Math.max(0,Math.min(68,feet.y+lead*fw.y+sway*lat.y))};
+     lift=cycle*Math.sin(beat*Math.PI)*.43;
+     if(beat<.17)touch={...ball,playerId:id,kind:'carry',amount:cycle*(.70-beat)};
+    }
    }
   }
  }
