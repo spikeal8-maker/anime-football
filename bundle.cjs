@@ -6,7 +6,12 @@ const release=version[1];
 if(version[2]!=='0.'+release.slice(1))throw Error('Visible game release differs from shell marker');
 const offlineRelease=/^const release = '([0-9]{4,6})';$/m.exec(fs.readFileSync('dist/offline-worker.js','utf8'))?.[1];
 if(offlineRelease!==release)throw Error('Offline worker release differs from shell marker');
-const cachedScripts=['prologue.js','turnview.js','app.js'];
+// Keep the visible boot screen free of blocking game scripts. Art URL maps run
+// first; the same ordered modules used by the standalone page run deferred.
+const cachedScripts=[...shell.matchAll(/<script src="([^"?]+)(?:\?[^"]*)?"><\/script>/g)]
+ .map(x=>x[1]).filter(name=>!['opening-art.js','yard-art.js'].includes(name));
+if(cachedScripts.at(-1)!=='app.js'||new Set(cachedScripts).size!==cachedScripts.length)
+ throw Error('Invalid online engine order');
 const runtime=Buffer.concat(cachedScripts.map(name=>Buffer.concat([fs.readFileSync(path.join('dist',name)),Buffer.from('\n;\n')])));
 const runtimeUrl='/runtime/game-'+createHash('sha256').update(runtime).digest('hex').slice(0,24)+'.js';
 const preload='<link rel="preload" as="script" href="'+runtimeUrl+'">';
