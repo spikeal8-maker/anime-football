@@ -1894,3 +1894,6 @@ body:has(#root>.story-opening):not(:has(#yard-mobile-nav[aria-expanded=true]))>#
 .yard-city:not(.yard-short) [data-city-warmup] [data-district-footwork] .district-stride{animation-name:district-stride-cel}
 .city-warmup-note{font-size:.78rem;color:#d9edda}
 @media(prefers-reduced-motion:reduce){[data-city-warmup] :is(.district-demo-run,.district-demo-ball,[data-district-footwork] *){animation:none!important}}
+.city-kickoff-plans{margin:.35rem 0}
+.city-kickoff-plans summary{color:#e8d4aa;font-size:.81rem}
+.city-kickoff-plans .district-plan{margin:.25rem 0}

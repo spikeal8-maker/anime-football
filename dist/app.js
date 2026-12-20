@@ -453,6 +453,14 @@ function cityShortlistCard(){
   card('Свободный игрок',q.market,q.market?q.market.quote.fee+' ◈'+(q.market.quote.ok?' · Остаток '+q.market.walletAfter+' ◈':' · '+reportEscape(q.market.quote.reason)):'',btn('cityScout:market','К отчёту скаута','quiet'))+
   '</div></details>';
 }
+function cityKickoffPlans(f){
+ const plan=Story.cityDebutPlan(s,f?.key);
+ if(!plan)return '';
+ return '<details class="form-details city-kickoff-plans"'+(plan!=='team'?' open':'')+'><summary>Наш ответ «Метро» · '+Story.cityDebutPlans[plan][0]+'</summary>'+
+  '<div class="district-plan audition-plan"><div role="group" aria-label="План на первый городской тур">'+
+   Object.entries(Story.cityDebutPlans).map(([id,[name]])=>'<button type="button" data-action="cityDebutPlan:'+id+'" aria-pressed="'+(plan===id)+'">'+name+'</button>').join('')+
+  '</div><p role="status">'+Story.cityDebutPlans[plan][1]+' Только на этот матч.</p></div></details>';
+}
 function cityRoleControls(){
  const choice=Squad.cityLineupOption(s);
  if(!choice||MatchSave.read(s))return '';
@@ -542,7 +550,7 @@ function career(){
   const roleAtKickoff=plan?{yard:yardRole?positionNames[yardRole]:null,city:debutRole?positionNames[debutRole]:null,task:Story.cityDebutTask(debutRole)?.label}:null;
   const visual=Presentation.read(s),rival=officialRivalTactic(f?.opponent);
   const warmup=roadState==='city-debut'&&!visual.lite&&!visual.contrast?{key:rival,tip:Tactics.rivals[rival].tip}:null;
-  root.innerHTML=YardPrologue.cityEntry(Story.cityRoutes,s.coins,s.campaign.city?.route,f,!!next,s.campaign.district?.finish,Presentation.read(s).reduce,finalDistrict,report?.kind==='district',Presentation.read(s).weatherFX,s.campaign.city,{borrow:Story.cityGearPreview(s,'borrow'),repair:Story.cityGearPreview(s,'repair')},readiness,roleAtKickoff,roadState==='city-debut'?cityRoleControls():'',Story.heroAlias(s),warmup)+
+  root.innerHTML=YardPrologue.cityEntry(Story.cityRoutes,s.coins,s.campaign.city?.route,f,!!next,s.campaign.district?.finish,Presentation.read(s).reduce,finalDistrict,report?.kind==='district',Presentation.read(s).weatherFX,s.campaign.city,{borrow:Story.cityGearPreview(s,'borrow'),repair:Story.cityGearPreview(s,'repair')},readiness,roleAtKickoff,roadState==='city-debut'?cityRoleControls()+cityKickoffPlans(f):'',Story.heroAlias(s),warmup)+
    auditionCityReceipt(finalDistrict)+'<details class="yard-district-more"><summary>Итоги Кубка районов</summary>'+districtCard()+'</details>'+'<div class="home-links city-entry-links">'+(blocked?'':btn('goteam','Состав','quiet'))+btn('openLeague','Календарь','quiet')+'</div>';mountPracticeArt();return;
  }
  const debut=Story.cityDebrief(s);
@@ -1671,7 +1679,7 @@ function start(first=false,fixture=null,cup=false,road=null){
  if(!first){if(!Squad.dress(s,m,s.formation,!!fixture&&!fixture.community)){toast('Для официального матча не хватает доступных игроков.');return}m.starter=m.control}m.venue=fixture?.venue||(s.day%2?'Аврора':'Северный порт');
  if(m.fixture&&!first){const debut=WorldFinal.managerKickoff(s,m);if(debut)m.managerDebut=debut;const coaching=WorldFinal.coachKickoff(s,m);if(coaching)m.worldCoach=coaching;}
  if((m.fixture||m.cupKey||m.worldKey)&&!first)m.cityFixture={id:psel().id,day:s.day,key:fixture.key,kickoff:Stadium.kickoffMinute(fixture),participants:true};
- if(m.fixture&&Story.roadStage(s)==='city-debut')m.storyCity=true;
+ if(m.fixture&&Story.roadStage(s)==='city-debut'){m.storyCity=true;Story.applyCityDebutPlan(s,m);}
  const practice=Story.matchCityTraining(s,m);if(practice)m.cityPractice=practice;
  if(first)s.chapterSeen=true;
  if(road){m.storyFixture=road.id;if(road.districtKey){m.storyDistrictKey=road.districtKey;m.storyDistrictKnockout=road.knockout===true;}m.homeName='Двор Рэя';m.opponentName=road.rival;m.venue=road.place;m.surface=road.arena;if(road.id==='yard'||road.districtKey)Story.applyYardSetup(s,m);if(road.id==='street'){m.rivalPlan=roadRivalPlan(road);Tactics.applyDistrict(s,road,m);const pitch=Story.auditionChoice(s,road);if(pitch&&pitch!=='none')m.audition=pitch;}}
@@ -2751,6 +2759,13 @@ if(k==='districtPlan'&&tab==='career'&&!MatchSave.read(s)&&!TurnView.active()){
 }
 if(k==='roadMatch'&&tab==='career'){
  const f=Story.roadFixture(s,v);if(f)start(true,null,false,f);return
+}
+if(k==='cityDebutPlan'&&tab==='career'&&!MatchSave.read(s)&&!TurnView.active()){
+ const next=structuredClone(s);
+ if(!Story.pickCityDebutPlan(next,League.next(next)?.key,v))return;
+ if(!save(next)){toast('Не удалось сохранить план. Остаётся прежний.');return;}
+ s=next;render();const details=$('.city-kickoff-plans');
+ if(details){details.open=true;details.querySelector('[data-action="cityDebutPlan:'+v+'"]')?.focus({preventScroll:true});}return;
 }
 if(k==='cityLineupRole'&&['career','team'].includes(tab)&&!MatchSave.read(s)&&!TurnView.active()){
  const choice=Squad.cityLineupOption(s);
