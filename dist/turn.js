@@ -455,7 +455,7 @@ function opts(g){
   const dst=g.plan??point(a,o.x,o.y,speed(g,a));
   add('cover','Сместиться',1,{dst,d:dist(a,dst)});
   const read=g.laneReadRules===1?defendLane(g,a,o):null;
-  if(read)add('lane-read','Перекрыть пас',1,read);
+  if(read)add('lane-read',read.metroScreen?'Закрыть пас в центре':'Перекрыть пас',1,read);
   if(g.retreatRules===1&&a.role!=='GK'){
    const home=dir(m,a)>0?0:105,dy=clamp(o.y-a.y,-3,3)*.65;
    const safe=point(a,a.x-dir(m,a)*6,a.y+dy,Math.min(6,speed(g,a)));
@@ -581,7 +581,7 @@ function districtPassComparison(g,o){
 }
 function explainOption(g,o){
  const a=active(g),receiver=o.to?get(g.m,o.to):null;
- if(o.id==='lane-read')return {type:'lane-read',to:get(g.m,o.laneTarget).name,metres:o.d};
+ if(o.id==='lane-read')return {type:'lane-read',to:get(g.m,o.laneTarget).name,metres:o.d,...(o.metroScreen?{metroScreen:true}:{})};
  if(o.id==='retreat'||o.id==='shadow')return {type:o.id,metres:o.d};
  if(o.id==='anchor')return {type:'position',metres:o.d,dribbleBonus:6};
  if(o.id==='keeperguard')return {type:'keeper-outlet',to:get(g.m,o.clearTo).name,chance:o.p};
@@ -694,6 +694,11 @@ function awayRunTarget(g,o,play){
 function awayPassTarget(m,o,others,dst){
  return others.filter(z=>z.id!==o.id&&z.role!=='GK'&&dist(z,o)<30&&dir(m,o)*(z.x-o.x)>4).sort((a,b)=>dist(a,dst)-dist(b,dst))[0];
 }
+function metroCenterScreen(g,actor,receiver){
+ const m=g.m;
+ return m.storyCity===true&&m.official===true&&m.cityOpeningPlan==='block'&&m.playStyle==='block'&&m.rivalPlan==='center'&&
+  !g.metroScreenUsed&&actor?.team===0&&['DF','MF'].includes(actor.role)&&receiver?.team===1&&Math.abs(receiver.y-34)<=10;
+}
 function defendLane(g,a,o){
  const m=g.m,play=Plans.response(m,minutes(g)),goal={x:attackX(m,o),y:34};
  if(a.role==='GK'||(dist(o,goal)<24+play.shoot&&awayCanSpend(g,o,7))||!awayCanSpend(g,o,2))return null;
@@ -705,7 +710,7 @@ function defendLane(g,a,o){
  if(d<1||d>Math.min(7,speed(g,a))||!side(m,0).some(p=>p.role!=='GK'&&dist(p.id===a.id?dst:p,o)<9+play.passRange))return null;
  const crowd=m.players.filter(q=>q.id!==a.id&&!q.sentOff);
  if(blockOn(a,dst,crowd)||crowd.some(q=>dist(q,dst)<2.5))return null;
- return {dst,d,laneTarget:receiver.id};
+ return {dst,d,laneTarget:receiver.id,...(metroCenterScreen(g,a,receiver)?{metroScreen:true}:{})};
 }
 function coverYardReturn(g,actor,completed){
  const previous=g.timeline?.at(-1);
@@ -752,10 +757,12 @@ function reply(g,guard,anchorId=null,laneRead=null){
    awaySpend(g,o,2);return note(g,1,'Вынос соперника',ballOut(g,o,{x:o.x,y:o.y<34?-1:69},o.team));
  }
  const dst2=awayRunTarget(g,o,play),receiver=awayPassTarget(m,o,others,dst2);
- if(receiver&&dist(p,o)<9+play.passRange&&awayCanSpend(g,o,2)){const pp=prob(ef(g,o,'pass')-ef(g,p,'tackle')+12+play.pass-dist(o,receiver)*.3-blockOn(o,receiver,home)*6-(g.weatherFair===1?passWeather(g.m.weather,o,receiver,false):0));
-  awaySpend(g,o,2);
-  if(rand(g)<pp){if(Ref.offside(m.ball,receiver,home,dir(m,o))){judge(g,'offside',0,receiver,'Офсайд соперника · свободный удар');return note(g,1,'Пас соперника','офсайд',pp)}owner(g,receiver);return note(g,1,'Пас соперника','передача прошла',pp)}
+ if(receiver&&dist(p,o)<9+play.passRange&&awayCanSpend(g,o,2)){
   const prepared=laneRead?.target===receiver.id?home.find(f=>f.id===laneRead.id&&blockOn(o,receiver,[f])):null;
+  const screen=laneRead?.metroScreen===true&&metroCenterScreen(g,prepared,receiver);
+  const pp=prob(ef(g,o,'pass')-ef(g,p,'tackle')+12+play.pass-dist(o,receiver)*.3-blockOn(o,receiver,home)*6-(screen?7:0)-(g.weatherFair===1?passWeather(m.weather,o,receiver,false):0));
+  awaySpend(g,o,2);if(screen)g.metroScreenUsed=true;
+  if(rand(g)<pp){if(Ref.offside(m.ball,receiver,home,dir(m,o))){judge(g,'offside',0,receiver,'Офсайд соперника · свободный удар');return note(g,1,'Пас соперника','офсайд',pp)}owner(g,receiver);return note(g,1,'Пас соперника',screen?'передача прошла под перекрытием':'передача прошла',pp)}
   if(prepared)Stats.mark(m,prepared,'tackles');
   owner(g,prepared??p);return note(g,1,'Пас соперника',prepared?'наш перехват: '+prepared.name:'наш перехват',pp)}
  const d2=dist(p,dst2),cost=d2<6?5:Math.max(1.5,dist(o,dst2)*.15);
@@ -954,7 +961,7 @@ function commit(g,version,id,expectedTo){
   outlet?{kind:'pass',actor:p.id,toward:{...mid.ball},...(outletPoint?{contact:outletPoint}:{})}:
   ['tackle','slide','wall','granite','shield'].includes(id)?{kind:id==='slide'?'slide':'tackle',actor:p.id,toward:{...before.ball},won:!interrupted&&before.owner!==p.id&&mid.owner===p.id}:
   ['save','hands','keeperwings','keeperguard'].includes(id)?{kind:'save',actor:p.id,toward:{...before.ball}}:null;
- const rivalRaw=forcedReply??(struck||interrupted?null:coverYardReturn(g,p,completedPass)??reply(g,id==='keeperdome'?'dome':id==='hold'||id==='close',id==='anchor'?p.id:null,id==='lane-read'?{id:p.id,target:option.laneTarget}:null));
+ const rivalRaw=forcedReply??(struck||interrupted?null:coverYardReturn(g,p,completedPass)??reply(g,id==='keeperdome'?'dome':id==='hold'||id==='close',id==='anchor'?p.id:null,id==='lane-read'?{id:p.id,target:option.laneTarget,metroScreen:option.metroScreen}:null));
  const {replay:replyMotion,covering,...replyNote}=rivalRaw??{},rival=rivalRaw?replyNote:null;g.last={user,rival};
  if(g.afterPassRules===1)g.afterPass=!restart&&!g.restart&&!interrupted&&!option.offside&&yes&&ordinaryPasses.has(id)&&option.to&&m.owner===option.to?
    {receiver:option.to,serial:g.serial+1}:null;

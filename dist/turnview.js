@@ -1344,7 +1344,7 @@ function oddsPanel(g,options){
  return '<section class="turn-odds" id="turn-odds" aria-label="Прогноз действий"><p>Это оценка твоего действия, без ответного хода ИИ. На кнопках проценты округлены.</p>'+conditions+'<ul>'+options.map(o=>{
   const e=T.explainOption(g,o);let detail;
   if(e.type==='shot')detail=e.outcomes.map(([name,p],i)=>(i===0?'Гол':name)+' '+pc(p)).join(' · ')+' · '+(e.screenCount?'На линии: '+e.screenCount:'Линия удара свободна')+(e.willBonus?' · Воля I: +'+Number((e.willBonus*100).toFixed(1))+' п. п. в створ.':'')+(e.pressureWillBonus?' · Воля II: +'+Number((e.pressureWillBonus*100).toFixed(1))+' п. п. в створ.':'')+(e.linkWillBonus>0?' · Воля III: +'+Number((e.linkWillBonus*100).toFixed(1))+' п. п. в створ после приёма.':'')+(e.willScoreBonus?' (+'+e.willScoreBonus+' к расчёту)':'');
-  else if(e.type==='lane-read')detail='Перекрывает предполагаемый пас на '+buttonText(e.to)+'. Мяч можно перехватить, только если соперник отдаст этот пас и не попадёт точно.';
+  else if(e.type==='lane-read')detail='Перекрывает предполагаемый пас на '+buttonText(e.to)+'. '+(e.metroScreen?'Низкий блок один раз ухудшает именно этот пас соперника. ':'')+'Мяч можно перехватить, только если соперник отдаст этот пас и не попадёт точно.';
   else if(e.type==='shadow')detail='Сопровождение: занять позицию в 4,5 м от соперника со стороны ворот. Не попытка отбора.';
   else if(e.type==='retreat')detail='Отступление к своим воротам на '+Math.round(e.metres*10)/10+' м. Само по себе не забирает мяч.';
   else if(e.type==='position')detail='Смещение '+Math.round(e.metres*10)/10+' м. До +'+e.dribbleBonus+' п. п. на отбор при обводке именно этого защитника. Пас и удар обходят приём.';
