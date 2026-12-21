@@ -334,7 +334,7 @@ window.YardPrologue=(()=>{
   const selected=intention?.options&&Object.hasOwn(intention.options,intention.selected??'')?intention.options[intention.selected]:null;
   const reply=intention?.options?'<div class="opening-yard-answer" aria-label="Зачем тебе этот матч?"><p><b>Для чего ты хочешь сыграть?</b></p><div role="group" aria-label="Выбрать цель">'+Object.entries(intention.options).map(([id,x])=>
    '<button type="button" class="story-opening-sound" data-action="yardIntention:'+id+'" aria-pressed="'+(intention.selected===id)+'">'+escapeText(x.label)+'</button>').join('')+'</div>'+
-   (selected?'<p role="status">«'+escapeText(selected.quote)+'»</p>':'')+'</div>':'';
+   (selected?'<p role="status">«'+escapeText(selected.quote)+'» <small>'+escapeText(selected.benefit)+'</small></p>':'')+'</div>':'';
   const i=Math.max(0,Math.min(2,step|0)),beat=openingBeats[i],ready=i===2;
   const sideline=i>0&&openingSource(window.RisingOpeningSideline);
   const choice=ready&&openingSource(window.RisingOpeningChoice);
@@ -1070,7 +1070,7 @@ window.YardPrologue=(()=>{
    Object.entries(gear.options).map(([id,x])=>'<button type="button" data-action="yardLoanGear:'+id+'"'+(x.available?'':' disabled')+
     '><span><b>'+escapeText(x.label)+' · '+(x.cost?x.cost+' монет':'бесплатно')+'</b><small class="yard-route-story">'+escapeText(x.note)+'</small></span></button>').join('')+'</div></div></section>';
  }
- function duo(friend,hero,result,plan,weather,effects,preview=false){
+ function duo(friend,hero,result,plan,weather,effects,preview=false,intention=null){
   const sky=yardForecast(weather,effects),title=result?'Кому досталось поле?':'Матч за время на поле';
   const our=escapeText(hero||'Алекс'),mate=escapeText(friend);
   const players=player(178,250,'#679fae','yard-duo-hero','',false,'ready')+player(252,257,'#db765d','yard-duo-mate','',false,friend.startsWith('Лео')?'leo':'ren')+
@@ -1078,12 +1078,14 @@ window.YardPrologue=(()=>{
   const outcome=result?.kind==='win'?'Марк оставил вам удобное время. Кай и Дан готовы обсудить участие.':
    result?.kind==='draw'?'Время делят обе пары. На вашу смену придут Кай и Саша.':
    'Марк забрал удобное время. Дан и Никита могут сыграть позже на запасной площадке.';
+  const talk=!result&&intention?'<p class="yard-route-story" data-duo-intention><b>'+mate+':</b> '+escapeText(intention.line)+
+   ' <small>'+escapeText(intention.name)+' · до +5: '+escapeText(intention.label)+' на старте.</small></p>':'';
   const next=result?'<p role="status"><strong>'+result.score.join(' : ')+'</strong> · '+outcome+'</p><div class="yard-places"><button data-action="yardDuoPlan" type="button">'+escapeText(plan.label)+'</button>'+
    (result.canRematch?'<button data-action="yardDuoMatch:rematch" type="button">Один реванш</button>':'')+'</div>':
    '<p><b>Шесть ходов за время на поле.</b> Победитель первым собирает команду. При ничьей делите время; при поражении играете позже или берёте один реванш.</p><div class="yard-places"><button data-action="yardDuoMatch" type="button">'+icons.shot+'<b>Играть 2×2</b></button></div>';
   return '<section class="yard-intro yard-kickoff yard-duo-brief" aria-labelledby="yard-title"><div class="yard-window">'+art(true,players,sky.overlay,false,sky.backdrop,true)+
    '<div class="yard-scrim"></div><div class="yard-title"><span>Глава 01 · '+our+' и '+mate+'</span><h2 id="yard-title" tabindex="-1">'+title+'</h2></div>'+sky.label+'</div>'+
-   '<div class="yard-actions yard-derby-actions">'+(preview?'<p class="muted">Пробный матч. Результат изменит этот сценарий, но не твою карьеру.</p>':'')+next+'</div></section>';
+   '<div class="yard-actions yard-derby-actions">'+(preview?'<p class="muted">Пробный матч. Результат изменит этот сценарий, но не твою карьеру.</p>':'')+talk+next+'</div></section>';
  }
  function lineup(step,title,ask,list,friend,finish,note,short,chosen,arrival,loan,returned,captain,captainArrival,pairReceipt=null,recruitPreview=null,alias=null,roleStakes=null,canReplayFinish=false,meetCard=''){
   const [a,b]=pairXY(finish?.from??[48,68]),[f,g]=pairXY(finish?.friend??[66,60]);
