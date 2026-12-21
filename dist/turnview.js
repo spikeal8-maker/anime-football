@@ -1499,11 +1499,20 @@ function previousReadPassText(g,record){
     typeof record.label!=='string'||typeof record.result!=='string'||![0,1].includes(record.owner))return '';
  return 'Прошлый ход: '+record.label+' · '+record.result+' · мяч '+(record.owner===0?'у нас':'у соперника')+'.';
 }
+function readPassComparison(g,record,team){
+ if(g.readPassDemo!==true||g.round!==3||!['choose','half'].includes(g.phase))return [];
+ const previous=previousReadPassText({...g,round:2},record);
+ const now=g.timeline?.at(-1)?.our;
+ if(!previous||!now||typeof now.label!=='string'||typeof now.result!=='string'||![0,1].includes(team))return [];
+ if(now.label===record.label&&now.result===record.result&&team===record.owner)return [previous,'Тот же выбор дал тот же результат.'];
+ return [previous,'Текущий ход: '+now.label+' · '+now.result+' · мяч '+(team===0?'у нас':'у соперника')+'.'];
+}
 function actionScore(g,clock){
  const team=T.own(g)?.team;
  const previous=g.readPassDemo===true?previousReadPassText(g,R?.opts?.previousReadPass):'';
+ const compare=g.readPassDemo===true?readPassComparison(g,R?.opts?.previousReadPass,team):[];
  const retry=g.readPassDemo===true&&g.round===3&&['choose','half'].includes(g.phase)&&R?.opts?.retryReadPass&&!R.manual&&!R.review?button('retryReadPass','Сравнить другой ход','quiet'):'';
- return '<p class="turn-panel-score"><span>Счёт <b>'+g.m.score.join(' : ')+'</b></span><span>'+buttonText(clock)+'</span>'+(team===0||team===1?'<span>Мяч: '+(team===0?'у нас':'у соперника')+'</span>':'')+'</p>'+(previous?'<p class="yard-match-cue" role="status">'+buttonText(previous)+'</p>':'')+retry;
+ return '<p class="turn-panel-score"><span>Счёт <b>'+g.m.score.join(' : ')+'</b></span><span>'+buttonText(clock)+'</span>'+(team===0||team===1?'<span>Мяч: '+(team===0?'у нас':'у соперника')+'</span>':'')+'</p>'+(previous?'<p class="yard-match-cue" role="status">'+buttonText(previous)+'</p>':'')+(compare.length?'<p class="yard-match-cue" role="status">'+compare.map(buttonText).join('<br>')+'</p>':'')+retry;
 }
 function syncMatchWeather(g,lookup){
  const w=g.m.weather,c=Object.hasOwn(F.weather,w)?F.weather[w]:null;
