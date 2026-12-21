@@ -27,6 +27,10 @@ function receiptLabel(g){
  if(headline==='успех'&&typeof label==='string'){
   const [action,recipient]=label.split(' → ');
   headline=recipient&&/пас|передача|навес/i.test(action)?(bypassDecisive===true&&action==='Пас на ход'?'Обошли защитника → ':'Пас дошёл → ')+recipient:action+' · '+headline;
+  if(action==='Удержать мяч'&&g.m?.storyFixture==='yard'&&g.yardOutletUsed){
+   const parts=result.split(' · '),outlet=parts.slice(1).find(x=>/^(?:Рен Солнце|Лео Вега) приблизился под короткий пас$/.test(x));
+   if(outlet)headline=outlet.split(' ')[0]+' открылся под пас';
+  }
  }
  return [headline,typeof reply==='string'?reply.split(' · ')[0]:''];
 }
