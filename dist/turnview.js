@@ -1062,8 +1062,15 @@ function drawOverview(p,s){
  }
  const where=map(s.ball.x,s.ball.y);ell(c,...where,3,3,'#102322');ell(c,...where,2,2,'#fffdf3');
 }
+function passReceiveGuide(g,order,open){
+ if(order!=='goal'||!goalOrderAvailable(g))return T.receivingPreview(g);
+ if(!g.target)return null;
+ const preferred=recommendedPass(g,g.target,open,'goal'),to=preferred&&F.get(g.m,preferred.to);
+ if(!to||!preferred.landing||preferred.tired||preferred.offside||preferred.returnFlag)return null;
+ return {id:to.id,name:to.name,from:{x:to.x,y:to.y},landing:{...preferred.landing},metres:F.dist(to,preferred.landing)};
+}
 function fieldGuides(view,ambient){
- const g=view.g, signature=[g.serial,g.target,g.plan?.x,g.plan?.y,g.m.control,view.shotGuide?.id,g.shotAimPick?.lane,view.picker,view.analysis,view.moreActions].join('/');
+ const g=view.g, signature=[g.serial,g.target,g.plan?.x,g.plan?.y,g.m.control,view.shotGuide?.id,g.shotAimPick?.lane,view.picker,view.analysis,view.moreActions,view.targetOrder,view.openTargets].join('/');
  if(ambient&&view.fieldGuides?.key===signature&&view.fieldGuides.match===g)return view.fieldGuides.value;
  const options=T.opts(g),shot=view.shotGuide?.serial===g.serial&&!view.picker?T.shotLane(g,view.shotGuide.id,options):null;
  const opt=T.availableReceiver(g),pass=shot||!opt?null:F.get(g.m,opt.id);
@@ -1076,7 +1083,7 @@ function fieldGuides(view,ambient){
   moves:shot?[]:T.movementAlternatives(g,options),retreat:view.analysis&&!view.picker&&!view.moreActions?options.find(v=>v.id==='retreat'&&!v.tired)?.dst:null,
   shadow:view.analysis&&!view.picker&&!view.moreActions?options.find(v=>v.id==='shadow'&&!v.tired)?.dst:null,
   laneRead:view.analysis&&!view.picker&&!view.moreActions?options.find(v=>v.id==='lane-read'&&!v.tired):null,anchor:T.anchorPreview(g,options),
-  receive:shot?null:T.receivingPreview(g),gust:shot?null:T.windPreview(g,options),
+  receive:shot?null:passReceiveGuide(g,view.targetOrder,view.openTargets),gust:shot?null:T.windPreview(g,options),
   resonance:!shot?opt?.options.find(x=>x.id==='resonance'):null,
   corners:!shot&&g.restart?.kind==='free'?options.filter(x=>x.goalY!==undefined):[]};
  view.fieldGuides={key:signature,match:g,value};return value;
@@ -1576,7 +1583,7 @@ function ui(){
   const energyLabel=x=>{const c=T.actionEnergy(g,x);return c.recovery?' · +'+fmtEnergy(c.recovery)+' энергии': ' · −'+fmtEnergy(c.actor)+(c.partner===null?'':' / −'+fmtEnergy(c.partner))+' энергии'};
   const pairStatus=b&&g.target===b.id&&a.role!=='GK'&&b.role!=='GK'?pairStatusText(r.chemistry):null;
   const pairHint=pairStatus?'<p class="pair-hint"><b>'+buttonText(pairStatus.label)+'</b> · '+buttonText(pairStatus.detail)+'</p>':'';
- const guide=T.passingGuide(g),receive=T.receivingPreview(g),lane=T.directPassLane(g),gust=T.windPreview(g,act),fog=T.fogView(g);
+ const guide=T.passingGuide(g),receive=passReceiveGuide(g,R.targetOrder,R.openTargets),lane=T.directPassLane(g),gust=T.windPreview(g,act),fog=T.fogView(g);
  const pad=!g.restart&&!R.picker&&R.movePad?'<div class="turn-dpad" role="group" aria-label="Подвинуть точку движения">'+[['up','↑','Вверх'],['left','←','Влево'],['down','↓','Вниз'],['right','→','Вправо']].map(([key,arrow,name])=>button('nudge:'+key,arrow,'turn-pick',false,name)).join('')+'</div>':'';
  const movement=g.plan&&!g.restart?'<p class="pass-route-hint">Точка движения: '+Math.round(Math.hypot(g.plan.x-a.x,g.plan.y-a.y)*10)/10+' м. Игрок ещё не двинулся.</p>':'';
  const anchor=T.anchorPreview(g,act);
