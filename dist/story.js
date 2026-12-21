@@ -858,14 +858,15 @@ function districtCalendar(s){
  const a=s.campaign?.district;
  if(!districtSaveValid(s)||!['group','semi','final','trial','done'].includes(a.state))return [];
  const next=districtNext(s)?.districtKey;
- return districtRounds.slice(0,3).flatMap((round,i)=>{
+ return districtRounds.slice(0,3).map((base,i)=>{
+  const round=districtYardVenue(s,base);
   const saved=a.group[i],score=saved?.score;
   if(i<a.group.length){
    const [home,away,h,v]=round.other;
-   return [{round:i+1,opponent:districtClubs[round.opponent],place:round.place,score:[...score],next:false,
-    parallel:{home:districtClubs[home],away:districtClubs[away],score:[h,v]}}];
+   return {round:i+1,opponent:districtClubs[round.opponent],place:round.place,score:[...score],next:false,
+    parallel:{home:districtClubs[home],away:districtClubs[away],score:[h,v]}};
   }
-  return [{round:i+1,opponent:districtClubs[round.opponent],place:round.place,score:null,next:round.districtKey===next}];
+  return {round:i+1,opponent:districtClubs[round.opponent],place:round.place,score:null,next:round.districtKey===next};
  });
 }
 function districtPrevious(s,fixture){
