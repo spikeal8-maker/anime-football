@@ -650,6 +650,9 @@ function career(){
  if(!waiting&&['first-ball','pump-ball'].includes(roadState)){root.innerHTML=openingFrame(firstBallScene(roadState));if(roadState==='first-ball'){warmOpeningArt();updateOpeningVoice();playOpeningPass();}return;}
  if(!waiting&&(roadState==='solo'||roadState==='invite'||roadState==='pair')){root.innerHTML=openingFrame(roadState==='pair'?pairStory():soloScene());mountPracticeArt();return;}
  if(!waiting&&['yard-recruit','yard-captain','yard-role'].includes(roadState)){root.innerHTML=openingFrame(yardHuddle(roadState));mountPracticeArt();return;}
+ if(!waiting&&roadState==='yard-loan-gear'){
+  root.innerHTML=openingFrame(YardPrologue.loanGear(Story.yardLoanGear(s),s.coins));return;
+ }
  if(!waiting&&roadState==='yard-duo'){
   const result=Story.yardDuoResult(s),friend=Story.invites[s.campaign.solo.invite];
   root.innerHTML=YardPrologue.duo(friend.name,Story.heroAlias(s),result,result?Story.duoPlans[result.kind]:null,F.forecastWeather(s.day,'garden'),Presentation.read(s).weatherFX);mountPracticeArt();return;
@@ -3326,6 +3329,14 @@ if(k==='yardMeet'&&tab==='career'&&!TurnView.active()&&!MatchSave.read(s)){
  if(Story.pickYardMeet(next,v)){
   if(save(next)){s=next;render();$('[data-action="yardMeet:'+v+'"]')?.focus({preventScroll:true});}
   else toast('Договорённость с новичком не сохранилась.');
+ }
+ return;
+}
+if(k==='yardLoanGear'&&tab==='career'&&!TurnView.active()&&!MatchSave.read(s)){
+ const next=structuredClone(s);
+ if(Story.pickYardLoanGear(next,v)){
+  if(save(next)){s=next;render();$('.yard-lineup #yard-title')?.focus({preventScroll:true});}
+  else toast('Не удалось сохранить замену мяча.');
  }
  return;
 }

@@ -963,6 +963,13 @@ window.YardPrologue=(()=>{
    '<details class="yard-pair-routes"'+(routesOpen?' open':'')+'><summary>Линии на поле</summary><p>Номера у линий совпадают с номерами кнопок. Показ линий не выполняет ход.</p></details>'+
    '<details class="yard-pair-hint"><summary>Подсказка</summary><p>'+q.text+'</p></details></div>'+extra+'</div></section>';
  }
+ function loanGear(gear,coins){
+  if(!gear||gear.selected)return '';
+  return '<section class="yard-intro yard-lineup" aria-labelledby="yard-title"><div class="yard-actions"><header><small>Поздний слот · после 2×2</small><h2 id="yard-title" tabindex="-1">Мяч нужно вернуть</h2></header>'+
+   '<p>Сосед забирает свой мяч до начала дерби. Выбери замену. Кошелёк: '+coins+' монет.</p><div class="yard-places">'+
+   Object.entries(gear.options).map(([id,x])=>'<button type="button" data-action="yardLoanGear:'+id+'"'+(x.available?'':' disabled')+
+    '><span><b>'+escapeText(x.label)+' · '+(x.cost?x.cost+' монет':'бесплатно')+'</b><small class="yard-route-story">'+escapeText(x.note)+'</small></span></button>').join('')+'</div></div></section>';
+ }
  function duo(friend,hero,result,plan,weather,effects){
   const sky=yardForecast(weather,effects),title=result?'Кому досталось поле?':'Матч за время на поле';
   const our=escapeText(hero||'Алекс'),mate=escapeText(friend);
@@ -1043,5 +1050,5 @@ window.YardPrologue=(()=>{
    (loan==='available'?'<button type="button" class="yard-give-back quiet" data-action="giveBackYardBall">'+icons.replay+'Вернуть мяч соседу</button>':
     loan==='returned'?'<p class="road-choice-receipt" role="status">Мяч вернулся соседу. На матч команда принесёт свой.</p>'+(returnArt?'':yardReturnReceipt(alias)):'')+'</div></section>';
  }
- return {duo,pitchAthlete,scene,opening,openingPassFrame,openingPassCue,mountOpeningPass,replayOpeningPass,pauseOpeningPass,nameField,openingNarration,openingAudioLabel,workshop,market,borrowedBall,kickoff,district,districtStandings,districtCalendar,cityEntry,cityCoachBrief,cityResult,nationalKickoff,secondClubArrival,seasonClose,aftermath,drill,pair,lineup};
+ return {duo,loanGear,pitchAthlete,scene,opening,openingPassFrame,openingPassCue,mountOpeningPass,replayOpeningPass,pauseOpeningPass,nameField,openingNarration,openingAudioLabel,workshop,market,borrowedBall,kickoff,district,districtStandings,districtCalendar,cityEntry,cityCoachBrief,cityResult,nationalKickoff,secondClubArrival,seasonClose,aftermath,drill,pair,lineup};
 })();
