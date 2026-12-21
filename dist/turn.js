@@ -132,7 +132,7 @@ function clearTarget(g){
 const trainedRoleSkill=Object.freeze({FW:'shot',MF:'pass',DF:'tackle',GK:'save'});
 function yardCaptainSupport(g){
  const m=g?.m,q=m?.yardCaptainCall;
- if(!q||g.short||m.storyFixture!=='yard'||m.half!==1||!Number.isSafeInteger(g.round)||g.round<0||g.round>=4||
+ if(!q||m.storyFixture!=='yard'||m.half!==1||!Number.isSafeInteger(g.round)||g.round<0||g.round>=4||
     q.captain!==m.captain||!['save','pass','tackle'].includes(q.skill)||!Array.isArray(q.roles))return null;
  const captain=get(m,q.captain);
  return captain?.team===0&&!captain.sentOff?{name:captain.name,skill:q.skill,roles:q.roles,bonus:3,remaining:4-g.round}:null;
