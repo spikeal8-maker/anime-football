@@ -65,6 +65,12 @@
    return [make(direction,at)];
   });
  }
+ function fieldShotRangeSteps(points,direction,carrier){
+  if(!carrier||!['left','right'].includes(direction))return [];
+  const distance=x=>direction==='right'?20-x:x;
+  if(!Number.isFinite(carrier.x)||distance(carrier.x)<=6)return [];
+  return movementMarkers(points,(key,at)=>distance(at.x)<=6?key:null).filter(Boolean);
+ }
  function shotPoint(direction,lane,actor,enabled){
   if(!enabled||!['left','right'].includes(direction)||!actor||!Number.isFinite(actor.x)||!Number.isFinite(actor.y))return null;
   const ys={left:4.7,center:6,right:7.3};if(!Object.hasOwn(ys,lane))return null;
@@ -121,7 +127,7 @@
    return Number.isInteger(pct)&&pct>=8&&pct<=91&&[0,1,2,3].includes(cover)?[{id,pct,covered:cover!==0}]:[];
   });
  }
- function draw(x,owner,field,hint,target,steps,aim,lane,interceptor,free,preview){
+ function draw(x,owner,field,hint,target,steps,aim,lane,interceptor,free,preview,rangeSteps){
 
 
   const elements=field.map(p=>{
@@ -188,6 +194,7 @@
   state.replaceChildren(...movementMarkers(steps,(direction,at)=>{
    const c=document.createElementNS(NS,'circle');
    for(const [key,value] of Object.entries({cx:at.x,cy:at.y,r:'.21','data-step-preview':direction}))c.setAttribute(key,value);
+   if(rangeSteps?.includes(direction))c.classList.add('field-step-shot-range');
    return c;
   }));
   $('players').replaceChildren(...elements);
@@ -319,10 +326,11 @@
   const fieldLength=direction==='right'?20-actor.x:actor.x;
   $('actor').disabled=!allowed;
   const legalMovement=v.movement?.[actor.id];
+  const rangeSteps=fieldShotRangeSteps(legalMovement,direction,allowed&&ours?actor:null);
   for(const b of document.querySelectorAll('[data-move]')){
    const blocked=legalMovement!=null&&!(Array.isArray(legalMovement)?legalMovement.includes(b.dataset.move):Object.hasOwn(legalMovement,b.dataset.move));
    b.disabled=!allowed||blocked;
-   b.title=allowed&&blocked?'Край поля или занятая позиция':'';
+   b.title=allowed&&blocked?'Край поля или занятая позиция':rangeSteps.includes(b.dataset.move)?'Шаг на дистанцию удара':'';
   }
   $('take').disabled=!allowed||!withRivals||gap(actor,owner)>2.15;
   const passOptions=players.filter(p=>p.id!==actor.id&&gap(p,actor)<=8.1);
@@ -371,10 +379,10 @@
   }
   const selectedPass=receiver&&passDirection?'Пас '+passDirection+' к №'+receiver.number:'';
   const cue=interceptor?(selectedPass?selectedPass+' перекрыт: соперник №'+interceptor.number+'.':'Соперник №'+interceptor.number+' перекрывает пас.'):
-   selectedPass?selectedPass+' · линия свободна.':(aim&&fieldShotCue(v.shotPreview,actor.id,$('lane').value))||tip;
+   selectedPass?selectedPass+' · линия свободна.':(aim&&fieldShotCue(v.shotPreview,actor.id,$('lane').value))||(rangeSteps.length?'Золотая точка: шаг на дистанцию удара. Удержи мяч до своего хода.':tip);
   decision.hidden=!cue;
   if(decision.textContent!==cue)decision.textContent=cue;
-  draw(actor.id,v.owner,v.players,v.hint,target,allowed&&!target?legalMovement:null,aim,$('lane').value,interceptor,free,v.shotPreview);
+  draw(actor.id,v.owner,v.players,v.hint,target,allowed&&!target?legalMovement:null,aim,$('lane').value,interceptor,free,v.shotPreview,rangeSteps);
  }
  const fieldRequestDeadline=7000;
  async function fieldJSON(path,init){
