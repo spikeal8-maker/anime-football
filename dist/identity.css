@@ -2323,3 +2323,6 @@ body:has(#root>.story-opening):not(:has(#yard-mobile-nav[aria-expanded=true]))>#
 .duo-shape svg .duo-shape-hero{fill:#86d3da}
 .duo-shape svg .duo-shape-friend{fill:#ffc67b}
 @media (max-width:375px){.duo-shape{grid-template-columns:minmax(0,1fr) 70px;gap:5px}}
+
+.career-ten ol{gap:3px;flex-shrink:0}
+.career-ten li{width:clamp(5px,2.1vw,18px)}

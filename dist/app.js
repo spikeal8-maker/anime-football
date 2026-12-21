@@ -265,7 +265,7 @@ function preserveOpeningFrame(markup,step,host,doc){
 function openingYardIntention(){return {selected:s.campaign?.yardIntention,options:Story.yardIntentions};}
 function showOpening(focus=false,preserveFrame=false,homeMotion=false){
  const markup=YardPrologue.opening(s.coins,Story.firstBallOffers(s),openingStep,openingPlaying,openingAudioState,Presentation.read(s).volume,Story.heroAlias(s),openingNameDraft,Story.homeTouch(s),homeMotion,openingYardIntention(),Story.openingBallReturn(s),!!openingReturnFeedback);
- if(!preserveFrame||!preserveOpeningFrame(markup,openingStep,root,document)){root.innerHTML=markup;warmOpeningArt();playOpeningPass();}
+ if(!preserveFrame||!preserveOpeningFrame(markup,openingStep,root,document)){root.innerHTML=openingFrame(markup);warmOpeningArt();playOpeningPass();}
  updateOpeningVoice();
  if(focus)$('#opening-title')?.focus?.({preventScroll:true});
 }
@@ -442,6 +442,13 @@ function cueYardShot(result){
 }
 let roadAim=null,roadShotResult=null,pairFeedback=false,pairMotion=null,yardBallArrival=null,yardNetMotion=null;
 function openingRoadMarker(stage,progress=null){
+ if(progress&&Number.isInteger(progress.level)&&progress.level>=1&&progress.level<=10&&
+    Array.isArray(progress.stages)&&progress.stages.length===10){
+  const at=progress.level-1;
+  return '<aside class="opening-road-marker career-ten" aria-label="Дорога от двора до города"><span data-career-level="'+progress.level+'"><b>Уровень '+progress.level+' из 10</b> · '+
+   progress.stages[at]+'</span><ol aria-hidden="true">'+progress.stages.map((name,n)=>'<li title="'+name+'" data-step="'+(n===at?'current':n<at?'complete':'later')+'"></li>').join('')+'</ol></aside>';
+ }
+
  const milestones=['Первый мяч','Тренировка','Товарищи','Команда','Дерби'];
  const stages={'first-ball':0,'pump-ball':0,solo:1,invite:2,pair:2,'yard-duo':3,'yard-loan-gear':3,'yard-recruit':3,'yard-captain':3,'yard-role':3,yard:4,decision:4};
  if(!Object.hasOwn(stages,stage))return '';
@@ -841,7 +848,7 @@ function career(){
  }
  if(!waiting&&roadState==='yard-duo'){
   const result=Story.yardDuoResult(s),friend=Story.invites[s.campaign.solo.invite];
-  root.innerHTML=drawTrialBanner()+YardPrologue.duo(friend.name,Story.heroAlias(s),result,result?Story.duoPlans[result.kind]:null,F.forecastWeather(s.day,'garden'),Presentation.read(s).weatherFX,yardDuoPreview,Story.yardDuoIntention(s),Story.yardDuoChoices(result),Story.yardDuoShape(s));mountPracticeArt();return;
+  root.innerHTML=drawTrialBanner()+openingRoadMarker(roadState,Story.careerProgression(s))+YardPrologue.duo(friend.name,Story.heroAlias(s),result,result?Story.duoPlans[result.kind]:null,F.forecastWeather(s.day,'garden'),Presentation.read(s).weatherFX,yardDuoPreview,Story.yardDuoIntention(s),Story.yardDuoChoices(result),Story.yardDuoShape(s));mountPracticeArt();return;
  }
  if(!waiting&&roadState==='yard'&&roadPlay){
   const y=s.campaign.yardSettings,weather=roadWeather(s.day,roadPlay);
@@ -877,7 +884,7 @@ function career(){
   const lastRound=ready+openMiss+signal+districtResetCard(roadPlay)+(ready?btn('openDistrictOpenReport','Два паса в протоколе','quiet'):'');
   hud(weather);
   const districtScene=YardPrologue.district({...roadPlay,tactics:roadRivalPlan(roadPlay)},points,Presentation.read(s).reduce,weather,Presentation.read(s).weatherFX,Story.districtArrival(s,roadPlay),previous,report?.kind==='district',Tactics.rivals[roadRivalPlan(roadPlay)],groupProgress,scoutPrep?{...scout,prep:scoutPrep.focus}:scout,s.campaign?.yardSettings?.role,Story.heroAlias(s),districtStakes(s,roadPlay)+districtPlanPicker(roadPlay)+auditionPicker(roadPlay)+lastRound+districtBudgetCard(roadPlay));
-  root.innerHTML=(roadPlay.districtKey==='D-G1'?openingFrame(districtScene):districtScene)+
+  root.innerHTML=(roadPlay.districtKey==='D-G1'?openingFrame(districtScene):openingRoadMarker(roadState,Story.careerProgression(s))+districtScene)+
    '<details class="yard-district-more"><summary>Таблица и результаты</summary>'+districtCard()+'</details>';mountPracticeArt();return;
  }
  if(!waiting&&['city','city-debut'].includes(roadState)){
@@ -890,7 +897,7 @@ function career(){
   const roleAtKickoff=plan?{yard:yardRole?positionNames[yardRole]:null,city:debutRole?positionNames[debutRole]:null,task:Story.cityDebutTask(debutRole)?.label}:null;
   const visual=Presentation.read(s),rival=officialRivalTactic(f?.opponent);
   const warmup=roadState==='city-debut'&&!visual.lite&&!visual.contrast?{key:rival,tip:Tactics.rivals[rival].tip}:null;
-  root.innerHTML=YardPrologue.cityEntry(Story.cityRoutes,s.coins,s.campaign.city?.route,f,!!next,s.campaign.district?.finish,Presentation.read(s).reduce,finalDistrict,report?.kind==='district',Presentation.read(s).weatherFX,s.campaign.city,{borrow:Story.cityGearPreview(s,'borrow'),repair:Story.cityGearPreview(s,'repair')},readiness,roleAtKickoff,roadState==='city-debut'?cityRoleControls()+cityKickoffPlans(f)+cityAcademyCard(Story.cityAcademyOffer(s,cityAcademySource()),!!debutRole):'',Story.heroAlias(s),warmup,Stadium.guestSeason(s))+
+  root.innerHTML=openingRoadMarker(roadState,Story.careerProgression(s))+YardPrologue.cityEntry(Story.cityRoutes,s.coins,s.campaign.city?.route,f,!!next,s.campaign.district?.finish,Presentation.read(s).reduce,finalDistrict,report?.kind==='district',Presentation.read(s).weatherFX,s.campaign.city,{borrow:Story.cityGearPreview(s,'borrow'),repair:Story.cityGearPreview(s,'repair')},readiness,roleAtKickoff,roadState==='city-debut'?cityRoleControls()+cityKickoffPlans(f)+cityAcademyCard(Story.cityAcademyOffer(s,cityAcademySource()),!!debutRole):'',Story.heroAlias(s),warmup,Stadium.guestSeason(s))+
    guestGateLine(Stadium.guestGateForecast(s,f),'forecast')+auditionCityReceipt(finalDistrict)+cityArrivalDistrict()+cityFestivalCard()+'<details class="yard-district-more"><summary>Итоги Кубка районов</summary>'+districtCard()+'</details>'+'<div class="home-links city-entry-links">'+(blocked?'':btn('goteam','Состав','quiet'))+btn('openLeague','Календарь','quiet')+'</div>';mountPracticeArt();return;
  }
  const debut=Story.cityDebrief(s);
