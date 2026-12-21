@@ -2036,3 +2036,19 @@ body:has(#root>.story-opening):not(:has(#yard-mobile-nav[aria-expanded=true]))>#
   69%{transform:rotate(3deg)}
  }
 }
+
+/* Move the painted cast, not the camera or the match controls. Feet stay anchored while they react. */
+@media(prefers-reduced-motion:no-preference){
+ .yard-aftermath:not(.yard-short) [data-yard-anime-ready] .yard-after-hero{transform-origin:226px 281px}
+ .yard-aftermath:not(.yard-short) [data-yard-anime-ready] .yard-after-mate{transform-origin:313px 277px}
+ .yard-aftermath:not(.yard-short) [data-yard-anime-ready] .yard-after-interviewer{transform-origin:415px 279px;animation:yard-notebook-listen .65s .55s ease-in-out both}
+ .yard-aftermath[data-outcome=win]:not(.yard-short) [data-yard-anime-ready] :is(.yard-after-hero,.yard-after-mate){animation:yard-after-celebrate .56s .14s ease-in-out both}
+ .yard-aftermath[data-outcome=win]:not(.yard-short) [data-yard-anime-ready] .yard-after-mate{animation-delay:.21s}
+ .yard-aftermath[data-outcome=draw]:not(.yard-short) [data-yard-anime-ready] .yard-after-hero{--yard-nod:3deg;animation:yard-after-nod .76s .12s ease-in-out both}
+ .yard-aftermath[data-outcome=draw]:not(.yard-short) [data-yard-anime-ready] .yard-after-mate{--yard-nod:-3deg;animation:yard-after-nod .76s .25s ease-in-out both}
+ .yard-aftermath[data-outcome=loss]:not(.yard-short) [data-yard-anime-ready] .yard-after-hero{--yard-nod:4deg;animation:yard-after-nod .92s .10s ease-in-out both}
+ .yard-aftermath[data-outcome=loss]:not(.yard-short) [data-yard-anime-ready] .yard-after-mate{--yard-nod:3deg;animation:yard-after-nod .8s .31s ease-in-out both}
+ @keyframes yard-after-celebrate{0%,100%{transform:none}20%{transform:scaleY(.96)}46%{transform:scaleY(1.035)}72%{transform:scaleY(.99)}}
+ @keyframes yard-after-nod{0%,100%{transform:none}48%{transform:rotate(var(--yard-nod)) scaleY(.975)}}
+ @keyframes yard-notebook-listen{0%,100%{transform:none}55%{transform:rotate(-3deg)}}
+}

@@ -700,8 +700,9 @@ window.YardPrologue=(()=>{
    '<g class="yard-after-illustration yard-anime-sprite" data-yard-after-friend="'+artFriend+'">'+
    '<ellipse cx="226" cy="281" rx="29" ry="5" fill="#211f253e"/><ellipse cx="313" cy="277" rx="23" ry="4" fill="#211f253e"/>'+
    '<ellipse cx="415" cy="279" rx="26" ry="4.5" fill="#211f2549"/>'+
-   practiceImage('ready',188,140,76,141)+practiceImage(artFriend,282,159,64,118)+
-   '<g transform="translate(830 0) scale(-1 1)">'+practiceImage('sofia',373,138,84,141)+'</g>'+
+   '<g class="yard-after-hero">'+practiceImage('ready',188,140,76,141)+'</g>'+
+   '<g class="yard-after-mate">'+practiceImage(artFriend,282,159,64,118)+'</g>'+
+   '<g class="yard-after-interviewer"><g transform="translate(830 0) scale(-1 1)">'+practiceImage('sofia',373,138,84,141)+'</g></g>'+
    '<g transform="translate(267 279)"><ellipse cy="2" rx="8" ry="2.5" fill="#18292a" opacity=".65"/><circle r="7.6" fill="#fff3cf" stroke="#313c42"/>'+balls+'</g></g>':figures;
   const interview=artFriend&&['солнце','жара','ветер'].includes(weather)?practiceArtSource('yard-interview-'+artFriend):'';
   const interviewArt=interview?'<img class="yard-interview-art" data-yard-interview alt="" width="1100" height="619" decoding="async" src="'+interview+'">':'';
