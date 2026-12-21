@@ -197,6 +197,10 @@ function yardMatchCue(g,options,allOptions=options,expanded=false){
    return 'Защитник читает пас в ноги ('+pc(feet)+'). Пас на ход обходит его ('+pc(lead)+').'+
     (visible.includes(lead)?'':' Пас на ход есть в других действиях.');
   }
+  if(g.readPassDemo===true&&feet){
+   const alternate=T.receiverChoices(g,null,true,'chance').find(x=>x.id!==g.target&&x.best);
+   if(alternate)return 'Защитник читает повторный пас ('+Math.round(feet.p*100)+'%). Сравни его со свободной передачей к №'+(F.get(g.m,alternate.id)?.number??'')+'.';
+  }
   const pass=visible.find(usable);
   if(pass)return early?'Нажми «'+((expanded?pass.label:quickText[pass.id]?.[1])??pass.label??'Пас')+'» для передачи':'';
   if(all.some(usable))return 'Передача этому партнёру есть в других действиях';

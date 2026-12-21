@@ -2,6 +2,7 @@
 const yardPreview=typeof location!=='undefined'&&typeof location.search==='string'&&/(?:^|[?&])intro=1(?:&|$)/.test(location.search);
 const openingPreview=yardPreview&&/(?:^|[?&])scene=opening(?:&|$)/.test(location.search);
 const derbyPreview=yardPreview&&/(?:^|[?&])scene=derby(?:&|$)/.test(location.search);
+const derbyReadPreview=derbyPreview&&/(?:^|[?&])demo=read-pass(?:&|$)/.test(location.search);
 let openingPreviewSave=null;
 const trialDerbyScores=new Map();
 const temporaryOpeningStore={getItem:()=>openingPreviewSave,setItem:(key,raw)=>{openingPreviewSave=raw;}};
@@ -573,7 +574,8 @@ function career(){
  if(!waiting&&roadState==='yard'&&roadPlay){
   const y=s.campaign.yardSettings,weather=roadWeather(s.day,roadPlay);
   hud(weather);
-  root.innerHTML=openingFrame(YardPrologue.kickoff(roadPlay,Story.yardCaptains[y?.captain]?.name,Story.yardRoles[y?.role]?.name,Presentation.read(s).reduce,y,weather,Presentation.read(s).weatherFX,s.campaign.solo?.invite,Story.yardMatchBall(s),Story.canReviseYardRole(s),Story.yardTrainingLink(s),Story.yardCaptainChoices(s),Story.heroAlias(s),Story.yardSupport(s),Story.yardFinishDrill(s),Story.yardRoleGoal(y?.role)));mountPracticeArt();return;
+  const readIntro=derbyReadPreview?'<p class="pass-route-hint">Пробный эпизод: два первых паса разыграет движок. Третий ход выбираешь ты. Карьера не изменится.</p>':'';
+  root.innerHTML=openingFrame(readIntro+YardPrologue.kickoff(roadPlay,Story.yardCaptains[y?.captain]?.name,Story.yardRoles[y?.role]?.name,Presentation.read(s).reduce,y,weather,Presentation.read(s).weatherFX,s.campaign.solo?.invite,Story.yardMatchBall(s),Story.canReviseYardRole(s),Story.yardTrainingLink(s),Story.yardCaptainChoices(s),Story.heroAlias(s),Story.yardSupport(s),Story.yardFinishDrill(s),Story.yardRoleGoal(y?.role)));mountPracticeArt();return;
  }
  const yardResult=s.campaign?.results?.yard;
  if(!waiting&&roadState==='decision'&&Array.isArray(yardResult?.score)&&yardResult.score.length===2&&yardResult.score.every(x=>Number.isSafeInteger(x)&&x>=0)){
@@ -1836,6 +1838,20 @@ function openMatch(p,locked=false){
  window.scrollTo?.(0,0);
  syncMusic();
 }
+function stageReadPassDemo(kickoff){
+ if(kickoff?.m.storyFixture!=='yard'||kickoff.round!==0||kickoff.m.yardRole!=='FW')return null;
+ for(let seed=1;seed<=32;seed++){
+  const g=structuredClone(kickoff);g.m.seed=Math.imul(seed,2654435761)>>>0;
+  for(const target of ['P10','P09']){
+   if(!Tactical.target(g,target)||!Tactical.commit(g,g.serial,'pass',target)||
+      g.timeline.at(-1)?.completedPass?.to!==target||!Tactical.complete(g))break;
+  }
+  if(g.phase!=='choose'||g.round!==2||g.m.score.some(Boolean)||!Tactical.target(g,'P10')||!Tactical.directPassLane(g)?.read)continue;
+  const alternate=Tactical.receiverChoices(g,null,true,'chance').find(r=>r.id!=='P10'&&r.best&&!r.best.offside&&!r.best.returnFlag);
+  if(alternate){g.readPassDemo=true;return g;}
+ }
+ return null;
+}
 function start(first=false,fixture=null,cup=false,road=null){
  if(TurnView.active())return;const block=drillLeaveBlock(d);if(block){toast(block);return;}d=null;scene=null;const existing=MatchSave.read(s);if(existing){openMatch(existing);return;}
  const matchNumber=++s.nextMatch;
@@ -1860,7 +1876,8 @@ function start(first=false,fixture=null,cup=false,road=null){
   Tactical.stageYardPartner(kickoff,partner);
   Tactical.suggestYardPartner(kickoff,partner);
  }
- const p=MatchSave.begin(s,kickoff,first?'short':m.communityKey?'community':m.worldKey?'world':cup?'cup':fixture?'league':'friendly');
+ const staged=derbyReadPreview&&road?.id==='yard'?stageReadPassDemo(kickoff):null;
+ const p=MatchSave.begin(s,staged??kickoff,first?'short':m.communityKey?'community':m.worldKey?'world':cup?'cup':fixture?'league':'friendly');
  if(p){matchWrite();openMatch(p)}
 }
 const drillTexts={aim:'Тап по воротам или стрелки задают прицел. Удерживай удар примерно до двух третей шкалы. Голубая метка показывает, куда ветер снесёт мяч.',keeper:'Дождись удара и выбери зону: кнопкой, стрелкой или свайпом по полю. Свайп влево или вправо — прыжок в сторону, вертикальный — в центр. Ранний прыжок не исправить.',dribble:'Направляйте мяч в подсвеченные ворота: кнопки, ←/→, A/D или 1–3. Чистый проход +100, касание защитника −50.',pass:'Мяч летит 0,4 секунды. Чёрточка показывает, где партнёр будет к приёму; зелёное окно показывает, куда прилетит мяч. «Открыт» под кнопкой означает, что партнёр успеет принять пас.',tackle:'Нажмите «Отбор», когда мяч окажется в зелёной зоне. Ранний или поздний отбор считается ошибкой.'};
