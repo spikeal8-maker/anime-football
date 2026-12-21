@@ -44,9 +44,16 @@ function fieldPassPreview(z,seat,activeSeat){
  if(!z.join||z.done||seat!==activeSeat)return null;
  const a=z.players.find(p=>p.id===z.owner&&p.side===(z.coop?0:seat));
  if(!a)return null;
- return {actor:a.id,targets:Object.fromEntries(z.players.flatMap(b=>{
-  const q=fieldPassQuote(z,a,b);return q?[[b.id,q.blocker?.id??null]]:[];
- }))};
+ const targets={},pressure={};
+ for(const b of z.players){
+  const q=fieldPassQuote(z,a,b);if(!q)continue;
+  targets[b.id]=q.blocker?.id??null;
+  if(!q.blocker&&z.turn!==13&&z.turn+1<fieldLimit){
+   const nearest=z.players.filter(p=>fieldMayTake(p,b)).sort((u,v)=>fDistance(u,b)-fDistance(v,b)||u.id-v.id)[0];
+   pressure[b.id]=nearest?.id??null;
+  }
+ }
+ return {actor:a.id,targets,pressure};
 }
 function fieldShot(z,a,lane){
  const edge=fDir(z,a.side)===1?20:0,distance=Math.abs(edge-a.x),y={left:4.7,center:6,right:7.3}[lane];

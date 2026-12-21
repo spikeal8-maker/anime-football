@@ -101,12 +101,17 @@
   }
   return passInterception(players,actor,target);
  }
+ function fieldReceiverPressure(players,receiver,preview){
+  const rival=receiver?preview?.pressure?.[receiver.id]:null;
+  return Number.isSafeInteger(rival)?players.find(p=>p.id===rival&&p.side!==receiver.side)??null:null;
+ }
  function fieldOpenReceiver(players,actor,target,preview=null){
   const marked=players.find(p=>p.id===target);
   if(!fieldPassBlocker(players,actor,marked,preview))return null;
   const distance=p=>Math.hypot(p.x-actor.x,p.y-actor.y);
   return players.filter(p=>p.side===actor.side&&p.id!==actor.id&&p.id!==target&&distance(p)<=8.1&&
-   !fieldPassBlocker(players,actor,p,preview)).sort((a,b)=>distance(a)-distance(b)||a.id-b.id)[0]??null;
+   !fieldPassBlocker(players,actor,p,preview)).sort((a,b)=>
+   Number(!!fieldReceiverPressure(players,a,preview))-Number(!!fieldReceiverPressure(players,b,preview))||distance(a)-distance(b)||a.id-b.id)[0]??null;
  }
  function fieldShotCue(preview,actor,lane){
   if(!preview||preview.actor!==actor||!['left','center','right'].includes(lane))return '';
@@ -517,6 +522,7 @@
   const receiver=target?passOptions.find(p=>p.id===target):null;
   const passDirection=fieldPassDirection(direction,actor,receiver);
   const interceptor=receiver?fieldPassBlocker(v.players,actor,receiver,passPreview):null;
+  const pressure=!interceptor?fieldReceiverPressure(v.players,receiver,passPreview):null;
   const other=$('field-open-receiver');
   const free=interceptor?fieldOpenReceiver(v.players,actor,target,passPreview):null;
   if(other){
@@ -528,7 +534,7 @@
   }
   const selectedPass=receiver&&passDirection?'Пас '+passDirection+' к №'+receiver.number:'';
   const cue=interceptor?(selectedPass?selectedPass+' перекрыт: соперник №'+interceptor.number+'.':'Соперник №'+interceptor.number+' перекрывает пас.'):
-   selectedPass?selectedPass+(fieldInShotRange(direction,receiver)?' · свободно, в зону удара.':' · линия свободна.'):(aim&&fieldShotCue(v.shotPreview,actor.id,$('lane').value))||(rangeSteps.length?'Золотая точка: шаг на дистанцию удара. Удержи мяч до своего хода.':tackleSteps.length?'Голубая точка: шаг к мячу. Соперник может сменить позицию.':tip);
+   selectedPass?selectedPass+(fieldInShotRange(direction,receiver)?' · свободно, в зону удара.':' · линия свободна.')+(pressure?' После приёма №'+pressure.number+' сможет отобрать.':''):(aim&&fieldShotCue(v.shotPreview,actor.id,$('lane').value))||(rangeSteps.length?'Золотая точка: шаг на дистанцию удара. Удержи мяч до своего хода.':tackleSteps.length?'Голубая точка: шаг к мячу. Соперник может сменить позицию.':tip);
   decision.hidden=!cue;
   if(decision.textContent!==cue)decision.textContent=cue;
   draw(actor.id,v.owner,v.players,v.hint,target,allowed&&!target?legalMovement:null,aim,$('lane').value,interceptor,free,v.shotPreview,rangeSteps,tackleSteps,fieldDefenceGuide(actor,owner,allowed,!$('take').disabled));
