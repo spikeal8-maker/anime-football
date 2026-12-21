@@ -1,5 +1,6 @@
 (function(root,factory){const c=factory(root);if(typeof module!=='undefined')module.exports=c;else root.Presentation=c})(globalThis,root=>{
  const tones={
+  boot:[['triangle',102,52,.06,0,.30],['sine',63,39,.043,.008,.16]],
   touch:[['triangle',145,65,.11,0,.7]],
   net:[['triangle',218,143,.12,0,.24],['sine',132,77,.08,.032,.21]],
   glove:[['triangle',104,49,.075,0,.24],['sine',70,43,.06,.008,.19]],

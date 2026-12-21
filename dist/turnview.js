@@ -1981,7 +1981,7 @@ function action(value){
  R.g=next;R.m=next.m;R.playError=false;
  stopAmbient();
  const volume=R.opts.presentation?.volume,cue=Presentation.cue(fx);
- const contacts=!volume||cue==='whistle'?[]:cue==='touch'?Pitch.passAudio(fx):Pitch.shotAudio(fx);
+ const contacts=!volume||cue==='whistle'?[]:cue==='touch'||cue===null?[...Pitch.passAudio(fx),...Pitch.carryAudio(fx)].sort((a,b)=>a.at-b.at):Pitch.shotAudio(fx);
  R.contactAudio=contacts.length&&Presentation.unlockEffects()?{fx,rest:contacts}:null;
  if(!contacts.length)Presentation.play(cue,volume);
  Presentation.playWeather(m.weather,volume);if(!R.opts.storeDecision)R.opts.store?.(g);R.picker=false;R.nearby=null;R.profile=false;R.moreActions=false;R.analysis=false;R.aimError=false;

@@ -110,10 +110,36 @@ function shotAudio(f){
  if(f.replyGoal&&f.before?.score?.[1]<f.end?.score?.[1])sounds.push({at:f.duration*.83,key:'goal'});
  return sounds;
 }
+function carryMotion(f,a,b,second){
+ const carry=second?f.rival?.label==='Продвижение'&&['соперник с мячом','соперник прошёл финтом'].includes(f.rival.result):ballRuns.has(f.move);
+ const from=a?.p?.[a.owner],to=b?.p?.[b.owner];
+ if(!carry||!a?.owner||a.owner!==b?.owner||!from||!to)return null;
+ const dx=to.x-from.x,dy=to.y-from.y,d=Math.hypot(dx,dy);
+ if(d<=1.4)return null;
+ return {dx,dy,d,taps:Math.max(2,Math.min(5,d/2.5)),feint:second?f.rival?.result==='соперник прошёл финтом':['ghost','vortex'].includes(f.move)};
+}
+const easeStep=t=>t*t*(3-2*t);
+function carryAudio(f){
+ if(!f?.before?.score||!f?.end?.score||!(f.duration>0)||f.end.score.some((n,i)=>n!==f.before.score[i]))return [];
+ const beats=[];
+ for(const second of [false,true]){
+  const q=carryMotion(f,second?f.mid:f.before,second?f.end:f.mid,second);
+  if(!q)continue;
+  const start=second?firstBeat:0,length=second?1-firstBeat:firstBeat;
+  let previous=-1;
+  for(let i=6;i<=90&&beats.length<4;i++){
+   const step=i/100,phase=easeStep(step)*q.taps,cycle=Math.floor(phase);
+   const at=f.duration*(start+step*length);
+   if(cycle<=previous||phase-cycle>=.17||at-(beats.at(-1)?.at??-10)<.11)continue;
+   beats.push({at,key:'boot'});previous=cycle;
+  }
+ }
+ return beats;
+}
 function replayFrame(f,{brief=false}={}){
  const u=unit(f.elapsed/(f.duration||1)),split=firstBeat,second=u>=split;
  const a=second?f.mid:f.before,b=second?f.end:f.mid;
- const step=unit(second?(u-split)/(1-split):u/split),ease=step*step*(3-2*step);
+ const step=unit(second?(u-split)/(1-split):u/split),ease=easeStep(step);
  const ownGoal=f.before.score[0]<f.end.score[0],awayGoal=f.before.score[1]<f.end.score[1];
  const reset=second&&(ownGoal||awayGoal), kick=reset&&u>=.89;
  const p={},gait={},poses={},strains={};
@@ -192,14 +218,11 @@ function replayFrame(f,{brief=false}={}){
   }
  }else {
   ball=interp(a.ball,b.ball,ease);
-  const carry=second?f.rival?.label==='Продвижение'&&['соперник с мячом','соперник прошёл финтом'].includes(f.rival.result):ballRuns.has(f.move);
-  const feint=second?f.rival?.result==='соперник прошёл финтом':['ghost','vortex'].includes(f.move);
-  const carrier=carry&&a.owner===b.owner&&a.p[a.owner]&&b.p[b.owner]&&step>0&&step<1;
-  if(carrier){
-   const from=a.p[a.owner],to=b.p[b.owner],dx=to.x-from.x,dy=to.y-from.y,d=Math.hypot(dx,dy);
-   if(d>1.4){
+  const running=step>0&&step<1?carryMotion(f,a,b,second):null;
+  if(running){
+    const {dx,dy,d,taps,feint}=running,from=a.p[a.owner];
     const id=a.owner,fw={x:dx/d,y:dy/d},lat={x:-fw.y,y:fw.x};
-    const beat=(ease*Math.max(2,Math.min(5,d/2.5)))%1;
+    const beat=(ease*taps)%1;
     const cycle=Math.sin(Math.PI*step),sway=Math.sin(beat*Math.PI*2)*.25,lead=cycle*(.30+.65*Math.sin(beat*Math.PI));
     if(feint){
      // First sell the move toward the defender, then veer away. Only the
@@ -221,7 +244,6 @@ function replayFrame(f,{brief=false}={}){
      lift=cycle*Math.sin(beat*Math.PI)*.43;
      if(beat<.17)touch={...ball,playerId:id,kind:'carry',amount:cycle*(.70-beat)};
     }
-   }
   }
  }
  return {p,gait,poses,ball,lift,trail,touch,...(feintBeat?{feint:feintBeat}:{}),strains,net:brief?null:goalPulse(f),who:(kick?b:a).who,owner:(kick?b:step>=(passTiming?arrive:tackleTiming?.86:.91)?b:a).owner,
@@ -306,5 +328,5 @@ function flagDirection(p,x,y,side,fallback){
  const [a,b]=p.v(x,y),[c,d]=p.v(x,y+side*2),len=Math.hypot(c-a,d-b);
  return len>0?{x:(c-a)/len,y:(d-b)/len}:{x:fallback,y:0};
 }
-return {camera,passAudio,shotAudio,replayFrame,replayCameraCenter,reviewCloseCamera,reviewHighlight,goalPulse,crowdReaction,flagDirection,savedCamera,setCamera,zoneCenter,overview,hit,passHit,goalAimHit,label,yardLabels};
+return {camera,passAudio,shotAudio,carryAudio,replayFrame,replayCameraCenter,reviewCloseCamera,reviewHighlight,goalPulse,crowdReaction,flagDirection,savedCamera,setCamera,zoneCenter,overview,hit,passHit,goalAimHit,label,yardLabels};
 });
