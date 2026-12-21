@@ -847,7 +847,15 @@ window.YardPrologue=(()=>{
     '" data-yard-aim-cover="'+coverage[0]+'" aria-label="'+title+' · '+coverage[1]+'" title="'+coverage[1]+'"><span class="yard-aim-cover" aria-hidden="true">'+coverage[2]+'</span>'+
     title+' <kbd aria-hidden="true">'+(i+1)+'</kbd></button>';
   };
-  const control=!tactics?'':hasAim?'<div class="yard-shot-types" role="group" aria-label="Тип удара"><button type="button" class="yard-kick" data-action="roadKick:ground"><span class="yard-trajectory-mark" aria-hidden="true"></span>Низом</button><button type="button" class="yard-kick" data-action="roadKick:loft"><span class="yard-trajectory-mark yard-trajectory-loft" aria-hidden="true"></span>Верхом</button><button type="button" class="yard-aim-back" aria-keyshortcuts="Escape" data-action="roadAimBack" aria-label="Выбрать другой угол" title="Выбрать другой угол">'+svg('<path d="M10 7 5 12l5 5M5 12h14"/>')+'</button></div>':'<div class="yard-aim-choices" role="group" aria-label="Куда бить">'+[['left','Влево'],['middle','По центру'],['right','Вправо']].map(aimPick).join('')+'</div>';
+  const shotPlace=lane=>lane===null?'Мимо ворот':lane===tactics?.keeper?'К вратарю':lane===tactics?.barrier?'К барьеру':labels[lane];
+  const aimPlace=hasAim?shotPlace(aim):'';
+  const airPlace=hasAim?(!airLane?'Мимо ворот':airLane===tactics?.keeper?'К вратарю':labels[airLane]):'';
+  const styleButton=(style,title,destination)=>{
+   const loft=style==='loft',lane=loft?airLane:aim;
+   return '<button type="button" class="yard-kick" data-action="roadKick:'+style+'"><span class="yard-trajectory-mark'+(loft?' yard-trajectory-loft':'')+'" aria-hidden="true"></span>'+
+    '<span class="yard-shot-button-copy"><b>'+title+'</b><small data-shot-landing="'+(lane??'wide')+'">'+escapeText(destination)+'</small></span></button>';
+  };
+  const control=!tactics?'':hasAim?'<div class="yard-shot-types" role="group" aria-label="Тип удара">'+styleButton('ground','Низом',aimPlace)+styleButton('loft','Верхом',airPlace)+'<button type="button" class="yard-aim-back" aria-keyshortcuts="Escape" data-action="roadAimBack" aria-label="Выбрать другой угол" title="Выбрать другой угол">'+svg('<path d="M10 7 5 12l5 5M5 12h14"/>')+'</button></div>':'<div class="yard-aim-choices" role="group" aria-label="Куда бить">'+[['left','Влево'],['middle','По центру'],['right','Вправо']].map(aimPick).join('')+'</div>';
   const skillChoice=mastery?.done?'<p class="solo-mastery"><span role="status" tabindex="-1">'+escapeText(mastery.done.label)+' '+mastery.done.before+' → '+mastery.done.after+'</span></p>':
    mastery?.choices?'<div class="solo-mastery"><p>Ты забил низом и верхом. Что закрепить?</p><div class="row">'+Object.entries(mastery.choices).map(([id,q])=>
      '<button type="button" class="quiet" data-action="soloMastery:'+id+'">'+escapeText(q.label)+' +'+(q.after-q.before)+'</button>').join('')+'</div></div>':'';
