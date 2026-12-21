@@ -2259,3 +2259,5 @@ body:has(#root>.story-opening):not(:has(#yard-mobile-nav[aria-expanded=true]))>#
 .opening-return-controls{padding:7px 9px;border:1px solid #9c895891;border-radius:8px;background:#20312c}
 .story-opening-copy .opening-return-controls p{font-size:13px}
 .opening-return-controls .story-opening-controls{gap:4px}
+.story-levels{display:grid;grid-template-columns:1fr minmax(60px,135px);align-items:center;gap:4px 10px}
+.story-levels progress{width:100%}.story-levels p{grid-column:1/-1}

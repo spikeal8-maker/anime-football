@@ -353,15 +353,15 @@ function cueYardShot(result){
   ()=>tab==='career'&&roadShotResult===result&&!document.hidden&&!!root.querySelector('.yard-drill'),yardMotionReduced(settings));
 }
 let roadAim=null,roadShotResult=null,pairFeedback=false,pairMotion=null,yardBallArrival=null,yardNetMotion=null;
-function openingRoadMarker(stage){
+function openingRoadMarker(stage,progress=null){
  const milestones=['Первый мяч','Тренировка','Товарищи','Команда','Дерби'];
  const stages={'first-ball':0,'pump-ball':0,solo:1,invite:2,pair:2,'yard-duo':3,'yard-loan-gear':3,'yard-recruit':3,'yard-captain':3,'yard-role':3,yard:4,decision:4};
  if(!Object.hasOwn(stages,stage))return '';
  const i=stages[stage];
  const text=stage==='decision'?'Дерби сыграно':(i+1)+' из '+milestones.length+' · '+milestones[i];
- return '<aside class="opening-road-marker" aria-label="Дорога к первому матчу"><span>'+text+'</span><ol aria-hidden="true">'+milestones.map((name,n)=>'<li title="'+name+'" data-step="'+(n===i?'current':n<i?'complete':'later')+'"></li>').join('')+'</ol></aside>';
+ return '<aside class="opening-road-marker" aria-label="Дорога к первому матчу"><span>'+text+(progress?' <small data-career-level="'+progress.level+'">· Уровень '+progress.level+'</small>':'')+'</span><ol aria-hidden="true">'+milestones.map((name,n)=>'<li title="'+name+'" data-step="'+(n===i?'current':n<i?'complete':'later')+'"></li>').join('')+'</ol></aside>';
 }
-const openingFrame=markup=>openingRoadMarker(Story.roadStage(s))+(markup.includes('class="story-opening"')?markup:Story.heroCopy(s,markup)).replace(' aria-labelledby="yard-title"',' data-opening-frame aria-labelledby="yard-title"');
+const openingFrame=markup=>openingRoadMarker(Story.roadStage(s),Story.careerProgression(s))+(markup.includes('class="story-opening"')?markup:Story.heroCopy(s,markup)).replace(' aria-labelledby="yard-title"',' data-opening-frame aria-labelledby="yard-title"');
 function firstBallScene(stage){
  if(stage==='first-ball')return YardPrologue.opening(s.coins,Story.firstBalls,openingStep,openingPlaying,openingAudioState,Presentation.read(s).volume,Story.heroAlias(s),openingNameDraft,Story.homeTouch(s),false,openingYardIntention(),Story.openingBallReturn(s))+
   (!yardPreview&&openingStep===0?'<p class="try-derby"><a href="/?intro=1&amp;scene=yard-duo">Сыграть пробный матч 2×2</a><small>Шесть ходов за время на поле. Карьера не изменится.</small></p>':'');
@@ -846,13 +846,17 @@ function storyTrailFacts(){
  return rows;
 }
 function storyTrailCard(){
- const rows=storyTrailFacts(),stage=Story.roadStage(s);
+ const rows=storyTrailFacts(),stage=Story.roadStage(s),progress=Story.careerProgression(s);
+ const levels=progress?'<div class="story-levels"><b data-career-level="'+progress.level+'">Уровень '+progress.level+' · '+progress.name+'</b>'+
+  '<progress aria-label="Уровень сюжетного пути" max="10" value="'+progress.level+'"></progress>'+
+  '<p>'+(progress.cityAccess==='guest'?'Город открыт: гостевой сезон с меньшими сборами.':progress.cityAccess==='admitted'?'Городская лига открыта.':'Город откроется после Кубка или городского просмотра, даже если просмотр проигран и предложен гостевой сезон.')+
+  ' Общий мир с клубами других игроков пока не открыт.</p></div>':'';
  const steps={'first-ball':'Найди первый мяч.', 'pump-ball':'Подкачай старый мяч.',solo:'Потренируй три удара.',invite:'Позови первого друга.',pair:'Потренируйтесь вдвоём.',
   'yard-duo':'Сыграй 2×2 за время на поле.', 'yard-loan-gear':'Реши, каким мячом играть.', 'yard-recruit':'Выбери, кого взять в команду.',
   'yard-captain':'Назначь капитана.', 'yard-role':'Выбери роль героя.', yard:'Сыграй первое дерби.',decision:'Реши, как сохранить двор или где играть дальше.',
   street:'Продолжи Кубок районов или городской просмотр.',city:'Выбери, как получить инвентарь.', 'city-debut':'Сыграй первый официальный тур.',
   pro:'Открой календарь и продолжи сезон.',national:'Открой календарь. Повышение не отменяет риск вылета.'};
- return '<section class="panel" aria-label="Мой путь"><h2>Мой путь</h2>'+(Object.hasOwn(steps,stage)?'<p><b>Следующий шаг:</b> '+steps[stage]+' '+btn(['pro','national'].includes(stage)?'openLeague':'goStoryCareer',['pro','national'].includes(stage)?'К календарю':'Продолжить','primary')+'</p>':'')+
+ return '<section class="panel" aria-label="Мой путь"><h2>Мой путь</h2>'+levels+(Object.hasOwn(steps,stage)?'<p><b>Следующий шаг:</b> '+steps[stage]+' '+btn(['pro','national'].includes(stage)?'openLeague':'goStoryCareer',['pro','national'].includes(stage)?'К календарю':'Продолжить','primary')+'</p>':'')+
   (rows.length?'<ol class="story-trail">'+rows.map(x=>'<li><b>'+reportEscape(x.title)+'</b> <span>'+reportEscape(x.text)+'</span>'+
    (x.report?' '+btn('storyTrailReport:'+x.report,'Ходы матча','quiet'):'')+'</li>').join('')+'</ol>':'<p>Здесь появятся твои решения и сыгранные матчи.</p>')+'</section>';
 }
