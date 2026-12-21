@@ -130,12 +130,16 @@ function clearTarget(g){
  g.target=null;return true;
 }
 const trainedRoleSkill=Object.freeze({FW:'shot',MF:'pass',DF:'tackle',GK:'save'});
-function yardCaptainBonus(g,p,key){
- const m=g.m,q=m.yardCaptainCall;
+function yardCaptainSupport(g){
+ const m=g?.m,q=m?.yardCaptainCall;
  if(!q||g.short||m.storyFixture!=='yard'||m.half!==1||!Number.isSafeInteger(g.round)||g.round<0||g.round>=4||
-    p.team!==0||p.sentOff||q.captain!==m.captain||q.skill!==key||!q.roles?.includes(p.role))return 0;
+    q.captain!==m.captain||!['save','pass','tackle'].includes(q.skill)||!Array.isArray(q.roles))return null;
  const captain=get(m,q.captain);
- return captain?.team===0&&!captain.sentOff?3:0;
+ return captain?.team===0&&!captain.sentOff?{name:captain.name,skill:q.skill,roles:q.roles,bonus:3,remaining:4-g.round}:null;
+}
+function yardCaptainBonus(g,p,key){
+ const q=yardCaptainSupport(g);
+ return q&&p.team===0&&!p.sentOff&&q.skill===key&&q.roles.includes(p.role)?q.bonus:0;
 }
 function ef(g,p,k){
  const m=g.m,base=F.skill(p,k,m.weather,p.spent),n=m.homeSupport,v=m.cityPractice;
@@ -1204,5 +1208,5 @@ function half(g){
  }
  return flip(g,2,1)
 }
-return {create,plan,movePadOpen,setMovePad,nudgePlan,clearPlan,target,clearTarget,opts,movementAlternatives,anchorPreview,actionEnergy,attackDistance,shotAimValue,setShotAim,shotAimChoices,shotLane,defendingShotChoices,explainOption,canAffordAction,learnedAvailability,receivers,receiverChoices,stageYardPartner,suggestYardPartner,passingGuide,directPassLane,openPassFilter,setOpenPassFilter,fogView,windPreview,receivingPreview,availableReceiver,commit,complete,resumeStorm,half,halftimeEnergy,halftimeFitness,halftimeRoleSkill,snap,active,own,restartInfo,fieldStepLabel,auditionWindow,speed,minutes,shooter,firstKickerOptions,chooseFirstKicker,shootoutPreview,seriesStake,kickout};
+return {create,yardCaptainSupport,plan,movePadOpen,setMovePad,nudgePlan,clearPlan,target,clearTarget,opts,movementAlternatives,anchorPreview,actionEnergy,attackDistance,shotAimValue,setShotAim,shotAimChoices,shotLane,defendingShotChoices,explainOption,canAffordAction,learnedAvailability,receivers,receiverChoices,stageYardPartner,suggestYardPartner,passingGuide,directPassLane,openPassFilter,setOpenPassFilter,fogView,windPreview,receivingPreview,availableReceiver,commit,complete,resumeStorm,half,halftimeEnergy,halftimeFitness,halftimeRoleSkill,snap,active,own,restartInfo,fieldStepLabel,auditionWindow,speed,minutes,shooter,firstKickerOptions,chooseFirstKicker,shootoutPreview,seriesStake,kickout};
 });
