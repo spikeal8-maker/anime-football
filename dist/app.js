@@ -1008,7 +1008,9 @@ function networkPage(){
  const calendarEvidence=!archived?'':pastRounds?'<ol aria-label="Туры сезона '+archived.season+'">'+pastRounds.map(r=>'<li>Тур '+r.round+' · '+reportEscape(r.op)+' · '+r.score.join(':')+' · день '+r.day+'<small> · '+(r.home?'дома':'в гостях')+' · '+(r.mode==='played'?'Сыгран вручную':'Симуляция')+' · '+reportEscape(ClubNetwork.plans[r.plan])+'</small></li>').join('')+'</ol>':'<p class="muted">Результаты отдельных туров за этот сезон не сохранены.</p>';
 
  const archive=c.archive?.length?'<details class="form-details"'+(networkArchiveQuery!==null?' open':'')+'><summary>Архив · '+c.archive.length+'</summary><div class="row"><label>Номер сезона <input id="network-archive-number" type="number" min="1" inputmode="numeric" step="1" value="'+(networkArchiveQuery??'')+'"></label>'+btn('networkArchiveFind','Найти','quiet')+'</div>'+lookup+calendarEvidence+'<ol>'+c.archive.slice(0,12).filter(Boolean).map(row=>'<li>'+archiveRow(row)+'</li>').join('')+'</ol></details>':'';
- const result=last?clubRoundSummary(last,c.schedule.find(x=>x.key===last.key))+ '<p>Доход +'+reportEscape(last.income)+' ◈ · выплаты −'+reportEscape(last.wage)+' ◈</p>':'';
+ const networkHalf=last?.halftime,networkTactic=networkHalf&&Tactics.valid(networkHalf.from)&&Tactics.valid(networkHalf.to)&&Array.isArray(networkHalf.score)?
+  '<p>В перерыве при '+reportEscape(networkHalf.score.join(':'))+': '+Tactics.read(networkHalf.from).name+' → '+Tactics.read(networkHalf.to).name+'.</p>':'';
+ const result=last?clubRoundSummary(last,c.schedule.find(x=>x.key===last.key))+ '<p>Доход +'+reportEscape(last.income)+' ◈ · выплаты −'+reportEscape(last.wage)+' ◈</p>'+networkTactic:'';
  const honours=ClubNetwork.honours(s);
  const achievements=honours?.seasons?'<details class="form-details"><summary>Достижения клуба</summary><p>Сезонов в истории: '+honours.seasons+' · Повышений: '+honours.promotions+' · Национальных титулов: '+honours.titles+'.</p>'+
   (honours.lastTitle?'<p>Последний национальный титул: сезон '+honours.lastTitle+'.</p>':'')+

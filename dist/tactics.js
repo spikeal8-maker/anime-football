@@ -16,6 +16,11 @@ function districtBreak(g){
    (fact?.key??'D-G2')===m.storyDistrictKey&&valid(fact?.original)&&valid(fact?.kickoff)?
    [...new Set([fact.original,...Object.keys(options).filter(valid)])]:null;
 }
+function networkBreak(g){
+ const m=g?.m;
+ return g?.phase==='half'&&!g.short&&!g.extra&&m?.phase==='HALF_TIME'&&m.half===1&&m.official===true&&
+  typeof m.networkKey==='string'&&!!m.networkClub&&valid(m.networkKickoffPlan)?Object.keys(plans):null;
+}
 function swap(g,k){
  if(g.phase!=='half'||g.extra||!valid(k))return false;
  if(g.short){
@@ -86,5 +91,5 @@ function shape(m,p,owner,dir,minute=0){
  if(p.team===1){const op=response(m,minute);x+=dir*(ours?op.burst*.5:op.depth);y=34+(y-34)*op.width;}
  return {x,y};
 }
-return {rivals,rivalKey,rival,response,plans,valid,read,set,swap,shape,districtOptionsFor,districtChoice,pickDistrict,applyDistrict,districtBreak};
+return {rivals,rivalKey,rival,response,plans,valid,read,set,swap,shape,districtOptionsFor,districtChoice,pickDistrict,applyDistrict,districtBreak,networkBreak};
 });

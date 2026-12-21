@@ -508,7 +508,7 @@
   const m=F.match(temp,[...ours,...them],seed);
   m.homeName=offers[c.id].name;m.opponentName=f.op;m.networkKey=f.key;m.networkClub=c.id;m.networkDay=s.day;
   m.arena=arena;m.surface=arena;m.venue=venue;
-  m.official=true;m.formation='433';m.rivalPlan=f.round%2?'counter':'press';
+  m.official=true;m.networkKickoffPlan=m.playStyle;m.formation='433';m.rivalPlan=f.round%2?'counter':'press';
   return m;
  }
  function canRecord(s,m){
@@ -518,7 +518,10 @@
  }
  function recordMatch(s,m){
   if(!canRecord(s,m))return null;
-  const c=state(s),f=next(s);return settleRound(s,c,f,m.score,{mode:'played',matchId:m.matchId});
+  const c=state(s),f=next(s),names=['balanced','press','counter','possession','wide','block'],half=m.networkHalf;
+  const changed=half&&half.from===m.networkKickoffPlan&&half.to===m.playStyle&&half.from!==half.to&&m.half===2&&
+   [half.from,half.to].every(x=>names.includes(x))&&Array.isArray(half.score)&&half.score.length===2&&half.score.every((n,i)=>number(n)&&n<=m.score[i]);
+  return settleRound(s,c,f,m.score,{mode:'played',matchId:m.matchId,...(changed?{halftime:structuredClone(half)}:{})});
  }
  function simulationChances(s,plan){
   const c=state(s),f=next(s);
