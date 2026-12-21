@@ -145,12 +145,17 @@ function warmOpeningArt(){
  if(first.complete&&first.naturalWidth)prepare();
  else first.addEventListener('load',prepare,{once:true});
 }
+let animatedOpeningReturn=null;
 function playOpeningPass(){
  if(openingStep===1&&YardPrologue.mountOpeningPass){
   const prefs=Presentation.read(s);
-  YardPrologue.mountOpeningPass(root.querySelector('[data-opening-pass]'),prefs.lite||yardMotionReduced(prefs),kind=>{
-   if(openingStep===1&&!document.hidden&&(openingNarrator?.reading()||openingPlaying&&openingAudioState==='playing'))openingMusic.openingContact?.(kind);
-  });
+  const saved=Story.openingBallReturn(s),returned=saved?.lines?.[saved.selected],play=animatedOpeningReturn===saved?.selected&&returned;
+  YardPrologue.mountOpeningPass(root.querySelector('[data-opening-pass]'),prefs.lite||yardMotionReduced(prefs)||!!returned&&!play,kind=>{
+   if(openingStep!==1||document.hidden)return;
+   if(play&&kind==='pass')Presentation.play('touch',prefs.volume,()=>openingStep===1&&!document.hidden);
+   else if(openingNarrator?.reading()||openingPlaying&&openingAudioState==='playing')openingMusic.openingContact?.(kind);
+  },play?returned:null);
+  animatedOpeningReturn=null;
  }
 }
 function preserveOpeningFrame(markup,step,host,doc){
@@ -173,7 +178,7 @@ function preserveOpeningFrame(markup,step,host,doc){
 }
 function openingYardIntention(){return {selected:s.campaign?.yardIntention,options:Story.yardIntentions};}
 function showOpening(focus=false,preserveFrame=false,homeMotion=false){
- const markup=YardPrologue.opening(s.coins,Story.firstBalls,openingStep,openingPlaying,openingAudioState,Presentation.read(s).volume,Story.heroAlias(s),openingNameDraft,Story.homeTouch(s),homeMotion,openingYardIntention());
+ const markup=YardPrologue.opening(s.coins,Story.firstBalls,openingStep,openingPlaying,openingAudioState,Presentation.read(s).volume,Story.heroAlias(s),openingNameDraft,Story.homeTouch(s),homeMotion,openingYardIntention(),Story.openingBallReturn(s));
  if(!preserveFrame||!preserveOpeningFrame(markup,openingStep,root,document)){root.innerHTML=markup;warmOpeningArt();playOpeningPass();}
  updateOpeningVoice();
  if(focus)$('#opening-title')?.focus?.({preventScroll:true});
@@ -358,7 +363,7 @@ function openingRoadMarker(stage){
 }
 const openingFrame=markup=>openingRoadMarker(Story.roadStage(s))+(markup.includes('class="story-opening"')?markup:Story.heroCopy(s,markup)).replace(' aria-labelledby="yard-title"',' data-opening-frame aria-labelledby="yard-title"');
 function firstBallScene(stage){
- if(stage==='first-ball')return YardPrologue.opening(s.coins,Story.firstBalls,openingStep,openingPlaying,openingAudioState,Presentation.read(s).volume,Story.heroAlias(s),openingNameDraft,Story.homeTouch(s),false,openingYardIntention())+
+ if(stage==='first-ball')return YardPrologue.opening(s.coins,Story.firstBalls,openingStep,openingPlaying,openingAudioState,Presentation.read(s).volume,Story.heroAlias(s),openingNameDraft,Story.homeTouch(s),false,openingYardIntention(),Story.openingBallReturn(s))+
   (!yardPreview&&openingStep===0?'<p class="try-derby"><a href="/?intro=1&amp;scene=yard-duo">Сыграть пробный матч 2×2</a><small>Шесть ходов за время на поле. Карьера не изменится.</small></p>':'');
  const entry=yardBallArrival==='repair';yardBallArrival=null;
  return YardPrologue.workshop(false,Presentation.read(s).reduce,entry,Story.heroAlias(s));
@@ -3271,6 +3276,19 @@ if(k==='replayDistrictWarmup'&&tab==='career'&&Story.roadStage(s)==='street'&&!M
  const demo=root.querySelector('.yard-district:not(.yard-short) [data-district-demo]');
  if(!demo||Presentation.read(s).reduce||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
  demo.replaceWith(demo.cloneNode(true));return;
+}
+if(k==='openingBallReturn'&&tab==='career'&&openingStep===1&&!openingPlaying&&!TurnView.active()&&!MatchSave.read(s)){
+ const next=structuredClone(s);
+ if(Story.playOpeningBallReturn(next,v)){
+  if(save(next)){
+   const prefs=Presentation.read(next),still=prefs.lite||yardMotionReduced(prefs);
+   s=next;animatedOpeningReturn=v;Presentation.unlockEffects();
+   showOpening(false,false);
+   if(still)Presentation.play('touch',prefs.volume,()=>openingStep===1&&!document.hidden);
+   (Story.openingBallReturn(s)?.lines[v]?.received?$('[data-action="nextOpening"]'):$('[data-action="openingBallReturn:partner"]'))?.focus({preventScroll:true});
+  }else toast('Не удалось сохранить пас.');
+ }
+ return;
 }
 if(k==='yardIntention'&&tab==='career'&&openingStep===1&&!openingPlaying&&!TurnView.active()&&!MatchSave.read(s)){
  const next=structuredClone(s);

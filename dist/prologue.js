@@ -141,7 +141,7 @@ window.YardPrologue=(()=>{
  }
  const openingBeats=[
   ['01 · Из дома','Вечер во дворе','Площадку за домом хотят закрыть. Соседи устраивают дерби, чтобы показать, что двор ещё играет. Ты хочешь собрать свою команду и выйти на поле.'],
-  ['02 · У поля','Чужая игра','У ограды ты видишь: один отдаёт передачу, другой гасит пас. Чтобы собрать свою команду, начни с малого: достань мяч, попробуй три удара и позови друга на тренировку.','Игрок у линии','Откройся справа! Я тебе отдам.'],
+  ['02 · У поля','Чужая игра','Во дворе гаснет свет. Последний пас идёт к тебе: ты гасишь мяч. Верни его тому, кто отдал передачу. Чтобы собрать свою команду, достань мяч, попробуй три удара и позови друга на тренировку.','Игрок у линии','Откройся справа! Я тебе отдам.'],
   ['03 · Первый выбор','Где взять мяч?','Выбери, как достать мяч для тренировки. Без трат: одолжить у соседа. Хочешь свой: подкачать старый или купить новый.']
  ];
  const escapeText=v=>String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
@@ -180,6 +180,11 @@ window.YardPrologue=(()=>{
   if(previous<.66&&now>=.66&&now<.86)return 'pass';
   return null;
  }
+ function openingReturnFrame(sec,end){
+  const t=Math.max(0,Number(sec)||0),u=Math.max(0,Math.min(1,(t-.24)/.78)),v=1-(1-u)**1.55;
+  return {red:end.received&&u>.88?1:4,teal:t<.24?3:5,done:u>=1,
+   ball:{x:604+(end.x-604)*v,y:397+(end.y-397)*v,angle:-11*v}};
+ }
  const openingPassReplays=new WeakMap();
  function replayOpeningPass(canvas){
   if(canvas?.isConnected&&['complete','paused'].includes(canvas.dataset.mounted))return openingPassReplays.get(canvas)?.begin()===true;
@@ -190,7 +195,7 @@ window.YardPrologue=(()=>{
   if(canvas.dataset.mounted==='loading')canvas.dataset.openingPause='yes';
   return openingPassReplays.get(canvas)?.pause()===true;
  }
- function mountOpeningPass(canvas,reduce=false,onContact=null){
+ function mountOpeningPass(canvas,reduce=false,onContact=null,returned=null){
   if(!canvas||reduce||canvas.dataset.mounted||typeof window.Image!=='function'||typeof requestAnimationFrame!=='function')return;
   const plate=practiceArtSource('opening-pass-plate'),cels=practiceArtSource('opening-pass-cels');
   if(!plate||!cels||typeof canvas.getContext!=='function')return;
@@ -220,10 +225,15 @@ window.YardPrologue=(()=>{
     if(!canvas.isConnected)return;
     if(document.hidden){pause();return;}
     start??=ts;
-    const elapsed=(ts-start)/1000,f=openingPassFrame(elapsed),b=f.ball,cue=openingPassCue(last,elapsed);
+    const elapsed=(ts-start)/1000,f=returned?openingReturnFrame(elapsed,returned):openingPassFrame(elapsed),b=f.ball,
+      cue=returned?(last<.24&&elapsed>=.24&&elapsed<.42?'pass':null):openingPassCue(last,elapsed);
     last=elapsed;
     if(cue&&typeof onContact==='function')onContact(cue);
     c.drawImage(back,0,0,960,540);
+   if(returned||elapsed>.35){
+    c.fillStyle='rgba(12,21,34,'+(returned?.25:Math.min(.25,(elapsed-.35)*.51))+')';
+    c.fillRect?.(0,0,960,540);
+   }
     for(const [pose,x,y] of [[f.red,327,403],[f.teal,694,418]]){
      c.fillStyle='#25281952';c.beginPath();c.ellipse(x,y-4,44,8,-.12,0,Math.PI*2);c.fill();
      c.drawImage(atlas,pose*256,0,256,256,x-143,y-286,286,286);
@@ -269,7 +279,7 @@ window.YardPrologue=(()=>{
     return '<button type="button" data-action="homeTouch:'+id+'"><span aria-hidden="true">'+arrow+'</span><span>'+title+'</span></button>';
    }).join('')+'</div>')+'</div><p class="home-touch-feedback" role="status">'+res+'</p></section>';
  }
- function opening(coins,choices,step,playing,audioState,volume=0,name=null,draft=null,home=null,homeMotion=false,intention=null){
+ function opening(coins,choices,step,playing,audioState,volume=0,name=null,draft=null,home=null,homeMotion=false,intention=null,returnPass=null){
   const selected=intention?.options&&Object.hasOwn(intention.options,intention.selected??'')?intention.options[intention.selected]:null;
   const reply=intention?.options?'<div class="opening-yard-answer" aria-label="Зачем тебе этот матч?"><p><b>Для чего ты хочешь сыграть?</b></p><div role="group" aria-label="Выбрать цель">'+Object.entries(intention.options).map(([id,x])=>
    '<button type="button" class="story-opening-sound" data-action="yardIntention:'+id+'" aria-pressed="'+(intention.selected===id)+'">'+escapeText(x.label)+'</button>').join('')+'</div>'+
@@ -286,13 +296,19 @@ window.YardPrologue=(()=>{
   const playable=i===1&&practiceArtSource('opening-pass-plate')&&practiceArtSource('opening-pass-cels');
   const motion=playable?'<canvas class="story-opening-pass" width="960" height="540" data-opening-pass aria-hidden="true"></canvas>':'';
   const replay=playable&&!playing?'<button type="button" hidden class="story-opening-replay" data-action="replayOpeningPass" aria-label="Повторить передачу" title="Повторить передачу">'+icons.replay+'</button>':'';
+  const play=returnPass?.selected&&returnPass?.lines?.[returnPass.selected];
+  const returnControls=i===1&&!playing&&returnPass?'<div class="opening-return-controls" aria-label="Вернуть мяч">'+
+   '<p role="status">'+(play?(play.received?'Игрок принял пас: «Спасибо! В следующий раз сыграешь с нами?»':'Мяч ушёл к бровке, не к игроку. Можно попробовать ещё раз или пойти за своим мячом.'):'Мяч у тебя. Игрок слева ждёт передачу.')+'</p>'+
+   (!play?.received?'<div class="story-opening-controls">'+Object.entries(returnPass.lines).filter(([id])=>id!==returnPass.selected).map(([id,line])=>
+    '<button type="button" class="story-opening-sound" data-action="openingBallReturn:'+id+'">'+escapeText(line.label)+'</button>').join('')+'</div>':'')+'</div>':'';
+  const fallback=i===1&&play?'<svg class="opening-return-fallback" viewBox="0 0 960 540" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M604 397 L'+play.x+' '+play.y+'" fill="none" stroke="#f8dfa1" stroke-width="4" stroke-dasharray="9 9"/><circle cx="'+play.x+'" cy="'+play.y+'" r="13" fill="#f3deb0" stroke="#3b372b" stroke-width="4"/></svg>':'';
   const poster=i===1?'<aside class="opening-yard-poster" aria-label="Объявление у поля"><b>Что будет с площадкой?</b><small>Расписание решим после дерби</small></aside>':'';
   return '<section class="story-opening" data-opening-frame data-opening-step="'+i+'" aria-labelledby="opening-title">'+
-   '<div class="story-opening-frame">'+backdrop+picture+motion+'<div class="story-opening-scrim" aria-hidden="true"></div><div class="story-opening-kicker" aria-hidden="true"><span>RISING STARS</span><b>ГЛАВА 01 / ДВОР</b></div>'+poster+replay+'</div>'+
+   '<div class="story-opening-frame">'+backdrop+picture+motion+'<div class="story-opening-scrim" aria-hidden="true"></div><div class="story-opening-kicker" aria-hidden="true"><span>RISING STARS</span><b>ГЛАВА 01 / ДВОР</b></div>'+poster+fallback+replay+'</div>'+
    '<div class="story-opening-copy"><div class="story-opening-line"><span>'+beat[0]+'</span><span aria-label="Сцена '+(i+1)+' из 3">'+(i+1)+' / 3</span></div>'+
    '<h1 id="opening-title" tabindex="-1">'+beat[1]+'</h1><p>'+escapeText(openingBeatLine(i,name))+'</p>'+(i===0&&!playing?homeTouchBoard(home,homeMotion):'')+(ready&&home?.last?.hit?'<p class="home-touch-bridge">Дома получилось. Теперь нужен настоящий мяч, чтобы сыграть с другом.</p>':'')+
    (beat[4]?'<p class="story-opening-dialogue"><strong>'+beat[3]+'</strong><span>«'+beat[4]+'»</span></p>':'')+
-   (i===1&&!playing?reply:'')+(ready?nameField(name,'opening',draft)+openingBallOptions(coins,choices)+'<div class="story-opening-controls"><button type="button" class="story-opening-sound" data-action="yardEffects" aria-pressed="'+(volume>0)+'">Звуки тренировки <span aria-hidden="true">· '+(volume>0?'вкл.':'выкл.')+'</span></button>'+openingBack(i)+'<button type="button" class="story-opening-quiet" data-action="restartOpening">Повторить вступление</button></div>':
+   returnControls+(i===1&&!playing?reply:'')+(ready?nameField(name,'opening',draft)+openingBallOptions(coins,choices)+'<div class="story-opening-controls"><button type="button" class="story-opening-sound" data-action="yardEffects" aria-pressed="'+(volume>0)+'">Звуки тренировки <span aria-hidden="true">· '+(volume>0?'вкл.':'выкл.')+'</span></button>'+openingBack(i)+'<button type="button" class="story-opening-quiet" data-action="restartOpening">Повторить вступление</button></div>':
      '<div class="story-opening-controls">'+(playing?(audioState!=='muted'&&audioState!=='unavailable'?'<button type="button" class="story-opening-quiet" data-action="stopOpeningAudio">Выключить музыку</button>':'')+'<button type="button" class="story-opening-quiet" data-action="pauseOpening">Читать самому</button>':('<button type="button" class="story-opening-sound" data-action="replayYardIntro">'+icons.replay+(i===0?' Смотреть со звуком':' Продолжить со звуком')+'</button>'))+
      openingBack(i)+'<button type="button" class="story-opening-next" data-action="nextOpening">'+(i===0?'Выйти во двор':'Выбрать мяч')+' '+icons.right+'</button></div>'+((playing||audioState==='unavailable')?'<p class="story-audio-status" id="story-audio-status" role="status">'+openingAudioLabel(audioState)+'</p>':'')+'<button type="button" class="story-opening-quiet" data-action="skipYardIntro">Сразу к выбору мяча</button>')+
    (!playing?'<button type="button" hidden class="story-opening-quiet story-opening-voice" data-action="readOpening" aria-pressed="false">'+(i===0?'Слушать вступление':'Озвучить сцену')+'</button><p class="story-audio-status" id="story-voice-status" role="status" hidden></p>':'')+
@@ -1080,5 +1096,5 @@ window.YardPrologue=(()=>{
    (loan==='available'?'<button type="button" class="yard-give-back quiet" data-action="giveBackYardBall">'+icons.replay+'Вернуть мяч соседу</button>':
     loan==='returned'?'<p class="road-choice-receipt" role="status">Мяч вернулся соседу. На матч команда принесёт свой.</p>'+(returnArt?'':yardReturnReceipt(alias)):'')+'</div></section>';
  }
- return {duo,loanGear,pitchAthlete,scene,opening,openingPassFrame,openingPassCue,mountOpeningPass,replayOpeningPass,pauseOpeningPass,nameField,openingNarration,openingAudioLabel,workshop,market,borrowedBall,kickoff,district,districtStandings,districtCalendar,cityEntry,cityCoachBrief,cityResult,nationalKickoff,secondClubArrival,seasonClose,aftermath,drill,pair,lineup};
+ return {duo,loanGear,pitchAthlete,scene,opening,openingPassFrame,openingPassCue,openingReturnFrame,mountOpeningPass,replayOpeningPass,pauseOpeningPass,nameField,openingNarration,openingAudioLabel,workshop,market,borrowedBall,kickoff,district,districtStandings,districtCalendar,cityEntry,cityCoachBrief,cityResult,nationalKickoff,secondClubArrival,seasonClose,aftermath,drill,pair,lineup};
 })();

@@ -2254,3 +2254,8 @@ body:has(#root>.story-opening):not(:has(#yard-mobile-nav[aria-expanded=true]))>#
 .story-opening .home-touch-board .home-touch-actions button:hover{background:#4d3a2a}
 .home-touch-board .home-touch-actions button span:first-child{font-size:17px}
 @media(max-width:360px){.story-opening .home-touch-board .home-touch-actions button{font-size:11px}}
+.opening-return-fallback{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.story-opening-frame:has(.story-opening-pass[data-opening-drawn=yes]) .opening-return-fallback{visibility:hidden}
+.opening-return-controls{padding:7px 9px;border:1px solid #9c895891;border-radius:8px;background:#20312c}
+.story-opening-copy .opening-return-controls p{font-size:13px}
+.opening-return-controls .story-opening-controls{gap:4px}
