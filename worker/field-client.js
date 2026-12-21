@@ -79,6 +79,13 @@
    return [p,t>.12&&t<.94?Math.hypot(p.x-source.x-dx*t,p.y-source.y-dy*t):Infinity];
   }).filter(([,d])=>d<=.75).sort((a,b)=>a[1]-b[1]||a[0].id-b[0].id)[0]?.[0]??null;
  }
+ function fieldOpenReceiver(players,actor,target){
+  const marked=players.find(p=>p.id===target);
+  if(!passInterception(players,actor,marked))return null;
+  const distance=p=>Math.hypot(p.x-actor.x,p.y-actor.y);
+  return players.filter(p=>p.side===actor.side&&p.id!==actor.id&&p.id!==target&&distance(p)<=8.1&&
+   !passInterception(players,actor,p)).sort((a,b)=>distance(a)-distance(b)||a.id-b.id)[0]??null;
+ }
  function selectedPlayerCel(player,assets,focus=true,runs=false){
   const href=(assets??'').split(',')[(runs?4:0)+player.side*2+player.number%2];
   if(!/^\/runtime\/yard-art-[a-f0-9]{24}\.webp$/.test(href??''))return null;
@@ -308,6 +315,13 @@
   const target=allowed&&ours?Number($('target').value):0;
   const aim=shotPoint(direction,$('lane').value,actor,!$('shot').disabled&&!target);
   const interceptor=target?passInterception(v.players,actor,passOptions.find(p=>p.id===target)):null;
+  const other=$('field-open-receiver');
+  if(other){
+   const free=interceptor?fieldOpenReceiver(v.players,actor,target):null;
+   other.hidden=!free;
+   other.textContent=free?'К №'+free.number+' · свободно':'';
+   other.onclick=free?()=>{if(v?.sideToAct===v?.side&&!$('target').disabled&&$('target').value===String(target)&&selectPass(free.id))$('pass').focus();}:null;
+  }
   const cue=interceptor?'Осторожно: №'+interceptor.number+' соперника перекрывает пас.':tip;
   decision.hidden=!cue;
   if(decision.textContent!==cue)decision.textContent=cue;
