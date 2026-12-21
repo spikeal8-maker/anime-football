@@ -1,7 +1,7 @@
 'use strict';
 
 const prefix = 'rising-stars-shell-';
-const release = '0969';
+const release = '0970';
 const cacheName = prefix + release;
 const maxOnlineWait = 2500;
 const shell = new URL('/', self.location.origin).href;
@@ -75,7 +75,10 @@ self.addEventListener('fetch', event => {
   const request = event.request;
   if (request.method !== 'GET' || request.mode !== 'navigate') return;
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin || !['/', '/index.html'].includes(url.pathname)) return;
+  const readPassTrial=url.pathname==='/play-current' && url.searchParams.get('intro')==='1' &&
+    url.searchParams.get('scene')==='derby' && url.searchParams.get('demo')==='read-pass' &&
+    !url.searchParams.has('update');
+  if (url.origin !== self.location.origin || (!readPassTrial && !['/', '/index.html'].includes(url.pathname))) return;
   event.respondWith((async () => {
     const fallback = await matchShell().catch(() => undefined);
     let response;
