@@ -490,15 +490,32 @@
  const rivalStyles=Object.freeze({
   harbor:['counter','block','wide'],cedar:['possession','high','center']
  });
+ function opponentRead(c,f,base){
+  if(!c||f?.round<4||f.round>6)return null;
+  const i=f.round-4,previous=c.schedule[i],row=c.results[i];
+  if(previous?.op!==f.op||previous.home===f.home||row?.key!==previous.key||row.mode!=='played'||!Array.isArray(row.starters))return null;
+  const r=c.reports?.find(x=>x?.id===row.matchId),roster=new Set([...row.starters,...(row.changes??[]).map(x=>x.inId)]);
+  if(r?.kind!=='network'||r.networkKey!==row.key||r.opponent!==f.op||r.day!==row.day||r.season!==season(c)||
+     r.partial!==false||!Array.isArray(r.turns)||!Array.isArray(r.score)||r.score.length!==2||r.score.some((n,j)=>n!==row.score?.[j]))return null;
+  const passes=r.turns.filter(x=>number(x?.event)&&x.event>0&&roster.has(x.actorId)&&roster.has(x.completedPass?.to)&&
+   x.actorId!==x.completedPass.to&&['pass','through','cross'].includes(x.completedPass.move));
+  const total=passes.length;
+  if(total<5||new Set(passes.map(x=>x.event)).size!==total)return null;
+  const short=passes.filter(x=>x.completedPass.move==='pass').length,forward=total-short;
+  const useShort=short*3>=total*2,useForward=forward*3>=total*2;
+  const plan=useShort?'high':useForward?'block':null;
+  return plan&&plan!==base?{from:base,plan,kind:useShort?'short':'forward',count:useShort?short:forward,total,matchId:r.id}:null;
+ }
  function fixtureConditions(s){
   const c=state(s),f=next(s);
   if(!c||!f)return null;
   const index=listFor(c.id,level(c)).indexOf(f.op),away=travelGrounds[c.id][index]??travelGrounds[c.id][0];
-  const rivalPlan=rivalStyles[c.id][index]??'balance';
+  const base=rivalStyles[c.id][index]??'balance',adjustment=opponentRead(c,f,base);
+  const rivalPlan=adjustment?.plan??base;
   const [arena,surface,climate,place]=f.home?(c.id==='harbor'?['garden','garden','garden','Сетубал']:['port','port','port','Киото']):away;
   const venue=f.home?(c.id==='harbor'?'Поле «Луз Норте»':'Поле «Сидар Киото»'):'Поле «'+f.op+'»';
   const weather=F.forecastWeather(f.day,climate);
-  return {arena,surface,place,venue,weather,rivalPlan,tip:F.weather[weather].tip};
+  return {arena,surface,place,venue,weather,rivalPlan,tip:F.weather[weather].tip,...(adjustment?{adjustment}:{})};
  }
  const matchRoles={'ВР':'GK','ЗЩ':'DF','ПЗ':'MF','НП':'FW'};
  function createMatch(s,key,seed){
