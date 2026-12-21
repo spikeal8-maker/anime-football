@@ -23,11 +23,15 @@ function fieldStepLabel(g){
  const n=Math.round((fieldGrip(g)-1)*100);
  return n===0?'Обычная длина шага':'Длина шага '+(n>0?'+':'−')+Math.abs(n)+'%';
 }
-function speed(g,p){
- const boot=g.m.official===true&&g.m.fixture&&p.team===0&&p.id==='P09'&&g.m.careerBoots?.player===p.id?
-  F.careerBootsGrip(g.m.careerBoots.id,g.m.weather):1;
- return (5+F.skill(p,'pace',g.m.weather,p.spent)*.09)*fieldGrip(g)*boot;
+function strideBase(g,p){return (5+F.skill(p,'pace',g.m.weather,p.spent)*.09)*fieldGrip(g);}
+function bootStride(g,p){
+ const m=g?.m,id=m?.careerBoots?.id;
+ if(m?.official!==true||!m.fixture||p?.team!==0||p.id!=='P09'||m.careerBoots?.player!==p.id||
+    !Object.hasOwn(F.careerBoots,id??'')||id==='basic')return null;
+ const multiplier=F.careerBootsGrip(id,m.weather),base=strideBase(g,p);
+ return {label:F.careerBoots[id].label,multiplier,base,actual:base*multiplier};
 }
+function speed(g,p){return bootStride(g,p)?.actual??strideBase(g,p);}
 const fogPassRange=20,fogShotRange=14;
 const fogShot=(g,d)=>g.m.weather==='туман'?Math.max(0,d-fogShotRange)*.45:0;
 function fogView(g){
@@ -1289,5 +1293,5 @@ function half(g){
  }
  return flip(g,2,1)
 }
-return {create,yardCaptainSupport,districtYardSupport,districtHoldComparison,plan,movePadOpen,setMovePad,nudgePlan,clearPlan,target,clearTarget,opts,movementAlternatives,anchorPreview,actionEnergy,attackDistance,shotAimValue,setShotAim,shotAimChoices,shotLane,defendingShotChoices,explainOption,canAffordAction,learnedAvailability,receivers,receiverChoices,stageYardPartner,suggestYardPartner,passingGuide,yardOutletPassChance,yardOpenedReceiver,directPassLane,openPassFilter,setOpenPassFilter,fogView,windPreview,receivingPreview,availableReceiver,commit,complete,resumeStorm,half,halftimeEnergy,halftimeFitness,halftimeRoleSkill,snap,active,own,restartInfo,fieldStepLabel,auditionWindow,speed,minutes,shooter,firstKickerOptions,chooseFirstKicker,shootoutPreview,seriesStake,kickout};
+return {create,bootStride,yardCaptainSupport,districtYardSupport,districtHoldComparison,plan,movePadOpen,setMovePad,nudgePlan,clearPlan,target,clearTarget,opts,movementAlternatives,anchorPreview,actionEnergy,attackDistance,shotAimValue,setShotAim,shotAimChoices,shotLane,defendingShotChoices,explainOption,canAffordAction,learnedAvailability,receivers,receiverChoices,stageYardPartner,suggestYardPartner,passingGuide,yardOutletPassChance,yardOpenedReceiver,directPassLane,openPassFilter,setOpenPassFilter,fogView,windPreview,receivingPreview,availableReceiver,commit,complete,resumeStorm,half,halftimeEnergy,halftimeFitness,halftimeRoleSkill,snap,active,own,restartInfo,fieldStepLabel,auditionWindow,speed,minutes,shooter,firstKickerOptions,chooseFirstKicker,shootoutPreview,seriesStake,kickout};
 });

@@ -1755,9 +1755,17 @@ function syncMatchWeather(g,lookup){
  const line=resumed?'Пауза закончилась, дождь остаётся. Условия расчёта хода не изменились.':weatherTip(g);
  if(tip){tip.textContent=line??'';tip.hidden=!line;}
 }
+function bootStrideText(g,p){
+ const q=T.bootStride(g,p);
+ if(!q||!Number.isFinite(q.actual)||!Number.isFinite(q.base))return '';
+ const n=x=>String(Math.round(x*10)/10).replace('.',',');
+ const delta=Math.round((q.multiplier-1)*100);
+ return 'Бутсы «'+q.label+'»: базовый шаг '+n(q.base)+' → '+n(q.actual)+' м'+(delta?' ('+(delta>0?'+':'')+delta+'%)':', без изменения')+'.';
+}
 function syncFieldStep(g,lookup){
  const node=lookup('turn-field-step');if(!node)return;
- const label=T.fieldStepLabel(g);
+ const hero=g.m?.players?.find(p=>p.team===0&&p.id==='P09'&&!p.sentOff);
+ const label=[T.fieldStepLabel(g),bootStrideText(g,hero)].filter(Boolean).join(' · ');
  if(node.textContent!==label)node.textContent=label;
  node.hidden=!label;
 }
@@ -1857,7 +1865,8 @@ function ui(){
   const pairHint=pairStatus?'<p class="pair-hint"><b>'+buttonText(pairStatus.label)+'</b> · '+buttonText(pairStatus.detail)+'</p>':'';
  const guide=T.passingGuide(g),receive=passReceiveGuide(g,R.targetOrder,R.openTargets),lane=T.directPassLane(g),gust=T.windPreview(g,act),fog=T.fogView(g);
  const pad=!g.restart&&!R.picker&&R.movePad?'<div class="turn-dpad" role="group" aria-label="Подвинуть точку движения">'+[['up','↑','Вверх'],['left','←','Влево'],['down','↓','Вниз'],['right','→','Вправо']].map(([key,arrow,name])=>button('nudge:'+key,arrow,'turn-pick',false,name)).join('')+'</div>':'';
- const movement=g.plan&&!g.restart?'<p class="pass-route-hint">Точка движения: '+Math.round(Math.hypot(g.plan.x-a.x,g.plan.y-a.y)*10)/10+' м. Игрок ещё не двинулся.</p>':'';
+ const gear=g.plan&&!g.restart?bootStrideText(g,a):'';
+ const movement=g.plan&&!g.restart?'<p class="pass-route-hint">Точка движения: '+Math.round(Math.hypot(g.plan.x-a.x,g.plan.y-a.y)*10)/10+' м. Игрок ещё не двинулся.'+(gear?' <small>'+buttonText(gear)+'</small>':'')+'</p>':'';
  const anchor=T.anchorPreview(g,act);
  const retreat=act.find(x=>x.id==='retreat'&&!x.tired);
  const shadow=act.find(x=>x.id==='shadow'&&!x.tired);
