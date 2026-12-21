@@ -2214,3 +2214,7 @@ body:has(#root>.story-opening):not(:has(#yard-mobile-nav[aria-expanded=true]))>#
  .yard-duo-brief .yard-places{grid-template-columns:1fr}
 }
 .yard-meet .yard-places button[aria-pressed=true]{border-color:#f7d39a;color:#fff1ca;background:#405849}
+
+/* Only the illustrated background is dimmed. Keep labels and players readable. */
+[data-yard-late] .yard-anime-court { filter: brightness(.57) saturate(.75) hue-rotate(14deg); }
+[data-yard-late] .yard-scrim { background: linear-gradient(180deg,#091127d9 0%,#15406b2e 43%,transparent 65%,#101526ba 100%); }

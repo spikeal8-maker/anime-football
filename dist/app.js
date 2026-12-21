@@ -2088,7 +2088,7 @@ function start(first=false,fixture=null,cup=false,road=null){
  if(m.fixture&&!first){Story.applyAwayPrep(s,m);if(s.league?.level>=1&&!m.storyCity)m.shapeRules=1;}
  const practice=Story.matchCityTraining(s,m);if(practice)m.cityPractice=practice;
  if(first)s.chapterSeen=true;
- if(road){m.storyFixture=road.id;if(road.id==='yard'&&!yardPreview&&!derbyPreview)m.yardCaptainCallEnabled=true;if(road.districtKey){m.storyDistrictKey=road.districtKey;m.storyDistrictKnockout=road.knockout===true;}m.homeName='Двор Рэя';m.opponentName=road.rival;m.venue=road.place;m.surface=road.arena;if(road.id==='yard'||road.districtKey)Story.applyYardSetup(s,m);if(road.id==='street'){m.rivalPlan=roadRivalPlan(road);Tactics.applyDistrict(s,road,m);const pitch=Story.auditionChoice(s,road);if(pitch&&pitch!=='none')m.audition=pitch;}}
+ if(road){m.storyFixture=road.id;if(road.id==='yard'&&!yardPreview&&!derbyPreview)m.yardCaptainCallEnabled=true;if(road.districtKey){m.storyDistrictKey=road.districtKey;m.storyDistrictKnockout=road.knockout===true;}m.homeName='Двор Рэя';m.opponentName=road.rival;m.venue=road.place;m.surface=road.arena;if(road.id==='yard'&&road.kickoffLight==='night')m.kickoffLight='night';if(road.id==='yard'||road.districtKey)Story.applyYardSetup(s,m);if(road.id==='street'){m.rivalPlan=roadRivalPlan(road);Tactics.applyDistrict(s,road,m);const pitch=Story.auditionChoice(s,road);if(pitch&&pitch!=='none')m.audition=pitch;}}
  if(road?.id==='yard')Story.applyYardMeet(s,m);
  if(road?.districtKey==='D-G1')Story.applyDistrictYardBoost(s,road,m);
  if(road?.districtKey==='D-G2'){Story.applyDistrictReset(s,road,districtResetReport(s),m);MatchReport.applyDistrictCoachPrep(s,road,m);}

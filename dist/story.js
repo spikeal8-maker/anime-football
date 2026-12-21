@@ -1104,7 +1104,7 @@ function recordYardDuo(s,g){
 function roadFixture(s,id){
  if(roadStage(s)!==id||!['yard','street'].includes(id))return null;
  const f=id==='street'&&s.campaign.district?.version===1?districtNext(s):road.find(x=>x.id===id),plan=id==='yard'?yardDuoPlan(s):null;
- return plan&&f?{...f,place:plan.place,arena:plan.id==='late'?'aurora':f.arena}:f;
+ return plan&&f?{...f,place:plan.place,...(plan.id==='late'?{arena:'aurora',kickoffLight:'night',kickoffLabel:'20:00 · при фонарях'}:{})}:f;
 }
 const yardDebriefChoices={
  support:{label:'Поддержать',stat:'conf',amount:5,line:'Один счёт не решает, кто мы как команда.',reply:{leo:'Тогда завтра снова приду. На этот раз потренирую приём.',ren:'Значит, собираемся снова. Я позову ребят.'}},
