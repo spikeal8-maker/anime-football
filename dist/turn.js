@@ -141,7 +141,8 @@ function blockersOn(p,q,enemy){const dx=q.x-p.x,dy=q.y-p.y,z=dx*dx+dy*dy||1;retu
 const blockOn=(p,q,enemy)=>blockersOn(p,q,enemy).length;
 function shotAimMode(g){
  const a=active(g),m=g.m;
- return g.shotAimRules===1&&m.storyFixture==='yard'&&g.phase==='choose'&&!g.restart&&a?.team===0&&own(g)?.id===a.id&&
+ const enabled=g.shotAimRules===1&&m.storyFixture==='yard'||g.shotAimRules===2&&m.storyCity===true&&m.official===true;
+ return enabled&&g.phase==='choose'&&!g.restart&&a?.team===0&&own(g)?.id===a.id&&
    dist(a,{x:attackX(m,a),y:34})<=openPlayShotRange?{a,m}:null;
 }
 function shotAimValue(g){
