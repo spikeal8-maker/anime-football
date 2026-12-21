@@ -988,11 +988,11 @@ body.in-turn{background:#0e1614}
 }
 @keyframes yard-shadow-follows{
  0%,27%{transform:translate(230px,319px) scale(1);opacity:1}
- 67%{transform:translate(calc((230px + var(--yard-end-x)) / 2 + 8px),calc((319px + var(--yard-end-y) + 7px) / 2)) scale(.69);opacity:.50}
- 100%{transform:translate(var(--yard-end-x),calc(var(--yard-end-y) + 7px)) scale(.87);opacity:1}
+ 67%{transform:translate(calc((230px + var(--yard-end-x)) / 2 + 8px),calc((319px + var(--yard-shadow-y)) / 2)) scale(var(--yard-shadow-scale,.85));opacity:var(--yard-shadow-alpha,.82)}
+ 100%{transform:translate(var(--yard-end-x),var(--yard-shadow-y)) scale(.87);opacity:1}
 }
-.yard-drill.yard-short [data-shot]:not([data-shot=ready]) .yard-shot-shadow{transform:translate(var(--yard-end-x),calc(var(--yard-end-y) + 7px))}
-@media(prefers-reduced-motion:reduce){.yard-drill [data-shot]:not([data-shot=ready]) .yard-shot-shadow{transform:translate(var(--yard-end-x),calc(var(--yard-end-y) + 7px))}}
+.yard-drill.yard-short [data-shot]:not([data-shot=ready]) .yard-shot-shadow{transform:translate(var(--yard-end-x),var(--yard-shadow-y))}
+@media(prefers-reduced-motion:reduce){.yard-drill [data-shot]:not([data-shot=ready]) .yard-shot-shadow{transform:translate(var(--yard-end-x),var(--yard-shadow-y))}}
 
 .yard-ball-arrived:not(.yard-short) .yard-shooter{animation:yard-neighbor-approach .57s ease-out both}
 .yard-ball-arrived:not(.yard-short) .yard-shooter .yard-leg-back{
@@ -1177,7 +1177,7 @@ body:has(#root>.game-boot)>#tabs{display:none}
  100%{transform:translate(449px,287px)}
 }
 @keyframes yard-shadow-to-ren{
- 0%{transform:translate(var(--yard-end-x),calc(var(--yard-end-y) + 7px)) scale(.87);opacity:1}
+ 0%{transform:translate(var(--yard-end-x),var(--yard-shadow-y)) scale(.87);opacity:1}
  38%{transform:translate(calc((var(--yard-end-x) + 449px)/2),256px) scale(.87);opacity:1}
  100%{transform:translate(449px,294px) scale(.87);opacity:1}
 }
@@ -1351,7 +1351,7 @@ body:has(#root>[data-opening-frame]):not(:has(#yard-mobile-nav[aria-expanded=tru
 .yard-drill.yard-reset-ball:not(.yard-short) :is([data-shot=hit],[data-shot=miss]) .yard-shooter .yard-leg-front{animation:yard-training-kick .55s both,yard-foot-stop .23s 1.38s ease-out forwards}
 @keyframes yard-ball-back{0%{transform:translate(var(--yard-end-x),var(--yard-end-y))}58%{transform:translate(calc((var(--yard-end-x) + 230px) / 2),calc((var(--yard-end-y) + 313px) / 2 + 4px))}100%{transform:translate(230px,313px)}}
 @keyframes yard-ball-back-spin{from{transform:rotate(390deg)}to{transform:rotate(0deg)}}
-@keyframes yard-shadow-back{0%{transform:translate(var(--yard-end-x),calc(var(--yard-end-y) + 7px)) scale(.87)}58%{transform:translate(calc((var(--yard-end-x) + 230px) / 2),calc((var(--yard-end-y) + 313px) / 2 + 10px)) scale(.93)}100%{transform:translate(230px,319px) scale(1)}}
+@keyframes yard-shadow-back{0%{transform:translate(var(--yard-end-x),var(--yard-shadow-y)) scale(.87)}58%{transform:translate(calc((var(--yard-end-x) + 230px) / 2),calc((var(--yard-shadow-y) + 319px) / 2 + 3px)) scale(.93)}100%{transform:translate(230px,319px) scale(1)}}
 @keyframes yard-foot-stop{0%,100%{transform:none}48%{transform:rotate(-18deg)}}
 @media(prefers-reduced-motion:reduce){
  .yard-drill.yard-reset-ball :is([data-shot=hit],[data-shot=miss]) .yard-drill-ball{animation:none!important;transform:translate(230px,313px)}
@@ -1854,7 +1854,7 @@ body:has(#root>.story-opening):not(:has(#yard-mobile-nav[aria-expanded=true]))>#
 
 .yard-shot-types,.yard-aim-choices{display:flex;gap:5px;flex-wrap:wrap}.yard-aim-pick{min-height:44px;padding:.36rem .55rem;border:1px solid #a6b99f;border-radius:8px;background:#30473c;color:#fff0ce;font-weight:750}.yard-shot-types .yard-kick{min-height:44px}
 
-.yard-drill [data-shot-style=ground]{--yard-shot-lift:7px}.yard-drill [data-shot-style=loft]{--yard-shot-lift:59px}
+.yard-drill [data-shot-style=ground]{--yard-shot-lift:7px}.yard-drill [data-shot-style=loft]{--yard-shot-lift:59px;--yard-shadow-scale:.62;--yard-shadow-alpha:.46}
 
 #turn-panel .match-command-grid .match-tradeoff .match-command-word{white-space:normal;overflow-wrap:anywhere}.match-tradeoff-note{display:block;font-size:.68rem;line-height:1.18;color:#d0decf;font-weight:500;margin-top:.16rem}
 
