@@ -34,13 +34,28 @@ function laneGap(p,a,b){
  if(along<=.12||along>=.94)return Infinity;
  return Math.hypot(p.x-a.x-vx*along,p.y-a.y-vy*along);
 }
+function fieldShot(z,a,lane){
+ const edge=fDir(z,a.side)===1?20:0,distance=Math.abs(edge-a.x),y={left:4.7,center:6,right:7.3}[lane];
+ if(distance>6||!lanes.includes(lane))return null;
+ const op=z.players.filter(p=>p.side!==a.side),keeper=op.find(p=>p.number===1);
+ if(!keeper)return null;
+ const closed=op.some(p=>p!==keeper&&laneGap(p,a,{x:edge,y})<.78),covered=Math.abs(keeper.y-y)<1;
+ const chance=fClamp(.86-distance*.055-(closed?.34:0)-(covered?.28:0)+Math.min(.11,Math.abs(keeper.x-edge)*.025),.08,.91);
+ return {chance,closed,keeper};
+}
+function fieldShotPreview(z,seat,activeSeat){
+ if(!z.join||z.done||seat!==activeSeat)return null;
+ const actor=z.players.find(p=>p.id===z.owner&&p.side===(z.coop?0:seat));
+ if(!actor||!fieldShot(z,actor,'center'))return null;
+ return {actor:actor.id,lanes:Object.fromEntries(lanes.map(lane=>[lane,Math.round(fieldShot(z,actor,lane).chance*100)]))};
+}
 const fieldTeamName=(z,side)=>z.coop?(side===0?'Ваша команда':'ИИ'):(side===0?'Хозяева':'Гости');
 const fieldPlayerName=(z,p)=>'№'+p.number+' ('+fieldTeamName(z,p.side)+')';
 function submitField(z,side,c){
  if(!z.join||z.done||z.turn!==c.turn||side!==z.turn%2)return false;
  const a=z.players.find(p=>p.id===c.actor&&p.side===side),owner=z.players.find(p=>p.id===z.owner);
  if(!a||!owner)return false;
- const withBall=a===owner,dir=fDir(z,side),stat=z.stats?.[side],op=z.players.filter(p=>p.side!==side);
+ const withBall=a===owner,stat=z.stats?.[side],op=z.players.filter(p=>p.side!==side);
  if(c.action==='move'){
   const p=fieldMovePoint(z,a,c.direction);
   if(!p)return false;
@@ -56,14 +71,12 @@ function submitField(z,side,c){
   if(stat)stat.tackles++;
   z.owner=a.id;z.last='Отбор: '+fieldPlayerName(z,a)+' забрал мяч у '+fieldPlayerName(z,owner)+'.';
  }else if(c.action==='shot'){
-  const distance=dir===1?20-a.x:a.x;
-  if(!withBall||distance>6||!lanes.includes(c.lane))return false;
-  const keeper=op.find(p=>p.number===1),y={left:4.7,center:6,right:7.3}[c.lane],edge=dir===1?20:0;
-  const closed=op.some(p=>p!==keeper&&laneGap(p,a,{x:edge,y})<.78),covered=Math.abs(keeper.y-y)<1;
-  let chance=.86-distance*.055-(closed?.34:0)-(covered?.28:0)+Math.min(.11,Math.abs(keeper.x-edge)*.025);
+  const shot=withBall?fieldShot(z,a,c.lane):null;
+  if(!shot)return false;
+  const {chance,closed,keeper}=shot;
   if(stat)stat.shots++;
   z.seed=(Math.imul(z.seed,1664525)+1013904223)>>>0;
-  if(z.seed/4294967296<fClamp(chance,.08,.91)){z.score[side]++;fieldReset(z,1-side);z.last='Гол: '+fieldTeamName(z,side)+'.';}
+  if(z.seed/4294967296<chance){z.score[side]++;fieldReset(z,1-side);z.last='Гол: '+fieldTeamName(z,side)+'.';}
   else {z.owner=keeper.id;z.last=closed?'Удар заблокирован. Мяч у вратаря.':'Вратарь поймал удар.';}
  }else if(c.action==='hold'){
   if(!withBall)return false;z.last=fieldPlayerName(z,a)+' сохранил мяч.';

@@ -316,6 +316,12 @@
   $('target').disabled=!allowed||!ours||!passOptions.length;
   $('pass').disabled=$('target').disabled||$('target').value==='0';
   $('lane').disabled=$('shot').disabled=!allowed||!ours||fieldLength>6;$('hold').disabled=!allowed||!ours;
+  for(const option of $('lane').options){
+   const label={left:'Верх',center:'Центр',right:'Низ'}[option.value];
+   const pct=!$('shot').disabled&&v.shotPreview?.actor===actor.id?v.shotPreview.lanes?.[option.value]:null;
+   const next=label+(Number.isInteger(pct)&&pct>=8&&pct<=91?' · '+pct+'%':'');
+   if(option.text!==next)option.text=next;
+  }
   const suggest=v.coop&&v.joined&&!v.done&&v.sideToAct!==v.side&&!v.hint;
   const hintTargets=owner.side===0?players.filter(p=>p.id!==owner.id&&gap(owner,p)<=8.1):players;
   if($('hints')){

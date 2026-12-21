@@ -10,7 +10,7 @@ const error=(value,status)=>json({error:value},status);
 const now=()=>Math.floor(Date.now()/1000);
 function projection(z,side,expires,revision){
  const field=z.mode==='field'?fieldView(z):null;
- const extra=field?{...field,accounts:!!z.accountHost,movement:fieldMovement(z,side,field.sideToAct)}:{mode:'duel',ready:z.moves.map(Boolean),history:z.history};
+ const extra=field?{...field,accounts:!!z.accountHost,movement:fieldMovement(z,side,field.sideToAct),shotPreview:fieldShotPreview(z,side,field.sideToAct)}:{mode:'duel',ready:z.moves.map(Boolean),history:z.history};
  return {side,turn:z.turn,joined:z.join,score:z.score,done:z.done,expires,revision,...extra};
 }
 function submit(z,side,turn,lane){
