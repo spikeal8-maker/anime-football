@@ -1761,7 +1761,10 @@ function matchBanner(p,onHome=false){
  const ground=['солнце','дождь','снег','гроза','жара','туман','ветер'].includes(m.weather)?m.weather:null;
  const context=[competition,venue,ground].filter(Boolean).map(reportEscape).join(' · ');
  const meta=context?'<p class="match-resume-meta">'+context+'</p>':'';
- return '<section class="panel match-resume'+(onHome?' home-resume':'')+'" aria-label="Сохранённый матч"><div class="match-resume-context"><div class="eyebrow">'+label+'</div><'+headline+'>'+reportEscape(m.homeName||'Атлетик Рэй')+' <span>против</span> '+reportEscape(m.opponentName||'Норд Юнайтед')+'</'+headline+'>'+meta+'<p class="match-resume-score">'+score+'</p></div><div class="match-resume-action">'+btn('resumeMatch',g.phase==='end'?(p.settled?'Открыть итог матча':'Завершить сохранение'):interrupted?'Досмотреть ход':'Продолжить матч','primary')+'</div>'+(details?'<div class="match-resume-details">'+details+'</div>':'')+'</section>';
+ const yardGoal=m.storyFixture==='yard'&&!interrupted&&g.phase!=='end'?Story.yardRoleProgress(g):null;
+ const objective=yardGoal?.known?'<p class="match-resume-objective"><b>Личная задача:</b> '+reportEscape(yardGoal.label)+
+  (yardGoal.done?' · выполнена':' · ещё не выполнена')+'</p>':'';
+ return '<section class="panel match-resume'+(onHome?' home-resume':'')+'" aria-label="Сохранённый матч"><div class="match-resume-context"><div class="eyebrow">'+label+'</div><'+headline+'>'+reportEscape(m.homeName||'Атлетик Рэй')+' <span>против</span> '+reportEscape(m.opponentName||'Норд Юнайтед')+'</'+headline+'>'+meta+'<p class="match-resume-score">'+score+'</p></div><div class="match-resume-action">'+btn('resumeMatch',g.phase==='end'?(p.settled?'Открыть итог матча':'Завершить сохранение'):interrupted?'Досмотреть ход':'Продолжить матч','primary')+'</div>'+(details||objective?'<div class="match-resume-details">'+details+objective+'</div>':'')+'</section>';
 }
 function applyMatchResult(match,kind){
  if(kind==='network'){const r=ClubNetwork.recordMatch(s,match);return r?r.after-r.before:0;}

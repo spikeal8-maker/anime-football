@@ -1987,3 +1987,4 @@ body:has(#root>.story-opening):not(:has(#yard-mobile-nav[aria-expanded=true]))>#
 .read-pass-tools>details{flex:1 1 11rem;min-width:0}
 .read-pass-tools summary{min-height:36px;cursor:pointer;padding:.18rem 0}
 .read-pass-tools p,.read-pass-tools ol{margin:.22rem 0}
+.match-resume-objective{margin:.2rem 0 0;font-size:.81rem;line-height:1.27;color:#e8e4ba}
