@@ -194,6 +194,30 @@ window.YardPrologue=(()=>{
   if(last<openingReturnContact&&now>=openingReturnContact&&now-openingReturnContact<.18)return 'pass';
   return end?.received&&last<openingReturnArrive&&now>=openingReturnArrive&&now-openingReturnArrive<.16?'trap':null;
  }
+ function openingLightFrame(sec,returned=false){
+  const t=Number.isFinite(sec)?Math.max(0,sec):0;
+  const u=returned?1:Math.max(0,Math.min(1,(t-.82)/.32));
+  const lit=1-u*u*(3-2*u);
+  return {lit,shade:.08+(1-lit)*.15};
+ }
+ function drawOpeningLight(c,state){
+  c.save();
+  c.fillStyle='rgba(12,21,34,'+state.shade+')';c.fillRect?.(0,0,960,540);
+  if(state.lit>0){
+   c.save();c.translate(338,351);c.scale(1.45,.42);c.translate(-338,-351);
+   const gleam=c.createRadialGradient?.(338,351,7,338,351,142);
+   if(gleam?.addColorStop){
+    gleam.addColorStop(0,'rgba(255,215,140,'+(.34*state.lit)+')');
+    gleam.addColorStop(.58,'rgba(255,211,132,'+(.20*state.lit)+')');gleam.addColorStop(1,'rgba(255,211,132,0)');
+    c.fillStyle=gleam;c.fillRect?.(182,195,312,312);
+   }
+   c.restore();
+  }
+  c.strokeStyle='#343d37';c.lineWidth=5;c.beginPath();c.moveTo(267,274);c.lineTo(267,151);c.lineTo(288,151);c.stroke();
+  c.fillStyle='#212c29';c.fillRect?.(283,146,25,10);
+  c.fillStyle=state.lit>0?'rgba(255,223,159,'+(.22+state.lit*.78)+')':'#726c57';c.fillRect?.(286,154,19,3);
+  c.restore();
+ }
  const openingPassReplays=new WeakMap();
  function replayOpeningPass(canvas){
   if(canvas?.isConnected&&['complete','paused'].includes(canvas.dataset.mounted))return openingPassReplays.get(canvas)?.begin()===true;
@@ -239,10 +263,7 @@ window.YardPrologue=(()=>{
     last=elapsed;
     if(cue&&typeof onContact==='function')onContact(cue);
     c.drawImage(back,0,0,960,540);
-   if(returned||elapsed>.35){
-    c.fillStyle='rgba(12,21,34,'+(returned ? .25 : Math.min(.25,(elapsed-.35)*.51))+')';
-    c.fillRect?.(0,0,960,540);
-   }
+    drawOpeningLight(c,openingLightFrame(elapsed,!!returned));
     for(const [pose,x,y] of [[f.red,327,403],[f.teal,694+(f.tealLean??0),418]]){
      c.fillStyle='#25281952';c.beginPath();c.ellipse(x,y-4,44,8,-.12,0,Math.PI*2);c.fill();
      c.drawImage(atlas,pose*256,0,256,256,x-143,y-286,286,286);
@@ -323,6 +344,7 @@ window.YardPrologue=(()=>{
    '<img class="story-opening-backfill" alt="" width="960" height="540" src="'+prior+'">':'';
   const playable=i===1&&practiceArtSource('opening-pass-plate')&&practiceArtSource('opening-pass-cels');
   const motion=playable?'<canvas class="story-opening-pass" width="960" height="540" data-opening-pass aria-hidden="true"></canvas>':'';
+  const unlit=i===1?'<svg class="opening-dark-lamp" viewBox="0 0 960 540" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M267 274V151H288" fill="none" stroke="#343d37" stroke-width="5"/><path d="M283 146h25v10h-25z" fill="#212c29"/><path d="M286 154h19v3h-19z" fill="#726c57"/></svg>':'';
   const replay=playable&&!playing?'<button type="button" hidden class="story-opening-replay" data-action="replayOpeningPass" aria-label="Повторить передачу" title="Повторить передачу">'+icons.replay+'</button>':'';
   const play=returnPass?.selected&&returnPass?.lines?.[returnPass.selected];
   const returnControls=i===1&&!playing&&returnPass?'<div class="opening-return-controls" aria-label="Вернуть мяч">'+
@@ -332,7 +354,7 @@ window.YardPrologue=(()=>{
   const fallback=i===1&&play?'<svg class="opening-return-fallback" viewBox="0 0 960 540" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M604 397 L'+play.x+' '+play.y+'" fill="none" stroke="#f8dfa1" stroke-width="4" stroke-dasharray="9 9"/><circle cx="'+play.x+'" cy="'+play.y+'" r="13" fill="#f3deb0" stroke="#3b372b" stroke-width="4"/></svg>':'';
   const poster=i===1?'<aside class="opening-yard-poster" aria-label="Объявление у поля"><b>Что будет с площадкой?</b><small>Расписание решим после дерби</small></aside>':'';
   return '<section class="story-opening" data-opening-frame data-opening-step="'+i+'" aria-labelledby="opening-title">'+
-   '<div class="story-opening-frame">'+backdrop+picture+motion+'<div class="story-opening-scrim" aria-hidden="true"></div><div class="story-opening-kicker" aria-hidden="true"><span>RISING STARS</span><b>ГЛАВА 01 / ДВОР</b></div>'+poster+fallback+(i===1&&!playing?openingFieldTargets(returnPass):'')+replay+'</div>'+
+   '<div class="story-opening-frame">'+backdrop+picture+motion+unlit+'<div class="story-opening-scrim" aria-hidden="true"></div><div class="story-opening-kicker" aria-hidden="true"><span>RISING STARS</span><b>ГЛАВА 01 / ДВОР</b></div>'+poster+fallback+(i===1&&!playing?openingFieldTargets(returnPass):'')+replay+'</div>'+
    '<div class="story-opening-copy"><div class="story-opening-line"><span>'+beat[0]+'</span><span aria-label="Сцена '+(i+1)+' из 3">'+(i+1)+' / 3</span></div>'+
    '<h1 id="opening-title" tabindex="-1">'+beat[1]+'</h1><p>'+escapeText(openingBeatLine(i,name))+'</p>'+(i===0&&!playing?homeTouchBoard(home,homeMotion):'')+(ready&&home?.last?.hit?'<p class="home-touch-bridge">Дома получилось. Теперь нужен настоящий мяч, чтобы сыграть с другом.</p>':'')+
    (beat[4]?'<p class="story-opening-dialogue"><strong>'+beat[3]+'</strong><span>«'+beat[4]+'»</span></p>':'')+
@@ -1124,5 +1146,5 @@ window.YardPrologue=(()=>{
    (loan==='available'?'<button type="button" class="yard-give-back quiet" data-action="giveBackYardBall">'+icons.replay+'Вернуть мяч соседу</button>':
     loan==='returned'?'<p class="road-choice-receipt" role="status">Мяч вернулся соседу. На матч команда принесёт свой.</p>'+(returnArt?'':yardReturnReceipt(alias)):'')+'</div></section>';
  }
- return {duo,loanGear,pitchAthlete,scene,opening,openingPassFrame,openingPassCue,openingReturnFrame,openingReturnCue,mountOpeningPass,replayOpeningPass,pauseOpeningPass,nameField,openingNarration,openingAudioLabel,workshop,market,borrowedBall,kickoff,district,districtStandings,districtCalendar,cityEntry,cityCoachBrief,cityResult,nationalKickoff,secondClubArrival,seasonClose,aftermath,drill,pair,lineup};
+ return {duo,loanGear,pitchAthlete,scene,opening,openingPassFrame,openingPassCue,openingReturnFrame,openingReturnCue,openingLightFrame,drawOpeningLight,mountOpeningPass,replayOpeningPass,pauseOpeningPass,nameField,openingNarration,openingAudioLabel,workshop,market,borrowedBall,kickoff,district,districtStandings,districtCalendar,cityEntry,cityCoachBrief,cityResult,nationalKickoff,secondClubArrival,seasonClose,aftermath,drill,pair,lineup};
 })();
