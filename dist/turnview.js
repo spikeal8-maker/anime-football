@@ -206,6 +206,11 @@ function goalOrderAvailable(g){
   m.official===true&&typeof m.fixture==='string'&&m.fixture.length>0);
 }
 function currentPassOrder(g,order){return order==='goal'&&!goalOrderAvailable(g)?'distance':order;}
+function offsideLabel(guide,player){
+ if(!guide?.offside||guide.target!==player?.id)return '';
+ const distance=Math.abs(player.x-guide.line);
+ return 'офсайд'+(Number.isFinite(distance)&&distance>=.1?' · '+Number(distance.toFixed(1)).toLocaleString('ru-RU')+' м за линией':'');
+}
 function yardMatchCue(g,options,allOptions=options,expanded=false){
  if(g.m.storyFixture!=='yard'||g.phase!=='choose')return '';
  const a=T.active(g),owner=T.own(g);
@@ -1711,7 +1716,8 @@ function ui(){
  const pickText=attacking?(g.restart?.kind==='throwin'?'Кому вбросить':'Кому пасовать'):'Кем защищаться';
  const mini=(key,icon,label,extra='')=>'<button class="turn-pick match-icon-button" data-turn="'+key+'" title="'+label+'" aria-label="'+label+'" '+extra+'>'+matchIcon(icon)+'</button>';
  const targetClass='turn-target-mini'+(guide?.offside?' pass-offside':'');
- const targetText=b?(g.target?'Пас':'Цель')+' → №'+b.number+' '+buttonText(b.name)+(guide?.offside?' · офсайд':''):'';
+ const illegal=offsideLabel(guide,b);
+ const targetText=b?(g.target?'Пас':'Цель')+' → №'+b.number+' '+buttonText(b.name)+(illegal?' · '+illegal:''):'';
  const nearest=!R.picker&&!attacking?nearestDefender(g):null;
  const defenceHint=nearest?'<button type="button" class="turn-target-mini match-clear-target match-nearest" data-turn="target:'+buttonText(nearest.id)+'" aria-label="Выбрать ближайшего: '+buttonText(nearest.name)+'" title="Выбрать ближайшего к мячу"><span>Ближе: №'+nearest.number+' · '+Math.round(F.dist(nearest,o))+' м</span></button>':'';
  const nearText=!b?defenceHint:g.target&&!R.picker?'<button type="button" class="'+targetClass+' match-clear-target" data-turn="clearTarget" aria-label="Снять выбор адресата: '+buttonText(b.name)+'" title="Снять выбор адресата"><span>'+targetText+'</span><b aria-hidden="true">×</b></button>':'<span class="'+targetClass+'">'+targetText+'</span>';
