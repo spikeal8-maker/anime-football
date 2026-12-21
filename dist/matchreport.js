@@ -7,10 +7,16 @@ function record(s,g,kind){
   const games=cup?.version===1?[...(cup.group??[]),...(cup.knockout??[])]:[];
   if(games.some(x=>x.matchId===m.matchId&&x.key===m.storyDistrictKey))kind='district';
  }
- if(!['league','cup','world','community','friendly','yard','district'].includes(kind))return false;
- s.matchReports??=[];
- if(s.matchReports.some(x=>x.id===m.matchId))return false;
- const report={id:m.matchId,day:s.day,season:s.league?.number??1,kind,opponent:m.opponentName??'Норд Юнайтед',score:[...m.score],penalties:m.penalties?[...m.penalties]:null,venue:m.venue??'Аврора',weather:m.weather,turns:structuredClone(g.timeline??[]),partial:g.timelinePartial??!g.timeline,series:structuredClone(g.shoot?.entries??[]),substitutions:structuredClone(m.subs??[]),benchMorale:structuredClone(m.benchMorale??[]),titleMorale:m.titleMorale===true,leagueSlump:structuredClone(m.leagueSlump??[])};
+ if(!['league','cup','world','community','friendly','yard','district','network'].includes(kind))return false;
+ const club=kind==='network'?s.clubNetwork:null;
+ if(kind==='network'){
+  const row=club?.results?.at(-1),fixture=club?.schedule?.[club.results?.length-1];
+  if(club?.version!==1||club.id!==m.networkClub||row?.mode!=='played'||row.matchId!==m.matchId||row.key!==m.networkKey||
+     row.day!==m.networkDay||fixture?.op!==m.opponentName||row.score?.length!==2||!row.score.every((v,i)=>v===m.score[i]))return false;
+ }
+ const book=club?(club.reports??=[]):(s.matchReports??=[]);
+ if(book.some(x=>x.id===m.matchId))return false;
+ const report={id:m.matchId,day:s.day,season:club?.season??s.league?.number??1,kind,opponent:m.opponentName??'Норд Юнайтед',score:[...m.score],penalties:m.penalties?[...m.penalties]:null,venue:m.venue??'Аврора',weather:m.weather,turns:structuredClone(g.timeline??[]),partial:g.timelinePartial??!g.timeline,series:structuredClone(g.shoot?.entries??[]),substitutions:structuredClone(m.subs??[]),benchMorale:structuredClone(m.benchMorale??[]),titleMorale:m.titleMorale===true,leagueSlump:structuredClone(m.leagueSlump??[])};
  if(kind==='league'&&m.official===true&&m.shapeRules===1&&m.half===2&&m.halfShape?.to===m.formation&&m.halfShape?.proof){
   const row=s.league?.results?.at(-1),one=row?.matches?.find(x=>x.home==='ray'||x.away==='ray'),x=m.halfShape;
   const moved=[...(m.players??[]),...(m.exited??[])].find(p=>p.team===0&&p.id===x.id&&p.name===x.name);
@@ -29,6 +35,7 @@ function record(s,g,kind){
   }
  }
  if(kind==='yard'||kind==='district')report.home='Двор Рэя';
+ if(club){report.home=m.homeName;report.networkKey=m.networkKey;}
  if(kind==='yard'&&m.yardRoleGoalRule===1&&['FW','MF'].includes(m.yardRole))report.yardRole=m.yardRole;
  if(kind==='district'){
   report.districtKey=m.storyDistrictKey;
@@ -48,7 +55,7 @@ function record(s,g,kind){
  }
  report.goalMind=[...people.values()];if(misses.size)report.missMind=[...misses.values()];
  if(['league','cup','world'].includes(kind)&&Array.isArray(m.xpAwards))report.xpAwards=structuredClone(m.xpAwards);
- s.matchReports.unshift(report);s.matchReports.length=Math.min(24,s.matchReports.length);return report
+ book.unshift(report);book.length=Math.min(club?8:24,book.length);return report
 }
 const lanes=['влево','в центр','вправо'];
 function seriesRows(entries,penalties=null){
@@ -285,7 +292,10 @@ function savePractice(s,key,value){
  s.reportPractice=[{key,last:result.last,before:result.before},...(Array.isArray(s.reportPractice)?s.reportPractice.filter(x=>x?.key!==key).slice(0,31):[])];
  return result;
 }
-const all=s=>s.matchReports??[];
+function all(s){
+ const ordinary=s.matchReports??[],club=s.clubNetwork?.reports;
+ return Array.isArray(club)&&club.length?[...ordinary,...club].sort((a,b)=>b.day-a.day):ordinary;
+}
 const find=(s,id)=>all(s).find(x=>x.id===id)??null;
 return {record,all,find,managerReport,cityReport,leagueReport,nationalDebutReport,recruitReport,seriesRows,goalMap,yardReport,districtScout,districtScoutArchive,districtCoachPrep,applyDistrictCoachPrep,districtOpenArchive,districtHalfReceipt,formationReview,districtOpponentRead,districtScoutObjective,districtPassPending,districtPassMap,yardRolePass,yardFirstGoal,yardLearning,practiceKey,practiceSeed,practiceSample,practiceReceipt,savePractice}
 });
