@@ -1136,10 +1136,10 @@ function goalDiagram(row){
   q.players.map(p=>p.team===0?'<circle cx="'+p.x+'" cy="'+p.y+'" r="1.25" fill="#a2eafd"/>':'<rect x="'+(p.x-1.05)+'" y="'+(p.y-1.05)+'" width="2.1" height="2.1" fill="#ffa7a0"/>').join('')+
   '<circle cx="'+q.ball.x+'" cy="'+q.ball.y+'" r="2.6" fill="none" stroke="#ffe096" stroke-width=".9"/></svg><p class="muted">Снимок расстановки, не повтор удара.</p></details>';
 }
-function districtPassDiagram(row,bypass=null){
+function districtPassDiagram(row,bypass=null,caption=null){
  const pass=bypass??MatchReport.districtPassMap(row);if(!pass)return '';
  const {from,to}=pass,x=to.x,y=to.y,r=2.1;
- return '<figure class="goal-diagram district-pass-diagram"><figcaption>'+(bypass?'Пас на ход мимо защитника':'Куда прошёл пас')+'</figcaption><svg viewBox="-3 -3 111 74" role="img" aria-label="Схема передачи: круг отмечает начало, квадрат место приёма"><rect width="105" height="68" fill="#244536" stroke="#b4c8b3" stroke-width=".7"/><path d="M52.5 0v68M0 13.84h16.5v40.32H0m105-40.32H88.5v40.32H105" fill="none" stroke="#a9c8b3" stroke-width=".5"/><circle cx="52.5" cy="34" r="9.15" fill="none" stroke="#a9c8b3" stroke-width=".5"/><path d="M'+from.x+' '+from.y+'L'+x+' '+y+'" stroke="#fae197" stroke-width="1.25"/><circle cx="'+from.x+'" cy="'+from.y+'" r="'+r+'" stroke="#fae197" stroke-width=".7" fill="#244536"/><rect x="'+(x-r)+'" y="'+(y-r)+'" width="'+(r*2)+'" height="'+(r*2)+'" fill="#fbe9ac"/></svg></figure>';
+ return '<figure class="goal-diagram district-pass-diagram"><figcaption>'+(caption?reportEscape(caption):bypass?'Пас на ход мимо защитника':'Куда прошёл пас')+'</figcaption><svg viewBox="-3 -3 111 74" role="img" aria-label="Схема передачи: круг отмечает начало, квадрат место приёма"><rect width="105" height="68" fill="#244536" stroke="#b4c8b3" stroke-width=".7"/><path d="M52.5 0v68M0 13.84h16.5v40.32H0m105-40.32H88.5v40.32H105" fill="none" stroke="#a9c8b3" stroke-width=".5"/><circle cx="52.5" cy="34" r="9.15" fill="none" stroke="#a9c8b3" stroke-width=".5"/><path d="M'+from.x+' '+from.y+'L'+x+' '+y+'" stroke="#fae197" stroke-width="1.25"/><circle cx="'+from.x+'" cy="'+from.y+'" r="'+r+'" stroke="#fae197" stroke-width=".7" fill="#244536"/><rect x="'+(x-r)+'" y="'+(y-r)+'" width="'+(r*2)+'" height="'+(r*2)+'" fill="#fbe9ac"/></svg></figure>';
 }
 function yardReadDiagram(report,row){
  const q=MatchReport.yardReadMap(report,row);if(!q)return '';
@@ -1153,13 +1153,14 @@ function yardReadDiagram(report,row){
 }
 function yardOpeningDiagram(report,row){
  const m=MatchReport.yardOpeningMap(report,row);if(!m)return '';
+ const moment=MatchReport.yardOpeningMoment(report),second=moment?.event===row.event&&moment.passPath?districtPassDiagram(null,moment.passPath,'Следующий ход: пас в ноги · '+moment.name):'';
  const distance=Math.hypot(m.to.x-m.from.x,m.to.y-m.from.y);
  const label=reportEscape(m.name)+': открывание на '+Math.round(distance*10)/10+' м';
  return '<figure class="goal-diagram district-pass-diagram" data-yard-opening-diagram><figcaption>'+label+' · мяч остался у героя</figcaption>'+
   '<svg viewBox="-3 -3 111 74" role="img" aria-label="Движение товарища без мяча. Кольцо — его новая позиция.">'+
   '<rect width="105" height="68" fill="#244536" stroke="#b4c8b3" stroke-width=".7"/><path d="M52.5 0v68M0 13.84h16.5v40.32H0m105-40.32H88.5v40.32H105" fill="none" stroke="#a9c8b3" stroke-width=".5"/>'+
   '<path d="M'+m.from.x+' '+m.from.y+'L'+m.to.x+' '+m.to.y+'" stroke="#b9f1d0" stroke-width="1.25"/>'+
-  '<circle cx="'+m.from.x+'" cy="'+m.from.y+'" r="1.2" fill="#b9f1d0"/><circle cx="'+m.to.x+'" cy="'+m.to.y+'" r="2" fill="none" stroke="#b9f1d0" stroke-width=".8"/></svg></figure>';
+  '<circle cx="'+m.from.x+'" cy="'+m.from.y+'" r="1.2" fill="#b9f1d0"/><circle cx="'+m.to.x+'" cy="'+m.to.y+'" r="2" fill="none" stroke="#b9f1d0" stroke-width=".8"/></svg></figure>'+second;
 }
 let reportFilter='all', scoutReportOrigin=null;
 function currentDistrictScout(){return MatchReport.districtScout(s,Story.roadFixture(s,Story.roadStage(s)));}

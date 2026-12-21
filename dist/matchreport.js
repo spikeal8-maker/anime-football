@@ -204,6 +204,8 @@ function yardOpeningMoment(report){
     next.our?.label==='Пас в ноги → '+opening.name&&next.our?.result==='успех'&&
     Number.isSafeInteger(next.minute)&&next.minute>=opening.minute&&next.minute<=90){
   opening.passMinute=next.minute;
+  const path=passCoordinates(next);
+  if(path)opening.passPath=path;
  }
  return opening;
 }
