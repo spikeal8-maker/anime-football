@@ -223,6 +223,19 @@
     eligible.set(p.id,{id:p.id,name:p.name,role:p.role,leaving:false});
   return [...eligible.values()];
  }
+ function mentorProjection(s){
+  const plan=rollPlan(s),c=state(s);
+  if(!plan||!c)return null;
+  const succession=successionOptions(s);
+  if(c.nextSuccession?.season===plan.r.season&&(!succession?.selected||!succession.affordable))return null;
+  const copy=structuredClone({...s,clubNetwork:{...c,archive:[],financeArchive:[]}}),club=copy.clubNetwork;
+  if(!returnLoan(copy,club))return null;
+  renew(club,plan.nextSeason,succession?.selected);
+  const eligible=club.players.filter((p,i)=>age(p,i)<=22&&p.rating<=88).map(p=>({
+   id:p.id,name:p.name,role:p.role,starter:club.lineup.includes(p.id)
+  }));
+  return {season:plan.nextSeason,eligible};
+ }
  function selectMentor(s,id){
   const c=state(s),options=mentorOptions(s);
   if(!c||!options.some(x=>x.id===id)||c.nextMentor?.season===season(c)&&c.nextMentor.id===id)return false;
@@ -518,5 +531,5 @@
   return settleRound(s,c,f,[own,theirs],{mode:'simulated',...preview});
  }
 
- return {offers,plans,gate,purchasePath,worldClubOpportunity,quote,acquire,state,purchaseReceipt,age,selectPlan,swap,next,play,simulationChances,seasonObjective,loanOptions,loanPreview,loanProgress,loanPlayer,recallPreview,recallLoan,lineupReady,lineupStatus,lineupPreview,clinicPrice,clinicOptions,lineupWeatherEffect,trainYoung,roundBudget,seasonBudget,fixtureBudgetPreview,wageSupportQuote,supportWages,fixtureConditions,createMatch,canRecord,recordMatch,standings,verdict,growthPreview,mentorOptions,selectMentor,rollPreview,successionOptions,pickSuccession,roll,archiveLookup,archiveBudget,archivedRounds,honours,season,level,levels,wages};
+ return {offers,plans,gate,purchasePath,worldClubOpportunity,quote,acquire,state,purchaseReceipt,age,selectPlan,swap,next,play,simulationChances,seasonObjective,loanOptions,loanPreview,loanProgress,loanPlayer,recallPreview,recallLoan,lineupReady,lineupStatus,lineupPreview,clinicPrice,clinicOptions,lineupWeatherEffect,trainYoung,roundBudget,seasonBudget,fixtureBudgetPreview,wageSupportQuote,supportWages,fixtureConditions,createMatch,canRecord,recordMatch,standings,verdict,growthPreview,mentorOptions,mentorProjection,selectMentor,rollPreview,successionOptions,pickSuccession,roll,archiveLookup,archiveBudget,archivedRounds,honours,season,level,levels,wages};
 });

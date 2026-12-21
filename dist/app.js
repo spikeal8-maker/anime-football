@@ -949,11 +949,17 @@ function networkPage(){
  const rollover=growth.length?'<details class="form-details"><summary>Что изменится в составе</summary><ul>'+growth.map(p=>'<li>'+reportEscape(p.name)+' · '+(p.retire?'завершит карьеру, придёт выпускник':p.apps+' матчей в старте · рейтинг '+(p.delta>0?'+':'')+p.delta+(p.coached?' · с наставником':''))+'</li>').join('')+'</ul></details>':'';
 
  const mentorPool=ClubNetwork.mentorOptions(s),nextMentor=mentorPool.find(x=>x.id===c.nextMentor?.id&&c.nextMentor?.season===n);
+ const mentorProjection=mentorPool.length?ClubNetwork.mentorProjection(s):null;
+ const mentorTargets=q=>{
+  if(!mentorProjection)return '';
+  const players=mentorProjection.eligible.filter(p=>p.role===q.role);
+  return '<small class="mentor-targets">'+(players.length?players.map(p=>reportEscape(p.name)+(p.starter?' (старт)':' (запас)')).join(', '):'Пока нет молодых игроков, которым эта позиция даст прирост.')+'</small>';
+ };
  const mentorChoice=mentorPool.length?'<details class="form-details"'+(nextMentor?' open':'')+'><summary>Наставник следующего сезона</summary>'+
-  '<p>Выбранный ветеран помогает молодым на своей позиции после трёх выходов в старте. Текущий сезон не пересчитывается.</p>'+
+  '<p>Под именем наставника показано, кому он может помочь в новом составе. Дополнительный балл рейтинга можно получить после трёх выходов в старте. Изменения вступают в силу с нового сезона.</p>'+
   (nextMentor?'<p role="status">Выбран: '+reportEscape(nextMentor.name)+' · '+reportEscape(nextMentor.role)+'.</p>':'')+
   '<div class="road-choices">'+mentorPool.map(q=>'<button type="button" class="quiet" data-action="networkMentor:'+reportEscape(q.id)+'" aria-pressed="'+(nextMentor?.id===q.id)+'">'+
-   reportEscape(q.name)+' · '+reportEscape(q.role)+(q.leaving?' · завершает карьеру':'')+'</button>').join('')+'</div></details>':'';
+   reportEscape(q.name)+' · '+reportEscape(q.role)+(q.leaving?' · завершает карьеру':'')+mentorTargets(q)+'</button>').join('')+'</div></details>':'';
  const aid=ClubNetwork.wageSupportQuote(s);
  const support=aid?'<div class="road-choice-receipt"><b>Не хватает на выплаты: '+aid.amount+' ◈.</b> '+
   (aid.available?'У Атлетик Рэй останется '+(aid.from-aid.amount)+' ◈. '+btn('networkSupport:'+aid.fixture+':'+aid.amount,'Перевести '+aid.amount+' ◈ игровых монет','quiet'):
