@@ -882,7 +882,8 @@ window.YardPrologue=(()=>{
   const faceLeft=initialRun?ox<fx:style==='lead'&&friend.player==='P06'?fx<fx0:false;
   const pose=(x,y,x0,y0,kit,cls,name,illustration,left=false,atlas='')=>'<g data-pair-face="'+(left?'left':'right')+'" style="--yard-run-x:'+(x0-x)+'px;--yard-run-y:'+(y0-y)+'px">'+player(x,y,kit,cls,labelAtFeet(name),false,illustration,'',atlas)+'</g>';
   const token='<g transform="translate('+bx+' '+by+')"><g class="yard-pair-ball" style="--yard-from-x:'+(px-bx)+'px;--yard-from-y:'+(py-by)+'px"><ellipse cy="6" rx="7" ry="2" fill="#172720" opacity=".5"/>'+ballFace+'</g></g>';
-  const map={feet:[fx,fy+18],lead:q.leadTarget?pairGroundXY(q.leadTarget):[ox,oy],left:[ax-73,ay+5],right:[ax+73,ay+5],centre:[336,ay+7],shot:[ox,oy],layoff:[fx,fy+18],hold:[bx,by+21]};
+  const cone=[339,238],atFeet=[ax,ay+18];
+  const map={feet:[fx,fy+18],lead:q.leadTarget?pairGroundXY(q.leadTarget):[ox,oy],left:[ax-73,ay+5],right:[ax+73,ay+5],centre:cone,shot:[ox,oy],layoff:[fx,fy+18],hold:[bx,by+21]};
   const points=q.choices.filter(([id])=>Object.hasOwn(map,id)).map(([id])=>({
    id,xy:['right','left'].includes(id)&&id===q.answer?[ox,oy]:map[id]
   }));
@@ -908,8 +909,11 @@ window.YardPrologue=(()=>{
    return '<g class="yard-pair-guide" data-pair-guide="'+(i+1)+'"'+(id===failed?' data-pair-missed="true"':'')+(hit?' data-action="roadPair:'+id+'"':'')+'><path d="M'+start.join(' ')+'L'+x+' '+y+'" fill="none" stroke="#ffecaf" stroke-width="2" stroke-dasharray="4 4"/><circle cx="'+x+'" cy="'+y+'" r="9" fill="#254b46" stroke="#e8ffc9" stroke-width="1.5"/><text x="'+x+'" y="'+(y+3)+'" text-anchor="middle" font-size="9" font-family="system-ui,sans-serif" font-weight="800" fill="#fff9dd">'+(i+1)+'</text>'+hit+'</g>';
   }).join('');
   const correctPreview=lesson<2?'<g class="yard-pair-answer" aria-hidden="true"><path d="M'+(lesson===1?ax:bx)+' '+(lesson===1?ay+18:by)+'L'+ox+' '+oy+'" stroke="#ffe6a2" stroke-width="1.5" stroke-dasharray="3 6" opacity=".74"/><circle class="yard-pair-target" cx="'+ox+'" cy="'+oy+'" r="11"/></g>':'';
-  const decor='<g class="yard-pair-overlay">'+correctPreview+'<path d="m331 239 8-16 8 16Z" fill="#ef9d63" stroke="#594439"/>'+
-   pose(ax,ay,ax0,ay0,'#679fae','yard-partner-alex',escapeText(alias||'Алекс'),'hero',fx<ax)+pose(fx,fy,fx0+check,fy0,friend.player==='P10'?'#db765d':'#b9a0dc','yard-partner-friend',caption,friend.player==='P10'?'ren':'leo',faceLeft,leoAtlas)+token+aidArt+guide+failedPath+'</g>';
+  const blockedRun=lesson===1&&failed==='centre'&&!short;
+  const stumble=blockedRun?' data-pair-blocked-run style="--blocked-run-x:'+Math.round((cone[0]-atFeet[0])*.78)+'px;--blocked-run-y:'+Math.round((cone[1]-atFeet[1])*.78)+'px"':'';
+  const heroArt=pose(ax,ay,ax0,ay0,'#679fae','yard-partner-alex',escapeText(alias||'Алекс'),'hero',blockedRun?cone[0]<ax:fx<ax);
+  const decor='<g class="yard-pair-overlay">'+correctPreview+'<path d="m'+(cone[0]-8)+' '+cone[1]+' 8-16 8 16Z" fill="#ef9d63" stroke="#594439"/>'+
+   (stumble?'<g'+stumble+'>'+heroArt+'</g>':heroArt)+pose(fx,fy,fx0+check,fy0,friend.player==='P10'?'#db765d':'#b9a0dc','yard-partner-friend',caption,friend.player==='P10'?'ren':'leo',faceLeft,leoAtlas)+token+aidArt+guide+failedPath+'</g>';
   const prompt=lesson===0?(friend.player==='P10'?caption+' ждёт пас на месте.':'Лео разгоняется мимо конуса.'):
    lesson===1?'Мяч у товарища. Найди место для обратного паса.':'Мяч вернулся. Реши, кто пробьёт.';
   const compact={hold:'Удержать',shot:'Пробить самому',layoff:'Отдать под удар'};

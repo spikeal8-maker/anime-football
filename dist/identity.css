@@ -2103,3 +2103,12 @@ body:has(#root>.story-opening):not(:has(#yard-mobile-nav[aria-expanded=true]))>#
  .yard-goal-hotspots[data-has-aim-dock] .yard-zone>span{visibility:visible;pointer-events:none}
  .yard-goal-hotspots[data-has-aim-dock] .yard-zone:not([aria-pressed=true])>span{opacity:.7}
 }
+
+/* A blocked run is only a rehearsal: the player stops and returns, the ball stays with the friend. */
+@media(prefers-reduced-motion:no-preference){
+ .yard-pair:not(.yard-short) [data-pair-blocked-run]{animation:yard-cone-check .76s ease-in-out both}
+ @keyframes yard-cone-check{
+  0%,100%{transform:none}
+  43%,60%{transform:translate(var(--blocked-run-x),var(--blocked-run-y))}
+ }
+}
