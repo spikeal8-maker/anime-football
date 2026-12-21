@@ -37,8 +37,22 @@ const club=id=>allClubs.find(x=>x.id===id);
 function schedule(members){const ids=members.map(c=>c.id),out=[];for(let r=0;r<7;r++){const games=[];for(let j=0;j<4;j++){let home=ids[j],away=ids[7-j];if((r+j)%2)[home,away]=[away,home];games.push({home,away})}out.push(games);ids.splice(1,0,ids.pop())}return [...out,...out.map(g=>g.map(({home,away})=>({home:away,away:home})))];}
 const leagueGames=ladder.map(d=>schedule(d.clubs));
 const games=leagueGames[0];
-const rounds=l=>leagueGames[division(l.level).level];
-const newSeason=(number,day,level=0)=>({version:1,number,level,startDay:day,results:[],award:0,mission:{}});
+const reverseVenue=round=>round.map(({home,away})=>({home:away,away:home}));
+// Keep the premiere exactly as written. Alternate two schedules stocked with balanced journeys.
+const calendarPatterns=Object.freeze({
+ 1:{ids:[0,2,4,6,1,3,5],switches:90},
+ 2:{ids:[0,5,3,1,6,4,2],switches:36}
+});
+const alternateGames=leagueGames.map(base=>Object.fromEntries(Object.entries(calendarPatterns).map(([id,q])=>{
+ const first=q.ids.map((original,i)=>q.switches&(1<<i)?reverseVenue(base[original]):base[original]);
+ return [id,[...first,...first.map(reverseVenue)]];
+})));
+const rounds=l=>{
+ const level=division(l.level).level;
+ return [1,2].includes(l.calendarPattern)?alternateGames[level][l.calendarPattern]:leagueGames[level];
+};
+const newSeason=(number,day,level=0)=>({version:1,number,level,startDay:day,results:[],award:0,mission:{},
+ ...(number>=3?{calendarPattern:1+(number-3)%2}:{})});
 function ensure(s){if(!s.league||s.league.version!==1)s.league=newSeason(1,s.day);if(!Number.isInteger(s.league.level)||!ladder[s.league.level])s.league.level=0;return s.league}
 function fixture(l,i){const seasonRounds=rounds(l);if(i<0||i>=seasonRounds.length)return null;const rows=seasonRounds[i],g=rows.find(x=>x.home==='ray'||x.away==='ray'),opponent=club(g.home==='ray'?g.away:g.home);
 const day=l.startDay+i*2+1,host=club(g.home),arena=host.arena,local=host.level===2?internationalPlaces[host.index]:null;
