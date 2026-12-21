@@ -34,6 +34,20 @@ function laneGap(p,a,b){
  if(along<=.12||along>=.94)return Infinity;
  return Math.hypot(p.x-a.x-vx*along,p.y-a.y-vy*along);
 }
+function fieldPassQuote(z,a,b){
+ if(!a||!b||a.id!==z.owner||a.side!==b.side||a.id===b.id||fDistance(a,b)>8.1)return null;
+ const blocker=z.players.map(p=>[p,p.side===a.side?Infinity:laneGap(p,a,b)]).filter(x=>x[1]<=.75)
+  .sort((x,y)=>x[1]-y[1]||x[0].id-y[0].id)[0]?.[0]??null;
+ return {blocker};
+}
+function fieldPassPreview(z,seat,activeSeat){
+ if(!z.join||z.done||seat!==activeSeat)return null;
+ const a=z.players.find(p=>p.id===z.owner&&p.side===(z.coop?0:seat));
+ if(!a)return null;
+ return {actor:a.id,targets:Object.fromEntries(z.players.flatMap(b=>{
+  const q=fieldPassQuote(z,a,b);return q?[[b.id,q.blocker?.id??null]]:[];
+ }))};
+}
 function fieldShot(z,a,lane){
  const edge=fDir(z,a.side)===1?20:0,distance=Math.abs(edge-a.x),y={left:4.7,center:6,right:7.3}[lane];
  if(distance>6||!lanes.includes(lane))return null;
@@ -68,7 +82,7 @@ function submitField(z,side,c){
  if(!z.join||z.done||z.turn!==c.turn||side!==z.turn%2)return false;
  const a=z.players.find(p=>p.id===c.actor&&p.side===side),owner=z.players.find(p=>p.id===z.owner);
  if(!a||!owner)return false;
- const withBall=a===owner,stat=z.stats?.[side],op=z.players.filter(p=>p.side!==side);
+ const withBall=a===owner,stat=z.stats?.[side];
  let goalFlight=null,passCompleted=null,passFlight=null,saveFlight=null;
  if(c.action==='move'){
   const p=fieldMovePoint(z,a,c.direction);
@@ -76,8 +90,9 @@ function submitField(z,side,c){
   a.x=p.x;a.y=p.y;z.last=fieldTeamName(z,side)+' · №'+a.number+(withBall?' повёл мяч.':' сменил позицию.');
  }else if(c.action==='pass'){
   const b=z.players.find(p=>p.id===c.target&&p.side===side);
-  if(!withBall||!b||b===a||fDistance(a,b)>8.1)return false;
-  const blocker=op.map(p=>[p,laneGap(p,a,b)]).filter(x=>x[1]<=.75).sort((x,y)=>x[1]-y[1]||x[0].id-y[0].id)[0]?.[0];
+  const quote=fieldPassQuote(z,a,b);
+  if(!quote)return false;
+  const {blocker}=quote;
   passCompleted=!blocker;
   const landing=blocker??b;
   passFlight={start:{x:a.x,y:a.y},end:{x:landing.x,y:landing.y}};

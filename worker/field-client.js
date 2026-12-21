@@ -94,12 +94,19 @@
    return [p,t>.12&&t<.94?Math.hypot(p.x-source.x-dx*t,p.y-source.y-dy*t):Infinity];
   }).filter(([,d])=>d<=.75).sort((a,b)=>a[1]-b[1]||a[0].id-b[0].id)[0]?.[0]??null;
  }
- function fieldOpenReceiver(players,actor,target){
+ function fieldPassBlocker(players,actor,target,preview){
+  if(preview?.actor===actor?.id&&preview.targets&&Object.hasOwn(preview.targets,target?.id)){
+   const blocker=preview.targets[target.id];
+   return Number.isSafeInteger(blocker)?players.find(p=>p.id===blocker&&p.side!==actor.side)??null:null;
+  }
+  return passInterception(players,actor,target);
+ }
+ function fieldOpenReceiver(players,actor,target,preview=null){
   const marked=players.find(p=>p.id===target);
-  if(!passInterception(players,actor,marked))return null;
+  if(!fieldPassBlocker(players,actor,marked,preview))return null;
   const distance=p=>Math.hypot(p.x-actor.x,p.y-actor.y);
   return players.filter(p=>p.side===actor.side&&p.id!==actor.id&&p.id!==target&&distance(p)<=8.1&&
-   !passInterception(players,actor,p)).sort((a,b)=>distance(a)-distance(b)||a.id-b.id)[0]??null;
+   !fieldPassBlocker(players,actor,p,preview)).sort((a,b)=>distance(a)-distance(b)||a.id-b.id)[0]??null;
  }
  function fieldShotCue(preview,actor,lane){
   if(!preview||preview.actor!==actor||!['left','center','right'].includes(lane))return '';
@@ -466,7 +473,8 @@
    b.title=allowed&&blocked?'Край поля или занятая позиция':rangeSteps.includes(b.dataset.move)?'Шаг на дистанцию удара':tackleSteps.includes(b.dataset.move)?'Шаг на дистанцию отбора':'';
   }
   $('take').disabled=!allowed||!withRivals||!fieldTakeAllowed(actor,owner,v.takePreview);
-  const passOptions=players.filter(p=>p.id!==actor.id&&gap(p,actor)<=8.1);
+  const passPreview=v.passPreview?.actor===actor.id&&v.passPreview.targets?v.passPreview:null;
+  const passOptions=players.filter(p=>p.id!==actor.id&&(passPreview?Object.hasOwn(passPreview.targets,p.id):gap(p,actor)<=8.1));
   const cover=allowed&&withRivals?fieldTackleCandidate(players,actor,owner,v.takePreview):null;
   const decision=$('field-decision'),tip=fieldDecision({allowed,ours,withRivals,fieldLength,actor,owner,take:!$('take').disabled,pass:passOptions.length>0,nearby:!!cover});
   const ownerChoice=$('field-select-owner');
@@ -508,9 +516,9 @@
   const aim=shotPoint(direction,$('lane').value,actor,!$('shot').disabled&&!target);
   const receiver=target?passOptions.find(p=>p.id===target):null;
   const passDirection=fieldPassDirection(direction,actor,receiver);
-  const interceptor=receiver?passInterception(v.players,actor,receiver):null;
+  const interceptor=receiver?fieldPassBlocker(v.players,actor,receiver,passPreview):null;
   const other=$('field-open-receiver');
-  const free=interceptor?fieldOpenReceiver(v.players,actor,target):null;
+  const free=interceptor?fieldOpenReceiver(v.players,actor,target,passPreview):null;
   if(other){
    other.hidden=!free;
    const freeDirection=fieldPassDirection(direction,actor,free);
