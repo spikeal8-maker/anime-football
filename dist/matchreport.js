@@ -113,6 +113,16 @@ function recruitReport(s,debut){
  const action=r.turns?.find(x=>x.actorId===debut.id&&Number.isSafeInteger(x.event)&&x.event>=0&&Number.isSafeInteger(x.minute)&&x.minute>=0);
  return {report:r,event:action?.event??null,minute:action?.minute??null};
 }
+function turnLinkGain(turn){
+ const x=turn?.linkGain;
+ if(typeof turn?.actorId!=='string'||typeof x?.to!=='string'||!x.to||x.to===turn.actorId||
+    typeof x.name!=='string'||!x.name.trim()||x.name.length>80||
+    typeof turn.our?.label!=='string'||!turn.our.label.endsWith(' → '+x.name)||
+    typeof turn.our.result!=='string'||!/^(?:успех|навес дошёл до )(?:.*)$/.test(turn.our.result)||
+    !Array.isArray(x.levels)||x.levels.length!==2||!x.levels.every(Number.isInteger)||
+    x.levels[0]<0||x.levels[1]!==x.levels[0]+1||x.levels[1]>6)return null;
+ return {before:x.levels[0],after:x.levels[1],name:x.name};
+}
 function yardReport(s,result){
  if(typeof result?.matchId!=='string'||!Array.isArray(result.score)||result.score.length!==2)return null;
  const r=find(s,result.matchId);
@@ -320,5 +330,5 @@ function all(s){
  return Array.isArray(club)&&club.length?[...ordinary,...club].sort((a,b)=>b.day-a.day):ordinary;
 }
 const find=(s,id)=>all(s).find(x=>x.id===id)??null;
-return {record,all,find,managerReport,cityReport,leagueReport,nationalDebutReport,recruitReport,seriesRows,goalMap,yardReport,districtScout,districtScoutArchive,districtCoachPrep,applyDistrictCoachPrep,districtOpenArchive,districtHalfReceipt,formationReview,districtOpponentRead,districtScoutObjective,districtPassPending,districtPassMap,yardBypassMap,yardBypassMoment,yardReadMap,yardRolePass,yardFirstGoal,yardLearning,practiceKey,practiceSeed,practiceSample,practiceReceipt,savePractice}
+return {record,all,find,managerReport,cityReport,leagueReport,nationalDebutReport,recruitReport,seriesRows,goalMap,turnLinkGain,yardReport,districtScout,districtScoutArchive,districtCoachPrep,applyDistrictCoachPrep,districtOpenArchive,districtHalfReceipt,formationReview,districtOpponentRead,districtScoutObjective,districtPassPending,districtPassMap,yardBypassMap,yardBypassMoment,yardReadMap,yardRolePass,yardFirstGoal,yardLearning,practiceKey,practiceSeed,practiceSample,practiceReceipt,savePractice}
 });
