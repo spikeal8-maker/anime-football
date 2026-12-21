@@ -690,6 +690,20 @@ function derbyComparison(report){
   '<div data-derby-comparison-role="'+q.role+'"><b>'+roles[q.role]+' · '+q.score.join(':')+'</b>'+
   '<small>'+reportEscape(q.label)+' · '+(q.done?'выполнено на '+q.minute+'′':'не выполнено')+'</small></div>').join('')+'</div>';
 }
+const cityFirstStops=Object.freeze({
+ stad:['Стадион «Аврора»','Календарь, стадион и болельщики.'],
+ academy:['Академия','Тренировки и развитие игроков.'],
+ team:['Клуб','Командные занятия и встречи.']
+});
+function cityArrivalDistrict(){
+ const q=Story.careerProgression(s);
+ if(!q?.cityAccess)return '';
+ return '<section class="panel city-arrival-district" aria-label="Первые маршруты Заречья"><h2>Заречье открыто</h2><p>'+
+  (q.cityAccess==='guest'?'Начинаешь с гостевого сезона. ':'Команда получила место в городской лиге. ')+
+  'Куда пойдём? Маршрут можно посмотреть, не тратя игровое время.</p><div class="city-arrival-stops">'+
+  Object.entries(cityFirstStops).map(([id,[label,note]])=>'<div>'+btn('cityArrivalRoute:'+id,label,'quiet')+'<small>'+note+'</small></div>').join('')+
+  '</div><p class="muted">Это твой локальный город. Общая карта с другими клубами пока не открыта.</p></section>';
+}
 function career(){
  const waiting=MatchSave.read(s),league=League.ensure(s),stage=League.division(league.level),f=League.next(s),first=!s.chapterSeen,next=League.available(s),chapter=Story.next(s);
  const hero=Squad.known(s,'P09')??s.p[8],wx=F.weather[(f?.weather)||s.weather];
@@ -762,7 +776,7 @@ function career(){
   const visual=Presentation.read(s),rival=officialRivalTactic(f?.opponent);
   const warmup=roadState==='city-debut'&&!visual.lite&&!visual.contrast?{key:rival,tip:Tactics.rivals[rival].tip}:null;
   root.innerHTML=YardPrologue.cityEntry(Story.cityRoutes,s.coins,s.campaign.city?.route,f,!!next,s.campaign.district?.finish,Presentation.read(s).reduce,finalDistrict,report?.kind==='district',Presentation.read(s).weatherFX,s.campaign.city,{borrow:Story.cityGearPreview(s,'borrow'),repair:Story.cityGearPreview(s,'repair')},readiness,roleAtKickoff,roadState==='city-debut'?cityRoleControls()+cityKickoffPlans(f)+cityAcademyCard(Story.cityAcademyOffer(s,cityAcademySource()),!!debutRole):'',Story.heroAlias(s),warmup,Stadium.guestSeason(s))+
-   guestGateLine(Stadium.guestGateForecast(s,f),'forecast')+auditionCityReceipt(finalDistrict)+'<details class="yard-district-more"><summary>Итоги Кубка районов</summary>'+districtCard()+'</details>'+'<div class="home-links city-entry-links">'+(blocked?'':btn('goteam','Состав','quiet'))+btn('openLeague','Календарь','quiet')+'</div>';mountPracticeArt();return;
+   guestGateLine(Stadium.guestGateForecast(s,f),'forecast')+auditionCityReceipt(finalDistrict)+cityArrivalDistrict()+'<details class="yard-district-more"><summary>Итоги Кубка районов</summary>'+districtCard()+'</details>'+'<div class="home-links city-entry-links">'+(blocked?'':btn('goteam','Состав','quiet'))+btn('openLeague','Календарь','quiet')+'</div>';mountPracticeArt();return;
  }
  const debut=Story.cityDebrief(s);
  if(!waiting&&roadState==='pro'&&debut){
@@ -3695,6 +3709,15 @@ if(k==='roadChoice'&&tab==='career'){
 if(k==='openStory'){chapterId=null;nav('story');return}
 if(k==='chapter'&&tab==='story'&&Story.status(s,v)!=='locked'){
  chapterId=v;render();$('#story-chapter-title')?.focus();return;
+}
+if(k==='cityArrivalRoute'&&tab==='career'&&!MatchSave.read(s)&&!TurnView.active()&&
+   Object.hasOwn(cityFirstStops,v)&&Story.careerProgression(s)?.cityAccess){
+ const p=psel();
+ routeTo=F.cityPlace(s,p.id)===v?null:v;
+ stadiumQuote=carQuote=giftQuote=null;nav('city');
+ const target=routeTo?$('[data-action="travel:'+routeTo+'"]'):null;
+ (target??$('#city-actions')??$('.city-heading h1'))?.focus({preventScroll:true});
+ return;
 }
 if(k==='goStoryCareer'&&tab==='story'){nav('career');return;}
 if(k==='storyTrailReport'&&tab==='story'&&!MatchSave.read(s)&&storyTrailFacts().some(x=>x.report===v)){

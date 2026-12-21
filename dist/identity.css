@@ -2261,3 +2261,8 @@ body:has(#root>.story-opening):not(:has(#yard-mobile-nav[aria-expanded=true]))>#
 .opening-return-controls .story-opening-controls{gap:4px}
 .story-levels{display:grid;grid-template-columns:1fr minmax(60px,135px);align-items:center;gap:4px 10px}
 .story-levels progress{width:100%}.story-levels p{grid-column:1/-1}
+.city-arrival-district{margin-block:10px}
+.city-arrival-stops{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:7px}
+.city-arrival-stops>div{display:grid;gap:3px;align-content:start}
+.city-arrival-stops button{min-height:44px;text-align:left}
+.city-arrival-stops small{font-size:.82rem;color:#c7cdbc}
