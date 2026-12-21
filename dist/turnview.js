@@ -1311,20 +1311,24 @@ function drawYardHoldPreview(c,p,outlet,contrast=false){
  c.beginPath();c.arc(bx,by,6,0,Math.PI*2);c.stroke();c.restore();
  return true;
 }
-function drawYardSupportPath(c,p,fx,contrast=false){
+function drawYardSupportPath(c,p,fx,contrast=false,frame=null,still=false){
  const metro=fx?.metroOutletMove,id=metro??fx?.yardOutletMove;
- if(!(metro?/^[A-Za-z0-9_-]{1,32}$/.test(id):['P06','P10'].includes(id))||!(fx.duration>0)||!Number.isFinite(fx.elapsed)||fx.elapsed/fx.duration<.48)return false;
- const from=fx.mid?.p?.[id],to=fx.end?.p?.[id];
+ if(!(metro?/^[A-Za-z0-9_-]{1,32}$/.test(id):['P06','P10'].includes(id))||!(fx.duration>0)||!Number.isFinite(fx.elapsed))return false;
+ const finished=fx.elapsed>=fx.duration;
+ if(!finished&&(still||frame?.replyBeat!==true||!frame.p?.[id]))return false;
+ if(fx.before?.score?.some((n,i)=>n!==fx.end?.score?.[i]))return false;
+ const from=fx.mid?.p?.[id],to=fx.end?.p?.[id],tip=finished?to:frame.p[id];
  const inside=q=>Number.isFinite(q?.x)&&Number.isFinite(q?.y)&&q.x>=0&&q.x<=105&&q.y>=0&&q.y<=68;
- if(!inside(from)||!inside(to)||Math.hypot(to.x-from.x,to.y-from.y)<.2)return false;
- const [ax,ay]=p.v(from.x,from.y),[bx,by]=p.v(to.x,to.y),length=Math.hypot(bx-ax,by-ay);
- if(length<1)return false;
- const dx=(bx-ax)/length,dy=(by-ay)/length;
+ if(!inside(from)||!inside(to)||!inside(tip)||Math.hypot(to.x-from.x,to.y-from.y)<.2)return false;
+ const [ax,ay]=p.v(from.x,from.y),[tx,ty]=p.v(to.x,to.y),[bx,by]=p.v(tip.x,tip.y),length=Math.hypot(bx-ax,by-ay);
+ const vx=tx-ax,vy=ty-ay,extent=Math.hypot(vx,vy);
+ if(length<1||extent<1||(bx-ax)*vx+(by-ay)*vy<=0||Math.abs((bx-ax)*vy-(by-ay)*vx)>extent*.1||length>extent+.1)return false;
+ const dx=(bx-ax)/length,dy=(by-ay)/length,wing=Math.min(5,length*.65);
  c.save();c.strokeStyle=contrast?'#fff':'#c1fad7';c.lineWidth=2;c.beginPath();
- c.moveTo(ax,ay);c.lineTo(bx,by);c.lineTo(bx-dx*5-dy*3,by-dy*5+dx*3);
- c.moveTo(bx,by);c.lineTo(bx-dx*5+dy*3,by-dy*5-dx*3);c.stroke();
- c.beginPath();c.arc(bx,by,8,0,Math.PI*2);c.stroke();c.restore();
- return true;
+ c.moveTo(ax,ay);c.lineTo(bx,by);c.lineTo(bx-dx*wing-dy*wing*.6,by-dy*wing+dx*wing*.6);
+ c.moveTo(bx,by);c.lineTo(bx-dx*wing+dy*wing*.6,by-dy*wing-dx*wing*.6);c.stroke();
+ if(finished){c.beginPath();c.arc(bx,by,8,0,Math.PI*2);c.stroke();}
+ c.restore();return true;
 }
 function drawAuditionMarker(c,p,window,contrast=false){
  if(window?.state!=='press'||!Number.isFinite(window.x)||!Number.isFinite(window.y))return false;
@@ -1447,7 +1451,7 @@ function paint(ambient=false){
    c.beginPath();c.arc(x,y,13,0,Math.PI*2);c.stroke();c.restore();
   }
  }
- if((g.m.storyFixture==='yard'||g.m.storyCity)&&(g.phase==='show'||R.review))drawYardSupportPath(c,p,R.review?.fx??g.fx,R.opts.presentation?.contrast===true);
+ if((g.m.storyFixture==='yard'||g.m.storyCity)&&(g.phase==='show'||R.review))drawYardSupportPath(c,p,R.review?.fx??g.fx,R.opts.presentation?.contrast===true,s,R.opts.presentation?.reduce===true||matchMedia('(prefers-reduced-motion: reduce)').matches);
  const q=R.m.players.filter(p=>!p.sentOff).map(p=>({...p,...s.p[p.id]})).sort((a,b)=>p.v(a.x,a.y)[1]-p.v(b.x,b.y)[1]);
  const target=hints?.target??null;
  if(picking&&R.picker)drawAlternativeMarker(c,p,q,R.alternativeTarget,R.opts.presentation?.contrast);

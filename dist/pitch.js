@@ -255,7 +255,7 @@ function replayFrame(f,{brief=false}={}){
     }
   }
  }
- return {p,gait,poses,ball,lift,trail,touch,...(feintBeat?{feint:feintBeat}:{}),strains,net:brief?null:goalPulse(f),who:(kick?b:a).who,owner:(kick?b:step>=(passTiming?arrive:tackleTiming?.86:.91)?b:a).owner,
+ return {replyBeat:second,p,gait,poses,ball,lift,trail,touch,...(feintBeat?{feint:feintBeat}:{}),strains,net:brief?null:goalPulse(f),who:(kick?b:a).who,owner:(kick?b:step>=(passTiming?arrive:tackleTiming?.86:.91)?b:a).owner,
   score:u>=(awayGoal?.83:ownGoal?split:.64)?f.end.score:f.before.score};
 }
 function replayCameraCenter(zone,direction,gameBall,visualBall,{follow=true,grid=1}={}){
