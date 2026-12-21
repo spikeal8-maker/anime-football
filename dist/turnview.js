@@ -142,7 +142,8 @@ function shotAimPanel(g,options){
   const odds=Math.round(chance*100)+'%',name=names[id];
   const breakdown=Object.entries(risks).map(([key,p])=>risksRu[key]+' '+Math.round(p*100)+'%').join(', ');
   const description=name+' · шанс гола '+odds+' · '+breakdown+(blockers?' · защитников на линии: '+blockers:' · линия свободна');
-  return '<button class="turn-pick" type="button" data-turn="shotAim:'+id+'" aria-pressed="'+selected+'" aria-label="'+description+'" title="'+description+'"><span>'+name+'</span><b>'+odds+'</b><small class="aim-main-risk">Риск: '+risksRu[mainRisk]+'</small></button>';
+  const key={near:1,center:2,far:3}[id];
+  return '<button class="turn-pick" type="button" data-turn="shotAim:'+id+'" aria-pressed="'+selected+'" aria-keyshortcuts="'+key+'" aria-label="'+description+'" title="'+description+'"><span>'+name+' <kbd class="aim-key" aria-hidden="true">'+key+'</kbd></span><b>'+odds+'</b><small class="aim-main-risk">Риск: '+risksRu[mainRisk]+'</small></button>';
  }).join('')+'</div>':'';
 }
 function derbyAimDock(angles,strike,hint,error){
@@ -1917,7 +1918,7 @@ function pointer(e){
  if(!R||R.g.phase!=='choose'||R.manual||R.review)return;
  const rect=R.canvas.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top,p=projection(R.setting);
  const g=R.g,a=T.active(g),at=attackingTurn(g);
- if(aimingOnField(R)){
+ if(R.shotGuide&&aimingOnField(R)){
   const aim=Pitch.goalAimHit(p,T.shotAimChoices(g),x,y,{touch:e.pointerType!=='mouse'});
   if(aim?.id)action('shotAim:'+aim.id);
   return;
@@ -2267,6 +2268,12 @@ function key(e){
   return;
  }
  if(g.phase!=='choose'||R.manual||R.picker||R.cameraOpen)return;
+ if(R.shotGuide&&aimingOnField(R)){
+  const angle=/^[123]$/.test(k)?['near','center','far'][Number(k)-1]:null;
+  const command=angle&&R.panel.querySelector('[data-turn="shotAim:'+angle+'"]:not([disabled])');
+  if(command){e.preventDefault();action('shotAim:'+angle);}
+  return;
+ }
  if(!R.moreActions&&(k==='e'||k==='у'||k==='r'||k==='к'||k===' ')){
   if(k===' '&&(!g.plan||e.target.closest?.('button,a,summary')))return;
   const want=k===' '?'Space':k==='e'||k==='у'?'E':'R';
