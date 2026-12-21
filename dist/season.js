@@ -135,9 +135,47 @@ function intlSponsorReceipt(l){
     deal.earned!==((match.goalsAway>=match.goalsHome)?intlSponsorCoins:0))return null;
  return {...deal,place:first.place,score:[match.goalsAway,match.goalsHome],matchId:row.matchId,index:first.index};
 }
+const seasonDeals=Object.freeze({
+ points:Object.freeze({name:'Четыре очка',target:4,reward:165,unit:'очка'}),
+ goals:Object.freeze({name:'Три мяча',target:3,reward:140,unit:'гола'})
+});
+function seasonDealProgress(l){
+ const d=l?.seasonDeal,plan=d&&Object.hasOwn(seasonDeals,d.id)?seasonDeals[d.id]:null;
+ if(!plan||d.season!==l.number)return null;
+ const played=[],seen=new Set();
+ for(const [i,row] of l.results.slice(0,2).entries()){
+  const f=fixture(l,i),r=row.matches?.find(x=>x.home===f.home&&x.away===f.away);
+  if(!r||row.key!==f.key||row.sponsorOfficial!==true||typeof row.matchId!=='string'||seen.has(row.matchId)||
+     ![r.goalsHome,r.goalsAway].every(x=>Number.isSafeInteger(x)&&x>=0))continue;
+  const [ours,theirs]=f.home==='ray'?[r.goalsHome,r.goalsAway]:[r.goalsAway,r.goalsHome];
+  seen.add(row.matchId);played.push({ours,theirs,matchId:row.matchId});
+ }
+ const value=played.reduce((n,x)=>n+(d.id==='goals'?x.ours:x.ours>x.theirs?3:x.ours===x.theirs?1:0),0);
+ return {id:d.id,...plan,value,played:played.length,closed:l.results.length>=2,earned:d.receipt?.earned??null};
+}
+function seasonDealOffer(s){
+ const l=s.league;
+ if(!l||l.number<3||!s.campaign?.results?.city||!Array.isArray(l.results))return null;
+ const q=seasonDealProgress(l);
+ return q||l.results.length===0?{options:seasonDeals,progress:q,locked:l.results.length>0||!!s.pendingMatch}:null;
+}
+function chooseSeasonDeal(s,id){
+ const q=seasonDealOffer(s);
+ if(!q||q.locked||id!=='none'&&!Object.hasOwn(q.options,id)||q.progress?.id===id||!q.progress&&id==='none')return false;
+ if(id==='none')delete s.league.seasonDeal;
+ else s.league.seasonDeal={id,season:s.league.number};
+ return true;
+}
+function settleSeasonDeal(s,l,m){
+ const q=seasonDealProgress(l);
+ if(!q||l.results.length!==2||l.seasonDeal.receipt)return;
+ const earned=q.played===2&&q.value>=q.target?F.postCoins(s,q.reward,'Спонсор сезона · '+q.name,'sponsor'):0;
+ l.seasonDeal.receipt={earned,value:q.value,played:q.played};
+ m.seasonDealPayout=earned;
+}
 function record(s,m){const l=ensure(s),f=available(s);if(!f||m.phase!=='FINISHED'||m.fixture!==f.key||!Array.isArray(m.score)||m.score.length!==2||m.score.some(n=>!Number.isInteger(n)||n<0)||l.results.some(x=>x.matchId===m.matchId))return false;
 const isHome=f.home==='ray',goalsHome=m.score[isHome?0:1],goalsAway=m.score[isHome?1:0];
-const matches=[{home:f.home,away:f.away,goalsHome,goalsAway}];for(const g of f.other){const [x,y]=scoreSim(l,f.index,g.home,g.away);matches.push({...g,goalsHome:x,goalsAway:y})}const intlSponsor=settleIntlSponsor(s,f,m);if(intlSponsor)m.intlSponsorPayout=intlSponsor.earned;l.results.push({key:f.key,matchId:m.matchId,matches,day:s.day,weather:m.weather,...(intlSponsor?{intlSponsor}:{})});pinNationalDebut(s,l,f,l.results.at(-1));recordSlump(s,l,m);F.leagueCityFinish(s,m);if(l.results.length===rounds(l).length){const rank=standings(l).find(t=>t.id==='ray').rank;l.award=[450,330,240,160,130,110,90,70][rank-1]+l.level*100;F.postCoins(s,l.award,'Итог сезона '+l.number,'match')}
+const matches=[{home:f.home,away:f.away,goalsHome,goalsAway}];for(const g of f.other){const [x,y]=scoreSim(l,f.index,g.home,g.away);matches.push({...g,goalsHome:x,goalsAway:y})}const intlSponsor=settleIntlSponsor(s,f,m);if(intlSponsor)m.intlSponsorPayout=intlSponsor.earned;l.results.push({key:f.key,matchId:m.matchId,matches,day:s.day,weather:m.weather,...(intlSponsor?{intlSponsor}:{}),...(l.seasonDeal&&f.index<2&&m.official===true?{sponsorOfficial:true}:{})});settleSeasonDeal(s,l,m);pinNationalDebut(s,l,f,l.results.at(-1));recordSlump(s,l,m);F.leagueCityFinish(s,m);if(l.results.length===rounds(l).length){const rank=standings(l).find(t=>t.id==='ray').rank;l.award=[450,330,240,160,130,110,90,70][rank-1]+l.level*100;F.postCoins(s,l.award,'Итог сезона '+l.number,'match')}
 return true}
 function journal(s,text){s.logs.unshift(text);s.logs.length=Math.min(18,s.logs.length)}
 function outcome(l){
@@ -271,7 +309,8 @@ function rollSeason(s){
  const q=rebuildOffer(s,l);if(q?.selected&&q.balance<q.options[q.selected].cost)return false;
  const rebuild=settleRebuild(s,l);
  s.leagueHistory??=[];
- const finished={number:l.number,rank:r.rank,award:l.award,level:r.from,nextLevel:r.to,movement:r.movement,...seasonSnapshot(l)};
+ const deal=seasonDealProgress(l);
+ const finished={...(deal?.closed?{seasonDeal:{id:deal.id,value:deal.value,earned:deal.earned}}:{}),number:l.number,rank:r.rank,award:l.award,level:r.from,nextLevel:r.to,movement:r.movement,...seasonSnapshot(l)};
  writeChronicle(s,finished);
  s.leagueHistory.unshift(finished);
  s.leagueHistory=s.leagueHistory.slice(0,8);
@@ -295,5 +334,5 @@ function opponentRows(rows,c){
   v[2]=21+(n*7+i*2)%9;v[4]=Math.max(63,Math.min(96,v[4]+c.strength+((i*3+n)%7)-3));return v
  });return [...rows.slice(0,11),...y]
 }
-return {clubs,club,ladder,division,rounds,games,ensure,fixture,next,available,standings,lossStreak,intlSponsorOffer,pickIntlSponsor,applyIntlSponsor,intlSponsorReceipt,record,outcome,rollSeason,rebuildOffer,pickRebuild,rebuildReceipt,nationalPromotion,nationalDebut,archivePage,archiveFind,daily,opponentRows,scoreSim};
+return {clubs,club,ladder,division,rounds,games,ensure,fixture,next,available,standings,lossStreak,intlSponsorOffer,pickIntlSponsor,applyIntlSponsor,intlSponsorReceipt,seasonDeals,seasonDealOffer,chooseSeasonDeal,record,outcome,rollSeason,rebuildOffer,pickRebuild,rebuildReceipt,nationalPromotion,nationalDebut,archivePage,archiveFind,daily,opponentRows,scoreSim};
 });
