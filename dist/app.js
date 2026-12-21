@@ -3,7 +3,7 @@ const yardPreview=typeof location!=='undefined'&&typeof location.search==='strin
 const openingPreview=yardPreview&&/(?:^|[?&])scene=opening(?:&|$)/.test(location.search);
 const derbyPreview=yardPreview&&/(?:^|[?&])scene=derby(?:&|$)/.test(location.search);
 const derbyReadPreview=derbyPreview&&/(?:^|[?&])demo=read-pass(?:&|$)/.test(location.search);
-let openingPreviewSave=null,readPassStart=null;
+let openingPreviewSave=null,readPassStart=null,readPassPrevious=null;
 const trialDerbyScores=new Map();
 const temporaryOpeningStore={getItem:()=>openingPreviewSave,setItem:(key,raw)=>{openingPreviewSave=raw;}};
 const careerStorage=()=>openingPreview||derbyPreview?temporaryOpeningStore:yardPreview?sessionStorage:localStorage;
@@ -1808,10 +1808,13 @@ function withMatchWrite(run){
 function retryReadPassMatch(p,g){
  if(!derbyReadPreview||!readPassStart||g?.readPassDemo!==true||g.round!==3||!['choose','half'].includes(g.phase)||
     readPassStart.m.matchId!==g.m.matchId||MatchSave.read(s)!==p||p.settled||p.g!==g)return false;
+ const last=g.timeline?.at(-1),played=last?.our,owner=Tactical.own(g);
+ if(!played||typeof played.label!=='string'||typeof played.result!=='string'||!owner)return false;
+ const previous={label:played.label,result:played.result,owner:owner.team,matchId:g.m.matchId};
  const next=structuredClone(readPassStart);
  if(!MatchSave.update(s,next))return false;
  if(!matchWrite()){p.g=g;return false;}
- openMatch(p);$('#turn-canvas')?.focus({preventScroll:true});return true;
+ readPassPrevious=previous;openMatch(p);$('#turn-canvas')?.focus({preventScroll:true});return true;
 }
 function openMatch(p,locked=false){
  // A reload between the final whistle and the reward has the same gate.
@@ -1820,6 +1823,7 @@ function openMatch(p,locked=false){
  tab=p.kind==='network'?'club-network':p.kind==='community'?'city':p.kind==='cup'?'cup':(p.kind==='league'||p.kind==='world')?'league':'career';
  document.body.classList.add('in-turn');
  TurnView.shell(root,p.g.m,{restore:p.g,short:p.kind==='short',presentation:Presentation.read(s),
+  previousReadPass:derbyReadPreview&&readPassPrevious?.matchId===p.g.m.matchId?readPassPrevious:null,
   retryReadPass:derbyReadPreview&&p.g.readPassDemo===true?g=>retryReadPassMatch(p,g):null,
   yardRoleProgress:p.kind==='short'?g=>Story.yardRoleProgress(g):null,
   districtObjective:p.kind==='short'?g=>MatchReport.districtScoutObjective(s,g)??Story.openDistrictObjective(s,g)??Story.auditionObjective(g,Tactical.auditionWindow(g))??districtLiveStake(s,g):null,
@@ -1887,7 +1891,7 @@ function start(first=false,fixture=null,cup=false,road=null){
  }
  const staged=derbyReadPreview&&road?.id==='yard'?stageReadPassDemo(kickoff):null;
  const p=MatchSave.begin(s,staged??kickoff,first?'short':m.communityKey?'community':m.worldKey?'world':cup?'cup':fixture?'league':'friendly');
- if(p){if(staged)readPassStart=structuredClone(staged);matchWrite();openMatch(p)}
+ if(p){if(staged){readPassStart=structuredClone(staged);readPassPrevious=null;}matchWrite();openMatch(p)}
 }
 const drillTexts={aim:'Тап по воротам или стрелки задают прицел. Удерживай удар примерно до двух третей шкалы. Голубая метка показывает, куда ветер снесёт мяч.',keeper:'Дождись удара и выбери зону: кнопкой, стрелкой или свайпом по полю. Свайп влево или вправо — прыжок в сторону, вертикальный — в центр. Ранний прыжок не исправить.',dribble:'Направляйте мяч в подсвеченные ворота: кнопки, ←/→, A/D или 1–3. Чистый проход +100, касание защитника −50.',pass:'Мяч летит 0,4 секунды. Чёрточка показывает, где партнёр будет к приёму; зелёное окно показывает, куда прилетит мяч. «Открыт» под кнопкой означает, что партнёр успеет принять пас.',tackle:'Нажмите «Отбор», когда мяч окажется в зелёной зоне. Ранний или поздний отбор считается ошибкой.'};
 function beginReadPlay(practice,level='normal',seed){const p=psel();d={k:'readplay',id:p.id,game:ReadPlay.create(seed??((s.day*1709+Math.random()*1e8)>>>0),practice,level),done:false,reward:null};renderReadPlay()}

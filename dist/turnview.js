@@ -1494,10 +1494,16 @@ function syncPossession(host,g,disabled){
   else mark.removeAttribute('aria-label');
  }
 }
+function previousReadPassText(g,record){
+ if(g.readPassDemo!==true||g.round!==2||!record||record.matchId!==g.m.matchId||
+    typeof record.label!=='string'||typeof record.result!=='string'||![0,1].includes(record.owner))return '';
+ return 'Прошлый ход: '+record.label+' · '+record.result+' · мяч '+(record.owner===0?'у нас':'у соперника')+'.';
+}
 function actionScore(g,clock){
  const team=T.own(g)?.team;
+ const previous=g.readPassDemo===true?previousReadPassText(g,R?.opts?.previousReadPass):'';
  const retry=g.readPassDemo===true&&g.round===3&&['choose','half'].includes(g.phase)&&R?.opts?.retryReadPass&&!R.manual&&!R.review?button('retryReadPass','Сравнить другой ход','quiet'):'';
- return '<p class="turn-panel-score"><span>Счёт <b>'+g.m.score.join(' : ')+'</b></span><span>'+buttonText(clock)+'</span>'+(team===0||team===1?'<span>Мяч: '+(team===0?'у нас':'у соперника')+'</span>':'')+'</p>'+retry;
+ return '<p class="turn-panel-score"><span>Счёт <b>'+g.m.score.join(' : ')+'</b></span><span>'+buttonText(clock)+'</span>'+(team===0||team===1?'<span>Мяч: '+(team===0?'у нас':'у соперника')+'</span>':'')+'</p>'+(previous?'<p class="yard-match-cue" role="status">'+buttonText(previous)+'</p>':'')+retry;
 }
 function syncMatchWeather(g,lookup){
  const w=g.m.weather,c=Object.hasOwn(F.weather,w)?F.weather[w]:null;
