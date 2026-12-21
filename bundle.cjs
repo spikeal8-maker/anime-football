@@ -58,19 +58,18 @@ const withScripts=(html,online,detachArt=online)=>html.replace(/<script src="([^
  '<script>\n'+(s==='yard-art.js'?yardArtScript(detachArt):detachArt&&s==='opening-art.js'?onlineArt:fs.readFileSync(path.join('dist',s),'utf8')).replace(/<\/script/gi,'<\\/script')+'\n</script>');
 const html=withScripts(styled(shell),false);
 const direct=withScripts(styled(shell),false,true);
-// The fallback stays self-contained on the wire. Store just the placeholders
-// for its largest scripts, which are already present in the immutable runtime.
-const sharedDirect=new Set(['prologue.js','turnview.js','app.js']);
+// Both standalone pages keep their exact inline scripts on the wire, but
+// the worker stores those bytes once in the immutable runtime.
 const directRanges={};
-let offset=0,directTemplate=direct;
-for(const name of cachedScripts){
+let offset=0,directTemplate=direct,offlineScriptTemplate=html;
+for(const [id,name] of cachedScripts.entries()){
  const source=fs.readFileSync(path.join('dist',name),'utf8'),size=Buffer.byteLength(source);
- if(sharedDirect.has(name)){
-  const id=name.slice(0,-3).toUpperCase(),script='<script>\n'+source.replace(/<\/script/gi,'<\\/script')+'\n</script>';
-  if(!directTemplate.includes(script))throw Error('Recovery runtime section missing: '+name);
-  directRanges[id]=[offset,offset+size];
-  directTemplate=directTemplate.replace(script,()=>'<script>\n__RISING_DIRECT_'+id+'__\n</script>');
- }
+ const script='<script>\n'+source.replace(/<\/script/gi,'<\\/script')+'\n</script>';
+ if(!directTemplate.includes(script)||!offlineScriptTemplate.includes(script))throw Error('Recovery runtime section missing: '+name);
+ directRanges[id]=[offset,offset+size];
+ const placeholder='<script>\n__RISING_DIRECT_'+id+'__\n</script>';
+ directTemplate=directTemplate.replace(script,()=>placeholder);
+ offlineScriptTemplate=offlineScriptTemplate.replace(script,()=>placeholder);
  offset+=size+Buffer.byteLength('\n;\n');
 }
 if(offset!==runtime.length)throw Error('Recovery source offsets differ from runtime');
@@ -82,10 +81,10 @@ const online=withScripts(styled(shell.replace('</title>','</title>'+preload)
 
 // Keep the fully inline offline document without storing the same WebP bytes twice in the worker.
 const offlineAssets=new Map(Object.entries({...openingImages,...yardAssets}).map(([url,[b64]])=>[b64,url.slice('/runtime/'.length)]));
-const offlineTemplate=html.replace(/data:image\/webp;base64,([A-Za-z0-9+/=]+)/g,(image,b64)=>{
+const offlineTemplate=offlineScriptTemplate.replace(/data:image\/webp;base64,([A-Za-z0-9+/=]+)/g,(image,b64)=>{
  const id=offlineAssets.get(b64);return id?'__RISING_OFFLINE_WEBP_'+id+'__':image;
 });
-if(offlineTemplate===html)throw Error('Offline image references missing');
+if(offlineTemplate===offlineScriptTemplate)throw Error('Offline image references missing');
 const files={'/field':['worker/field.html','text/html; charset=utf-8'],'/field-client.js':['worker/field-client.js','text/javascript; charset=utf-8'],'/duel':['worker/duel.html','text/html; charset=utf-8'],'/duel-client.js':['worker/duel-client.js','text/javascript; charset=utf-8'],
  '/offline-worker.js':['dist/offline-worker.js','text/javascript; charset=utf-8']};
 for(const name of fs.readdirSync('dist'))if(/\.(png|webmanifest|svg|ico|webp)$/.test(name)){
@@ -123,7 +122,7 @@ fs.writeFileSync('dist/server/index.js',fs.readFileSync('worker/field.mjs','utf8
 const directRanges=${JSON.stringify(directRanges)};
 function directPage(bytes){
  const js=atob(assets['${runtimeUrl}'][0]),decoder=new TextDecoder();
- return decoder.decode(bytes).replace(/__RISING_DIRECT_(PROLOGUE|TURNVIEW|APP)__/g,(_,id)=>{
+ return decoder.decode(bytes).replace(/__RISING_DIRECT_([0-9]+)__/g,(_,id)=>{
   const [from,to]=directRanges[id];
   return decoder.decode(Uint8Array.from(js.slice(from,to),ch=>ch.charCodeAt(0))).replace(/<\\/script/gi,'<\\\\/script');
  });
@@ -138,7 +137,7 @@ export default {async fetch(req,env){
  if(req.method!=='HEAD'){
   const raw=atob(f[0]);const bytes=new Uint8Array(raw.length);
   for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
-  body=path==='/index.html'?new TextDecoder().decode(bytes).replace(/__RISING_OFFLINE_WEBP_((?:yard-art|intro-shot)-[a-f0-9]{24}\.webp)__/g,(_,id)=>
+  body=path==='/index.html'?directPage(bytes).replace(/__RISING_OFFLINE_WEBP_((?:yard-art|intro-shot)-[a-f0-9]{24}\.webp)__/g,(_,id)=>
    'data:image/webp;base64,'+assets['/runtime/'+id][0]):path==='/play-current'?directPage(bytes):bytes;
  }
  return new Response(body,{headers:{'Content-Type':f[1],'Cache-Control':path.startsWith('/runtime/')?'public, max-age=31536000, immutable':(path==='/play-current'||path==='/game-release.txt')?'no-store':'no-cache','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'}});
