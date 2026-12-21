@@ -358,14 +358,17 @@ function dimensions(){
  const portrait=width<530&&innerHeight>=innerWidth;
  const budget=Presentation.graphics(R.opts.presentation?.lite||R.opts.presentation?.contrast,dpr);R.size={w:width,h:height,dpr:budget.dpr,portrait,budget};R.canvas.width=Math.round(width*budget.dpr);R.canvas.height=Math.round(height*budget.dpr);R.bg=null;syncAttackDirection(R);
 }
-function projection(view,visualBall,close=null){
+function projection(view,visualBall,close=null,angles=null){
  const {w,h,portrait}=R.size;
  const compact=R.opts.presentation?.reduce||R.opts.presentation?.lite||R.opts.presentation?.contrast||
   (typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches);
  const aiming=view==='zoom'&&!close&&R.g.phase==='choose'&&!R.manual&&!R.review&&aimingOnField(R);
  const center=view==='zoom'?Pitch.replayCameraCenter(R.zone,R.m.half===1?1:-1,R.m.ball,aiming?undefined:visualBall,{follow:!compact,grid:portrait?1:.75}):undefined;
  const frame=Pitch.camera(w,h,portrait,close?.center??center,close?.zoom??(view==='zoom'?1.43:1));
- return aiming?Pitch.shotAimViewport(frame,T.shotAimChoices(R.g)):frame;
+ return aiming?Pitch.shotAimViewport(frame,angles??fieldGuides(R,true).angles):frame;
+}
+function projectionCacheKey(frame){
+ return [frame.w,frame.h,frame.portrait,frame.center.x,frame.center.y,frame.scale].join('/');
 }
 function path(c,p,points,fill,stroke,width=1){
  c.beginPath();for(let i=0;i<points.length;i++){const xy=p.v(...points[i]);if(i)c.lineTo(...xy);else c.moveTo(...xy)}
@@ -1322,8 +1325,8 @@ function paint(ambient=false){
  const g=R.g,s=stateVisual(g),a=T.active(g),picking=g.phase==='choose'&&!R.review,hints=picking?fieldGuides(R,ambient):null;
  const c=R.ctx,{dpr,w,h,portrait}=R.size;
  const close=R.review?.close?Pitch.reviewCloseCamera(R.review.fx,s,portrait):null;
- const p=projection(R.setting,g.phase==='show'||R.review?s.ball:null,close);c.setTransform(dpr,0,0,dpr,0,0);
- const index=close?'replay/'+close.zoom+'/'+p.center.x+'/'+p.center.y:R.setting==='full'?'full':p.center.x.toFixed(2)+'/'+p.center.y.toFixed(2);
+ const p=projection(R.setting,g.phase==='show'||R.review?s.ball:null,close,hints?.angles);c.setTransform(dpr,0,0,dpr,0,0);
+ const index=projectionCacheKey(p);
  if(!R.bg||R.bg.index!==index)R.bg={index,img:stadium(R,p)};
  c.drawImage(R.bg.img,0,0,w,h);
  drawGoalPulse(c,p,s.net,R.canvas.dataset.fieldArtwork==='surround');
