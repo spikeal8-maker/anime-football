@@ -480,6 +480,14 @@
   if($('hint-text').textContent!==hintText)$('hint-text').textContent=hintText;
   }
   const target=allowed&&ours?Number($('target').value):0;
+  const clear=$('field-clear-target');
+  if(clear){
+   clear.hidden=!target;
+   const name=$('shot').disabled?'Снять адресата':'К прицелу';
+   if(clear.textContent!==name)clear.textContent=name;
+   clear.setAttribute('aria-label',$('shot').disabled?'Снять адресата паса':'Снять адресата и вернуться к прицелу');
+  }
+
   const aim=shotPoint(direction,$('lane').value,actor,!$('shot').disabled&&!target);
   const receiver=target?passOptions.find(p=>p.id===target):null;
   const passDirection=fieldPassDirection(direction,actor,receiver);
@@ -879,6 +887,12 @@
   try{localStorage.setItem(artModeKey,fullTeamArt?'1':'0');}catch{}
   render();
  };
+ function clearFieldTarget(target,lane,redraw,remember){
+  if(target.disabled||Number(target.value)<=0)return false;
+  target.value='0';redraw();remember();(lane.disabled?target:lane).focus?.({preventScroll:true});return true;
+ }
+ const clearTargetControl=$('field-clear-target');
+ if(clearTargetControl)clearTargetControl.onclick=()=>clearFieldTarget($('target'),$('lane'),render,saveFieldDraft);
  function selectPass(id){
   if($('target').disabled||!Array.from($('target').options).some(o=>o.value===String(id)&&id>0))return false;
   $('target').value=String(id);render();saveFieldDraft();return true;
