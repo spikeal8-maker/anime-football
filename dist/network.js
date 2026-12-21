@@ -487,14 +487,18 @@
   harbor:[['port','coastal','atlantic','У берега'],['garden','deep','garden','В низине'],['aurora','ember','mediterranean','Открытая арена']],
   cedar:[['garden','garden','humid','У парка'],['port','port','port','У залива'],['aurora','deep','continental','Высокая площадка']]
  });
+ const rivalStyles=Object.freeze({
+  harbor:['counter','block','wide'],cedar:['possession','high','center']
+ });
  function fixtureConditions(s){
   const c=state(s),f=next(s);
   if(!c||!f)return null;
-  const away=travelGrounds[c.id][listFor(c.id,level(c)).indexOf(f.op)]??travelGrounds[c.id][0];
+  const index=listFor(c.id,level(c)).indexOf(f.op),away=travelGrounds[c.id][index]??travelGrounds[c.id][0];
+  const rivalPlan=rivalStyles[c.id][index]??'balance';
   const [arena,surface,climate,place]=f.home?(c.id==='harbor'?['garden','garden','garden','Сетубал']:['port','port','port','Киото']):away;
   const venue=f.home?(c.id==='harbor'?'Поле «Луз Норте»':'Поле «Сидар Киото»'):'Поле «'+f.op+'»';
   const weather=F.forecastWeather(f.day,climate);
-  return {arena,surface,place,venue,weather,tip:F.weather[weather].tip};
+  return {arena,surface,place,venue,weather,rivalPlan,tip:F.weather[weather].tip};
  }
  const matchRoles={'ВР':'GK','ЗЩ':'DF','ПЗ':'MF','НП':'FW'};
  function createMatch(s,key,seed){
@@ -504,7 +508,7 @@
   if(lineup.length!==11||lineup.some(x=>!x||!Object.hasOwn(matchRoles,x.role)))return null;
   const ours=lineup.map(x=>[x.id,x.name,age(x,c.players.indexOf(x)),matchRoles[x.role],x.rating,...Object.values(playerTemperament(c,x))]);
   const them=ours.map((x,i)=>['rival-'+c.id+'-'+i,names[1-leagueIndex(c.id)][i],22,x[3],64+level(c)*5+(f.round+i*3)%8,'тактик','ветер','жара']);
-  const {arena,surface,place,venue,weather}=fixtureConditions(s),temp=F.newCareer(ours);
+  const {arena,surface,place,venue,weather,rivalPlan}=fixtureConditions(s),temp=F.newCareer(ours);
   if(c.loan){const at=temp.p.findIndex(x=>x.id===c.loan.profile.id);
    if(at>=0)temp.p[at]=structuredClone(c.loan.profile);}
   temp.weather=weather;
@@ -517,7 +521,7 @@
    p.loan?structuredClone(c.loan.profile):F.profile([p.id,p.name,age(p,c.players.indexOf(p)),matchRoles[p.role],p.rating,...Object.values(playerTemperament(c,p))])
   );
   m.subs=[];m.exited=[];
-  m.official=true;m.networkKickoffPlan=m.playStyle;m.formation='433';m.rivalPlan=f.round%2?'counter':'press';
+  m.official=true;m.networkKickoffPlan=m.playStyle;m.formation='433';m.rivalPlan=rivalPlan;
   return m;
  }
  function canRecord(s,m){
