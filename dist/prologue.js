@@ -476,8 +476,11 @@ window.YardPrologue=(()=>{
   const firstTip=f.districtKey==='D-G1'&&route!=='trial'?(role==='forward'?'Как нападающий, продвинься до зоны удара. Если приём готов, рядом с обычным ударом появится «Дракон».':role==='midfield'?'Как полузащитник, ищи игрока впереди: «Кому пасовать» → «К воротам». Так до зоны удара можно добраться быстрее.':''):'';
   const scoutGoal=route==='trial'&&f.districtKey==='D-G1'?'<p class="district-scout-goal"><b>Задача тренера</b> Сделай героем хотя бы один точный пас партнёру. Итоговый счёт не важен. Когда мяч у №9, выбери «Кому пасовать», затем «Пас».</p>':'';
   const text=route==='trial'?'Тренер смотрит первый районный матч. Результат просмотра не предрешён.':route==='open'?(helper==='team'?'Команда принесла':helperLabel+' принёс')+' конусы для открытой тренировки.':'';
+  const meter=arrival?.echo?.meter,knownMeter=['уверенность','концентрация','стресс'].includes(meter?.label)&&Number.isSafeInteger(meter.value)&&meter.value>=0&&meter.value<=100;
   const echo=f.districtKey==='D-G1'&&route&&arrival?.echo?.speaker&&arrival.echo.line?
-   '<p class="road-choice-receipt district-friend-echo"><b>'+esc(arrival.echo.speaker)+'</b> «'+esc(arrival.echo.line)+'»</p>':'';
+   '<p class="road-choice-receipt district-friend-echo"><b>'+esc(arrival.echo.speaker)+'</b> «'+esc(arrival.echo.line)+'»'+
+   (knownMeter?'<br><small data-district-friend-meter>Перед матчем: '+meter.label+' '+meter.value+'/100'+
+    (Number.isSafeInteger(meter.delta)&&meter.delta!==0&&Math.abs(meter.delta)<=5?' · после разговора было '+(meter.delta>0?'+':'')+meter.delta:'')+'</small>':'')+'</p>':'';
   const ball=f.districtKey==='D-G1'&&route&&arrival?.ball==='available'?
    '<button type="button" class="yard-give-back quiet" data-action="giveBackYardBall">'+icons.replay+'Вернуть мяч по дороге</button>':
    f.districtKey==='D-G1'&&route&&arrival?.ball==='returned'?'<p class="yard-net-receipt" role="status">Перед Кубком мяч возвращён соседу.</p>'+yardReturnReceipt(heroAlias,true):'';

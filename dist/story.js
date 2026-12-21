@@ -991,7 +991,10 @@ function yardDebriefFact(s){
 }
 function yardDebriefEcho(s){
  const f=yardDebriefFact(s);
- return f?{speaker:invites[f.friend].name,line:yardArrivalLines[f.friend][f.id]}:null;
+ if(!f)return null;
+ const mate=invites[f.friend],value=s.p.find(x=>x.id===mate.player)?.[f.selected.stat];
+ const meter=Number.isSafeInteger(value)&&value>=0&&value<=100?{label:yardDebriefLabels[f.selected.stat],value,delta:f.delta}:null;
+ return {speaker:mate.name,line:yardArrivalLines[f.friend][f.id],...(meter?{meter}:{})};
 }
 function yardDebrief(s){
  const c=s.campaign,r=c?.results?.yard,score=r?.score;
