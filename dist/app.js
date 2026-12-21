@@ -77,7 +77,21 @@ function updateOpeningVoice(){
  const status=$('#story-voice-status');
  if(status){const failed=openingVoiceError===openingStep;status.textContent=failed?'Не удалось включить голос. Можно читать самому или продолжить со звуком без озвучки.':'';status.hidden=!failed;}
 }
-let openingStep=0,openingPlaying=false,openingAudioState='',openingTimers=[],openingNameDraft=null,openingVoiceError=null;
+function savedOpeningStep(state){
+ const step=state.campaign?.firstBall?.introScene;
+ return Story.roadStage(state)==='first-ball'&&[1,2].includes(step)?step:0;
+}
+let openingStep=savedOpeningStep(s),openingPlaying=false,openingAudioState='',openingTimers=[],openingNameDraft=null,openingVoiceError=null;
+function setOpeningStep(step){
+ if(![0,1,2].includes(step)||step===openingStep)return;
+ openingStep=step;
+ // Only a scene boundary is saved, never draft name, sound, or animation state.
+ if(Story.roadStage(s)!=='first-ball'||MatchSave.read(s)||savedOpeningStep(s)===step)return;
+ const next=structuredClone(s);
+ if(step)next.campaign.firstBall.introScene=step;
+ else delete next.campaign.firstBall.introScene;
+ if(save(next))s=next;
+}
 openingNarrator?.watch(updateOpeningVoice);
 function readOpeningScene(continueThroughIntro,gesture=false){
  const step=openingStep;
@@ -92,7 +106,7 @@ function readOpeningScene(continueThroughIntro,gesture=false){
  },()=>{
   if(!continueThroughIntro||step>=2||openingStep!==step||openingPlaying||document.hidden||
    tab!=='career'||Story.roadStage(s)!=='first-ball'||MatchSave.read(s))return;
-  openingStep=step+1;showOpening(true);readOpeningScene(true);
+  setOpeningStep(step+1);showOpening(true);readOpeningScene(true);
  },()=>{
   if(tab==='career'&&openingStep===step&&!openingPlaying){openingVoiceError=step;updateOpeningVoice();}
  });
@@ -3068,7 +3082,7 @@ if(['replayYardIntro','stopOpeningAudio','pauseOpening','restartOpening','nextOp
  const advanceWithSound=k==='nextOpening'&&openingStep===0&&openingPlaying;
  const keepMute=advanceWithSound&&openingAudioState==='muted';
  stopOpening();
- if(advanceWithSound)openingStep=1;
+ if(advanceWithSound)setOpeningStep(1);
  if(k==='replayYardIntro'||advanceWithSound){
   const fromDoorway=openingStep===0;
   if(openingStep>=2)return;
@@ -3080,7 +3094,7 @@ if(['replayYardIntro','stopOpeningAudio','pauseOpening','restartOpening','nextOp
     if(tab!=='career'||document.hidden||Story.roadStage(s)!=='first-ball')return;
     const node=document.activeElement;
     const action=node?.closest?.('[data-opening-frame]')?node.getAttribute('data-action'):null;
-    openingStep=1;showOpening();
+    setOpeningStep(1);showOpening();
     if(action==='stopOpeningAudio'||action==='pauseOpening'||action==='nextOpening'||action==='skipYardIntro'){
      const same=root.querySelector('[data-action="'+action+'"]');
      if(same)same.focus({preventScroll:true});else $('#opening-title')?.focus?.({preventScroll:true});
@@ -3088,7 +3102,7 @@ if(['replayYardIntro','stopOpeningAudio','pauseOpening','restartOpening','nextOp
    },GameMusic.opening.cutMs));
    openingTimers.push(setTimeout(()=>{
     if(tab!=='career'||document.hidden||Story.roadStage(s)!=='first-ball')return;
-    openingStep=2;stopOpening();showOpening(true);
+    setOpeningStep(2);stopOpening();showOpening(true);
    },GameMusic.opening.endMs-(fromDoorway?0:GameMusic.opening.cutMs)));
   };
   if(keepMute)playCuts();
@@ -3105,10 +3119,10 @@ if(['replayYardIntro','stopOpeningAudio','pauseOpening','restartOpening','nextOp
    if(state==='playing')playCuts();
   }});
   return;
- }else if(k==='restartOpening')openingStep=0;
- else if(k==='skipYardIntro')openingStep=2;
- else if(k==='nextOpening')openingStep=Math.min(2,openingStep+1);
- else if(k==='previousOpening')openingStep=Math.max(0,openingStep-1);
+ }else if(k==='restartOpening')setOpeningStep(0);
+ else if(k==='skipYardIntro')setOpeningStep(2);
+ else if(k==='nextOpening')setOpeningStep(Math.min(2,openingStep+1));
+ else if(k==='previousOpening')setOpeningStep(Math.max(0,openingStep-1));
  showOpening(true);return;
 }
 if(k==='leaveYardRoute'&&tab==='career'&&!MatchSave.read(s)){
