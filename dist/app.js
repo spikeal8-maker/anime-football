@@ -416,7 +416,9 @@ function pairStory(){
  const prep=Story.friendPrep(s);
  const effect=q=>q?'Доверие '+(q.trust>0?'+'+q.trust:'без изменения')+' · сыгранность '+(q.link>0?'+'+q.link:'без изменения'):'';
  const choice=(id,title)=>'<button data-action="helpFriend:'+id+'" type="button" class="quiet yard-help-option"><b>'+title+'</b><small>'+effect(prep.delta[id])+'</small></button>';
- const extra=prep?.receipt?'<p class="road-choice-receipt">'+prep.receipt+(prep.applied?' <small>'+effect(prep.applied)+'</small>':'')+'</p>':prep?.can?'<details class="form-details"><summary>Помочь другу перед тренировкой</summary><p class="muted">Личная помощь даёт больше доверия. Совместная подготовка сильнее улучшает сыгранность. Монеты и силы не тратятся.</p><div class="road-choices">'+choice('friend',prep.plan.task)+choice('together',prep.plan.joint)+'</div></details>':'';
+ const replayPrep=prep?.action&&story.lesson===0&&!yardMotionReduced(Presentation.read(s))?
+  '<button type="button" class="quiet yard-help-replay" data-action="replayFriendHelp">Повторить сцену</button>':'';
+ const extra=prep?.receipt?'<p class="road-choice-receipt">'+prep.receipt+(prep.applied?' <small>'+effect(prep.applied)+'</small>':'')+'</p>'+replayPrep:prep?.can?'<details class="form-details"><summary>Помочь другу перед тренировкой</summary><p class="muted">Личная помощь даёт больше доверия. Совместная подготовка сильнее улучшает сыгранность. Монеты и силы не тратятся.</p><div class="road-choices">'+choice('friend',prep.plan.task)+choice('together',prep.plan.joint)+'</div></details>':'';
  return YardPrologue.pair(q,story.lesson,friend,extra,pairMotion?.lesson===story.lesson&&pairMotion.friend===story.invite?pairMotion:null,pairFeedback,Presentation.read(s).reduce,s.campaign.firstBall?.id,Story.savedPairPass(s),F.forecastWeather(s.day),Presentation.read(s).weatherFX,Story.heroAlias(s),pairRoutesStayOpen(root,friend.player,story.lesson));
 }
 function yardHuddle(stage){
@@ -3247,6 +3249,15 @@ if(k==='replayYardFinish'&&tab==='career'&&!MatchSave.read(s)){
  if(Presentation.read(s).reduce||typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;
  const finish=Story.pairFinishReplay(s);
  if(finish){pairMotion={finish};render();$('[data-action="replayYardFinish"]')?.focus({preventScroll:true});}
+ return;
+}
+if(k==='replayFriendHelp'&&tab==='career'&&Story.roadStage(s)==='pair'&&!MatchSave.read(s)){
+ if(yardMotionReduced(Presentation.read(s))||s.campaign.solo.lesson!==0)return;
+ const action=Story.friendPrep(s)?.action;
+ if(action){
+  pairMotion={friend:s.campaign.solo.invite,lesson:0,help:action};render();
+  $('[data-action="replayFriendHelp"]')?.focus({preventScroll:true});
+ }
  return;
 }
 if(k==='replayYardPair'&&tab==='career'&&Story.roadStage(s)==='pair'&&!MatchSave.read(s)){

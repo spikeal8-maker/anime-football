@@ -561,7 +561,8 @@ function friendPrep(s){
  const recorded=saved?.delta;
  const applied=recorded&&Number.isFinite(recorded.trust)&&recorded.trust>=0&&recorded.trust<=8&&[0,1,...(saved.kind==='together'?[2]:[])].includes(recorded.link)?
   {trust:recorded.trust,link:recorded.link}:null;
- return {plan,receipt:saved?.kind==='friend'?plan.thanks:saved?.kind==='together'?plan.shared:null,can,delta,applied};
+ const action=['friend','together'].includes(saved?.kind)?saved.kind:null;
+ return {plan,action,receipt:action==='friend'?plan.thanks:action==='together'?plan.shared:null,can,delta,applied};
 }
 function helpFriend(s,kind){
  const info=friendPrep(s),x=s.campaign?.solo,inv=x&&invites[x.invite],p=hero(s);
