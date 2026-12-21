@@ -1989,6 +1989,7 @@ function districtFinishLabel(match){
  return null;
 }
 function yardFinishLabel(match){
+ if(match.storyFixture==='yard-duo')return {title:'Свисток матча 2×2',note:'Счёт сохранён. От него зависит время на поле и кто сможет прийти на сбор.',leave:'К договорённости о поле'};
  if(match.storyFixture==='yard')return {title:'Финальный свисток дерби',note:'Счёт сохранён. Дальше решишь, как готовиться к Кубку районов.',leave:'К итогам дерби'};
  return null;
 }

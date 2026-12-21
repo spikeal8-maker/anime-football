@@ -2040,7 +2040,7 @@ test('Offline worker caches only the game shell, keeps online responses, and doe
   const m=keys.get(k);return {put:async(k,v)=>m.set(k,v),match:async k=>m.get(k)};
  }};
  const stored={ok:true,status:200,headers:{get:()=> 'text/html'},tag:'cached',
-  clone(){return {...this,text:async()=>'<small id="game-release" data-release="01125">'};}};
+  clone(){return {...this,text:async()=>'<small id="game-release" data-release="01126">'};}};
  const online={ok:true,status:200,tag:'online'},unprocessable={ok:false,status:404},outage={ok:false,status:503};
  let incoming=stored,repair=stored;const requests=[];
  const context={URL,AbortController,setTimeout,clearTimeout,caches:cache,self:{location:{origin},clients:{claim:async()=>{}},addEventListener:(k,f)=>events[k]=f},
@@ -3088,13 +3088,13 @@ test('Offline status is reported by the controlling worker for its own cache, no
  const vm=require('node:vm'),source=fs.readFileSync('dist/offline-worker.js','utf8'),origin='https://game.example';
  const handlers={};let wanted=[],answer,available=false;
  vm.runInNewContext(source,{URL,self:{location:{origin},addEventListener:(k,f)=>{handlers[k]=f}},
-  caches:{match:async(url,{cacheName})=>{wanted.push([url,cacheName]);return available?{ok:true,headers:{get:()=>'text/html'},text:async()=>'<small id="game-release" data-release="01125">'}:undefined;}}});
+  caches:{match:async(url,{cacheName})=>{wanted.push([url,cacheName]);return available?{ok:true,headers:{get:()=>'text/html'},text:async()=>'<small id="game-release" data-release="01126">'}:undefined;}}});
  const ask=async(data='offline-copy-status')=>{let work;handlers.message({data,ports:[{postMessage:x=>{answer=x}}],waitUntil:x=>{work=x}});await work;};
  await ask('other');assert.equal(wanted.length,0);
- await ask();assert.equal(answer.cached,false);assert.equal(answer.release,'01125');
+ await ask();assert.equal(answer.cached,false);assert.equal(answer.release,'01126');
  available=true;await ask();assert.equal(answer.cached,true);
- assert.deepEqual(wanted,[[origin+'/','rising-stars-shell-01125'],[origin+'/','rising-stars-shell-01125']]);
- const html=fs.readFileSync('dist/index.html','utf8');assert.match(html,/data-release="01125"/);
+ assert.deepEqual(wanted,[[origin+'/','rising-stars-shell-01126'],[origin+'/','rising-stars-shell-01126']]);
+ const html=fs.readFileSync('dist/index.html','utf8');assert.match(html,/data-release="01126"/);
  assert.match(html,/а не текущая/);
 });
 test('Pass chooser can rank recipients by exact affordable legal chance without making a decision',()=>{
@@ -4494,11 +4494,11 @@ test('A stale HTML release cannot replace the last working offline shell',async(
  vm.runInNewContext(source,{URL,self:{location:{origin},addEventListener:(k,f)=>{handlers[k]=f},clients:{claim(){}}},
   fetch:async()=>page(remote),
   caches:{open:async()=>({put:async(url,response)=>{saved=response;written.push(url)}}),
-   match:async()=>saved?.clone(),keys:async()=>['rising-stars-shell-0760','rising-stars-shell-01125'],delete:async key=>removed.push(key)}});
+   match:async()=>saved?.clone(),keys:async()=>['rising-stars-shell-0760','rising-stars-shell-01126'],delete:async key=>removed.push(key)}});
  const event=(type,data={})=>{let work;handlers[type]({...data,waitUntil:x=>{work=x}});return work;};
  await assert.rejects(event('install'),/release mismatch/);assert.deepEqual(written,[]);assert.deepEqual(removed,[]);
  saved=page('0760');await event('message',{data:'offline-copy-status',ports:[{postMessage:x=>answer=x}]});assert.equal(answer.cached,false);
- remote='01125';await event('install');assert.deepEqual(written,[origin+'/']);await event('activate');assert.deepEqual(removed,['rising-stars-shell-0760']);
+ remote='01126';await event('install');assert.deepEqual(written,[origin+'/']);await event('activate');assert.deepEqual(removed,['rising-stars-shell-0760']);
  await event('message',{data:'offline-copy-status',ports:[{postMessage:x=>answer=x}]});assert.equal(answer.cached,true);
 });
 
@@ -5522,7 +5522,7 @@ test('Hosted duel uses distinct invites, concealed choices, atomic turns, reload
  const DB={prepare(text){return {bind(...args){const stmt=sql.prepare(text);return {first:async()=>stmt.get(...args),run:async()=>({meta:{changes:Number(stmt.run(...args).changes)}})};}};}};
  const origin='https://game.example';
  const call=(path,method='GET',token=null,body,from=origin)=>worker.fetch(new Request(origin+path,{method,headers:{...(method==='POST'?{Origin:from}:{}),...(token?{Authorization:'Bearer '+token}:{})},body:body===undefined?undefined:JSON.stringify(body)}),{DB});
- const home=await call('/');assert.match(await home.text(),/data-release="01125"/);
+ const home=await call('/');assert.match(await home.text(),/data-release="01126"/);
  assert.equal((await call('/offline-worker.js')).status,200);assert.equal((await call('/duel-client.js')).status,200);
  assert.equal((await call('/api/duel','POST',null,undefined,'https://other.invalid')).status,403);
  const created=await call('/api/duel','POST');assert.equal(created.status,201);const {id,host,guest}=await created.json(),root='/api/duel/'+id;
@@ -10280,14 +10280,14 @@ test('Checking a release only links to a confirmed newer shell and never mutates
  const root=fs.readFileSync('dist/app.js','utf8'),start=root.indexOf('function releaseFromManifest(');
  const source=root.slice(start,root.indexOf('let installOffer=',start));
  const nodes=Object.fromEntries(['game-update-status','game-update-check','game-update-link','game-release'].map(id=>['#'+id,{isConnected:true,dataset:{release:'0760'}}]));
- let release='01125',fail=false;
+ let release='01126',fail=false;
  const ctx={AbortController,setTimeout,clearTimeout,URL,window:{location:{href:'https://game.example/?intro=1'}},$:key=>nodes[key],
   fetch:async (url,options)=>{assert.equal(url,'/game-release.txt');assert.equal(options.cache,'no-store');assert.equal(options.credentials,'omit');assert.equal(options.redirect,'error');if(fail)throw Error();return new Response(release+'\n',{headers:{'content-type':'text/plain'}});}};
  const run=require('node:vm').runInNewContext(source+';checkGameRelease',ctx);
  await run();assert.equal(nodes['#game-update-link'].href,'/play-current?intro=1');assert.equal(nodes['#game-update-link'].hidden,false);
  ctx.window.location.href='https://game.example/play-current?intro=1&scene=opening';await run();assert.equal(nodes['#game-update-link'].href,'/play-current?intro=1&scene=opening');
  release='0760';await run();assert.equal(nodes['#game-update-link'].hidden,true);assert.match(nodes['#game-update-status'].textContent,/последняя/);
- for(const invalid of ['0759','<small id="game-release" data-release="9999">','10000000','01125 extra']){
+ for(const invalid of ['0759','<small id="game-release" data-release="9999">','10000000','01126 extra']){
   release=invalid;await run();assert.equal(nodes['#game-update-link'].hidden,true);assert.match(nodes['#game-update-status'].textContent,/не изменились/);
  }
  fail=true;await run();assert.equal(nodes['#game-update-link'].hidden,true);assert.match(nodes['#game-update-status'].textContent,/не изменились/);
@@ -10306,7 +10306,7 @@ test('Loading the latest game keeps logic inline and fetches art separately, whi
  assert.equal(direct.status,200);assert.equal(direct.headers.get('cache-control'),'no-store');
  const on=await direct.text(),off=await canonical.text();
  const withoutSmallPortraits=h=>h.replace(/window\.RisingRosterPortraits=\{[^\n]+\};/,'').replace(/window\.RisingDerbyOpeningArt=\{[^\n]+\};\n/,'');
- assert.doesNotMatch(withoutSmallPortraits(on),/data:image\/webp;base64,Ukl/);assert.match(on,/data-release="01125"/);
+ assert.doesNotMatch(withoutSmallPortraits(on),/data:image\/webp;base64,Ukl/);assert.match(on,/data-release="01126"/);
  assert(Buffer.byteLength(off)-Buffer.byteLength(on)>240000);
  const firstMatch=JSON.parse(on.match(/window\.RisingDerbyOpeningArt=(\{[^\n]+\});/)[1]);
  assert.deepEqual(Object.keys(firstMatch),['surround','yard-turf-compact']);
@@ -12395,12 +12395,12 @@ test('Data saver skips first automatic offline download, but the player can requ
 });
 
 test('Explicit offline repair rebuilds only the exact active release for a non-preview tab',async()=>{
- const vm=require('node:vm'),handlers={},origin='https://game.example',html='<small id="game-release" data-release="01125">';
+ const vm=require('node:vm'),handlers={},origin='https://game.example',html='<small id="game-release" data-release="01126">';
  let downloaded=0,cache=null;
  vm.runInNewContext(fs.readFileSync('dist/offline-worker.js','utf8'),{URL,self:{location:{origin},addEventListener:(k,f)=>{handlers[k]=f}},
   fetch:async url=>{assert.equal(url,origin+'/index.html');downloaded++;return new Response(html,{headers:{'content-type':'text/html'}})},
   caches:{match:async()=>cache?.clone(),open:async()=>({put:async(url,r)=>{assert.equal(url,origin+'/');cache=r.clone();}})}});
- const repair=(url,release='01125')=>{let work;const replies=[];
+ const repair=(url,release='01126')=>{let work;const replies=[];
   handlers.message({data:{kind:'offline-copy-install',release},source:{url},ports:[{postMessage:r=>replies.push(r.cached)}],waitUntil:p=>{work=p}});
   return Promise.resolve(work).then(()=>replies);
  };
@@ -13230,15 +13230,26 @@ test('The first derby coaches the actual available pass without submitting it or
 });
 
 test('Normal start reaches a finished derby, keeps selection free, and offers a reason to play the next game',()=>{
- const vm=require('node:vm'),bundle=fs.readFileSync('dist/index.html','utf8'),nodes=new Map();let saved=null;
+ const vm=require('node:vm'),bundle=fs.readFileSync('dist/index.html','utf8'),nodes=new Map();let saved=null,instant=0;
  const node=id=>{if(!nodes.has(id))nodes.set(id,{innerHTML:'',children:[],addEventListener(){},querySelector(){return null},focus(){}});return nodes.get(id)};
- const c=vm.createContext({document:{querySelector:node,body:{classList:{add(){},remove(){}}},addEventListener(){}},location:{search:'',pathname:'/'},localStorage:{getItem:()=>saved,setItem:(_,v)=>{saved=v}},structuredClone,addEventListener(){},requestAnimationFrame(){},clearTimeout(){},setTimeout(){}});
+ const c=vm.createContext({Date:class extends Date{static now(){return instant}},document:{querySelector:node,body:{classList:{add(){},remove(){}}},addEventListener(){}},location:{search:'',pathname:'/'},localStorage:{getItem:()=>saved,setItem:(_,v)=>{saved=v}},structuredClone,addEventListener(){},requestAnimationFrame(){},clearTimeout(){},setTimeout(){}});
  c.window=c;for(const m of bundle.matchAll(/<script>([\s\S]*?)<\/script>/g))vm.runInContext(m[1],c);
  const run=code=>vm.runInContext(code,c),screen=()=>node('#root').innerHTML;
  const tap=id=>{assert(screen().includes('data-action="'+id+'"'),id);run('act('+JSON.stringify(id)+')')};
  run('TurnView.shell=(_host,_match,controls)=>globalThis.matchUI=controls;');
  assert.match(screen(),/Вечер во дворе/);
- for(const a of ['nextOpening','nextOpening','pickFirstBall:borrow','leaveYardRoute','roadAim:left','roadKick:ground','roadAim:right','roadKick:ground','roadAim:middle','roadKick:ground','roadInvite:ren','roadPair:feet','roadPair:right','roadPair:shot','yardSetup:recruit:kai','yardSetup:captain:kai','yardSetup:role:forward','roadMatch:yard'])tap(a);
+ for(const a of ['nextOpening','nextOpening','pickFirstBall:borrow','leaveYardRoute','roadAim:left','roadKick:ground','roadAim:right','roadKick:ground','roadAim:middle','roadKick:ground','roadInvite:ren','roadPair:feet','roadPair:right','roadPair:shot'])tap(a);
+ instant=(Math.imul(run('s.nextMatch')+1,2654435761)^2)>>>0;
+ tap('yardDuoMatch');assert.equal(run('matchUI.restore.m.storyFixture'),'yard-duo');
+ for(let i=0;i<12&&run('matchUI.restore.phase')!=='end';i++){
+  if(run('matchUI.restore.phase')==='half')assert(run('Tactical.half(matchUI.restore)'));
+  else assert(run("(()=>{const g=matchUI.restore,o=Tactical.opts(g).filter(x=>!x.tired&&!x.offside&&!x.returnFlag),a=o.find(x=>x.id==='shot')??o.find(x=>x.id==='run')??o[0];return !!Tactical.commit(g,g.serial,a.id,a.to)&&Tactical.complete(g)})()"));
+  run('matchUI.store(matchUI.restore)');
+ }
+ assert.equal(run('matchUI.done(matchUI.restore)'),0);
+ run('matchUI.exit(true)');
+ assert.match(screen(),/2 : 1[^]+Кай и Дан/);
+ for(const a of ['yardDuoPlan','yardSetup:recruit:kai','yardSetup:captain:kai','yardSetup:role:forward','roadMatch:yard'])tap(a);
  assert.equal(run('matchUI.restore.round'),0);assert.equal(run('matchUI.restore.m.storyFixture'),'yard');
  const before=run('JSON.stringify([matchUI.restore.m.time,matchUI.restore.serial,matchUI.restore.m.events.length])');
  assert(run("Tactical.target(matchUI.restore,matchUI.restore.target)"));
@@ -17343,4 +17354,87 @@ test('A saved teammate preparation can be replayed after restoring the page with
  assert.equal(run('careerStorage().getItem(key)'),raw);
  run("act('roadPair:lead');act('replayFriendHelp')");
  assert.equal(run('s.campaign.solo.lesson'),1);assert.doesNotMatch(screen(),/data-action="replayFriendHelp"|data-pair-help="gate"/);
+});
+
+test('New careers play a real 2×2 before recruitment; exact win, draw and loss change the available roster',()=>{
+ const M=require('./dist/matchsave');
+ const prepare=(flag=true)=>{
+  const s=Story.beginRoad(setup(),flag);assert(Story.pickFirstBall(s,'borrow'));for(const lane of Story.soloTargets)assert(Story.soloShot(s,lane).hit);
+  assert(Story.inviteRoad(s,'ren'));for(const step of ['feet','right','shot'])assert(Story.pairChoice(s,step).ok);
+  return s;
+ };
+ const play=(s,seed,rematch=false)=>{
+  let m=Story.yardDuoMatch(s,rows,seed,rematch),g=Turn.create(m,{short:true,windFlight:1,groundRoll:1,defensiveHandoffRules:2});
+  assert.equal(m.players.length,4);assert.deepEqual(m.players.filter(p=>p.team===0).map(p=>p.id),['P09','P10']);
+  assert(M.begin(s,g,'short'));const original=s.p.map(p=>p.id);
+  for(let i=0;g.phase!=='end'&&i<12;i++){
+   if(g.phase==='half'){assert(Turn.half(g));continue;}
+   if(g.round===3){
+    assert(M.update(s,g));
+    const restored=JSON.parse(JSON.stringify(s));g=M.read(restored).g;
+    assert.equal(JSON.stringify(g),JSON.stringify(M.read(s).g));assert(M.update(s,g));m=g.m;
+   }
+   const options=Turn.opts(g).filter(o=>!o.tired&&!o.offside&&!o.returnFlag);
+   const a=options.find(o=>o.id==='shot')??options.find(o=>o.id==='run')??options[0];
+   assert(a);assert(Turn.commit(g,g.serial,a.id,a.to));assert(Turn.complete(g));
+  }
+  assert.equal(g.phase,'end');assert.equal(g.timeline.length,6);assert(Story.recordYardDuo(s,g));assert(!Story.recordYardDuo(s,g));
+  assert(M.clear(s,m.matchId));assert.deepEqual(s.p.map(p=>p.id),original);
+  return Story.yardDuoResult(s);
+ };
+ assert.equal(Story.roadStage(prepare(false)),'yard-recruit');
+ for(const [seed,kind,score,recruits] of [[2,'win',[2,1],['kai','dan']],[1,'draw',[0,0],['kai']],[7,'loss',[0,1],['dan']]]){
+  const s=prepare();assert.equal(Story.roadStage(s),'yard-duo');assert(!Story.pickYard(s,'recruit','kai'));assert(!Story.chooseYardDuoPlan(s));
+  const actual=play(s,seed);assert.equal(actual.kind,kind);assert.deepEqual(actual.score,score);
+  const saved=JSON.parse(JSON.stringify(s));
+  if(kind==='loss'){
+   assert(actual.canRematch);
+   const retry=structuredClone(saved);retry.nextMatch++;assert.equal(play(retry,1,true).kind,'draw');
+   assert(!Story.yardDuoMatch(retry,rows,2,true));
+  }
+  assert(Story.chooseYardDuoPlan(saved));assert(!Story.chooseYardDuoPlan(saved));
+  assert.equal(Story.roadStage(saved),'yard-recruit');
+  assert.deepEqual(Object.keys(Story.yardDuoRecruitList(saved)),recruits);
+  for(const id of ['kai','dan'].filter(id=>!recruits.includes(id)))assert(!Story.pickYard(saved,'recruit',id));
+  assert(Story.pickYard(saved,'recruit',recruits[0]));assert(Story.pickYard(saved,'captain','ren'));assert(Story.pickYard(saved,'role','forward'));
+  assert.equal(Story.roadFixture(saved,'yard').place,Story.duoPlans[kind].place);
+  const normal=F.match(saved,rows,37);normal.storyFixture='yard';assert(Story.applyYardSetup(saved,normal));
+  assert.equal(normal.yardRecruit,Story.yardRecruits[recruits[0]].player);
+  assert.equal(normal.players.length,22);
+ }
+});
+
+test('Public isolated training flows through the playable 2×2, preserves a saved round and opens recruitment after the result',()=>{
+ const vm=require('node:vm'),bundle=fs.readFileSync('dist/index.html','utf8'),nodes=new Map();
+ const node=id=>{if(!nodes.has(id))nodes.set(id,{innerHTML:'',textContent:'',children:[],addEventListener(){},querySelector(){return null},focus(){}});return nodes.get(id);};
+ const storage={getItem(){assert.fail('read persistent career')},setItem(){assert.fail('wrote persistent career')}};
+ let instant=0;
+ const c=vm.createContext({Date:class extends Date{static now(){return instant}},document:{querySelector:node,body:{classList:{add(){},remove(){}}},addEventListener(){}},location:{search:'?intro=1&scene=training&duo=1',pathname:'/'},localStorage:storage,sessionStorage:storage,structuredClone,addEventListener(){},requestAnimationFrame(){},clearTimeout(){},setTimeout(){}});
+ c.window=c;for(const m of bundle.matchAll(/<script>([\s\S]*?)<\/script>/g))vm.runInContext(m[1],c);
+ const run=code=>vm.runInContext(code,c),screen=()=>node('#root').innerHTML;
+ run("for(const lane of Story.soloTargets)act('roadAim:'+lane),act('roadKick:ground');act('roadInvite:ren');for(const step of ['feet','right','shot'])act('roadPair:'+step)");
+ assert.match(screen(),/Играть 2×2/);assert.doesNotMatch(screen(),/yardSetup:recruit/);
+ instant=(Math.imul(run('s.nextMatch')+1,2654435761)^7)>>>0;
+ run("TurnView.shell=(_host,_m,opts)=>globalThis.matchUI=opts;act('yardDuoMatch')");
+ assert.equal(c.matchUI.restore.m.players.length,4);assert.equal(c.matchUI.restore.m.seed,7);
+ const T=c.Tactical;
+ const step=ui=>{
+  const g=ui.restore;
+  if(g.phase==='half')assert(T.half(g));
+  else{const opts=T.opts(g).filter(o=>!o.tired&&!o.offside&&!o.returnFlag),a=opts.find(o=>o.id==='shot')??opts.find(o=>o.id==='run')??opts[0];
+   assert(T.commit(g,g.serial,a.id,a.to));assert(T.complete(g));}
+  ui.store(g);
+ };
+ step(c.matchUI);step(c.matchUI);
+ const saved=JSON.stringify(c.matchUI.restore);
+ run("s=JSON.parse(careerStorage().getItem(key));act('resumeMatch')");
+ assert.equal(JSON.stringify(c.matchUI.restore),saved);
+ const ui=c.matchUI;for(let i=0;i<12&&ui.restore.phase!=='end';i++)step(ui);
+ assert.equal(ui.restore.phase,'end');assert.equal(ui.done(ui.restore),0);assert.equal(ui.done(ui.restore),0);
+ ui.exit(true);
+ assert.match(screen(),/0 : 1[^]+Принять позднее время[^]+Один реванш/);
+ run("act('yardDuoPlan')");
+ assert.match(screen(),/yardSetup:recruit:dan/);assert.doesNotMatch(screen(),/yardSetup:recruit:kai/);
+ assert.equal(run('s.campaign.yardDuo.games.length'),1);
+ assert.equal(run('s.coins'),1000);
 });

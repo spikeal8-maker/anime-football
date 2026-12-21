@@ -95,7 +95,7 @@ function create(m,opt={}){const g={m,round:0,serial:1,phase:'choose',plan:null,f
  if(opt.energyRules===2&&!opt.short)g.energyRules=2;
  if(opt.weatherRules===1&&!opt.short)F.matchWeatherMind(m);
  if(opt.weatherRules===1&&!opt.short&&m.official&&m.weather==='гроза')g.stormRound=4+(m.seed>>>0)%3;
- if(opt.short&&m.storyFixture!=='street')F.warmup(m);
+ if(opt.short&&!['street','yard-duo'].includes(m.storyFixture))F.warmup(m);
   decide(g);return g
 }
 function plan(g,x,y){
@@ -479,9 +479,9 @@ function opts(g){
    }
   }
   if(receiver)list.push(...receiver.options);
-  if(dist(a,goal)<=openPlayShotRange){
+  if(shotDistance(m,a,goal)<=openPlayShotRange){
    const wall=shotScreen(g,a,goal,enemies), screen={blocker:wall.defender?.id,screenCount:wall.count};
-   const shot=(addK,targetK=0)=>{const d=dist(a,goal);const hit=prob(ef(g,a,'shot')*.75+ef(g,a,'hold')*.14+a.focus*.11-34-d*.85-Math.abs(a.y-34)*.25+addK+targetK-fogShot(g,d));
+   const shot=(addK,targetK=0)=>{const d=shotDistance(m,a,goal);const hit=prob(ef(g,a,'shot')*.75+ef(g,a,'hold')*.14+a.focus*.11-34-d*.85-Math.abs(a.y-34)*.25+addK+targetK-fogShot(g,d));
     const block=wall.defender?prob(ef(g,wall.defender,'tackle')-ef(g,a,'shot')-14+Math.min(3,wall.count-1)*7):0;
     const save=prob(ef(g,keeper(m,1),'save')*.74-ef(g,a,'shot')*.8+d*.25-14-addK);
     return [hit*(1-block)*(1-save),[hit,block,save]]};
@@ -775,13 +775,13 @@ function judge(g,kind,team,point,message){
   const mates=candidates.filter(p=>p.id!==k.id&&p.role!=='GK');
   const sx=dir(m,k),sy=k.y<34?1:-1;
   const short=near(k,mates);
-  if(dist(k,short)>(kind==='throwin'?13:20))
+  if(short&&dist(k,short)>(kind==='throwin'?13:20))
    position(short,{x:clamp(k.x+sx*(kind==='corner'?-10:6),2,103),y:clamp(k.y+sy*9,2,66)});
   const settings={corner:{x:k.x-sx*9,y:34},throwin:{x:clamp(k.x+sx*17,2,103),y:clamp(k.y+sy*10,2,66)}};
   const dst=settings[kind];
   if(dst){
-   const other=near(dst,mates.filter(x=>x.id!==short.id));
-   if(!mates.some(x=>x.id!==short.id&&dist(x,dst)<6))position(other,dst);
+   const other=near(dst,mates.filter(x=>x.id!==short?.id));
+   if(other&&!mates.some(x=>x.id!==short?.id&&dist(x,dst)<6))position(other,dst);
   }
  }
  return g.restart
@@ -808,22 +808,23 @@ function awayRestart(g,o,kind,longRead,defender){
  return note(g,1,restNames[kind],(goLong?'длинная передача':'короткий розыгрыш')+(took?' · наш перехват':' · '+t.name));
 }
 function foul(g,offender,carrier,reckless){
- const card=Ref.sanction(offender,reckless),m=g.m,pk=Ref.penalty(carrier,dir(m,offender));
+ const m=g.m,card=m.storyFixture==='yard-duo'?null:Ref.sanction(offender,reckless),pk=Ref.penalty(carrier,dir(m,offender));
  let desc=(pk?'пенальти':'штрафной')+(card?' · '+offender.name+': '+card:'');
  if(m.official&&reckless&&carrier.team===0&&!m.strains?.length){const risk=F.injuryRisk(carrier,m.weather);if(risk&&rand(g)<risk){m.strains=[carrier.id];carrier.strain=true;desc+=' · '+carrier.name+': повреждение';}}
  judge(g,pk?'pen':'free',carrier.team,carrier,desc);
  return desc
 }
+const shotDistance=(m,a,b)=>dist(a,b)*(m.storyFixture==='yard-duo'?.67:1);
 function replyShotChance(g,o,dst,guard,goalie=keeper(g.m,0)){
  const m=g.m, defenders=side(m,0).filter(p=>p.role!=='GK');
- return prob(ef(g,o,'shot')-.72*ef(g,goalie,'save')-dist(o,dst)*1.08-Plans.read(m.playStyle).defence-(guard==='dome'?26:guard?21:8)-blockOn(o,dst,defenders)*7-(g.weatherFair===1?fogShot(g,dist(o,dst)):0));
+ return prob(ef(g,o,'shot')-.72*ef(g,goalie,'save')-shotDistance(m,o,dst)*1.08-Plans.read(m.playStyle).defence-(guard==='dome'?26:guard?21:8)-blockOn(o,dst,defenders)*7-(g.weatherFair===1?fogShot(g,dist(o,dst)):0));
 }
 function defendingShotChoices(g,options=opts(g)){
  if(g.phase!=='choose'||g.restart)return null;
  const a=active(g),o=own(g),m=g.m;
  if(a?.team!==0||o?.team!==1||!awayCanSpend(g,o,7))return null;
  const goal={x:attackX(m,o),y:34};
- if(dist(o,goal)>=24+Plans.response(m,minutes(g)).shoot)return null;
+ if(shotDistance(m,o,goal)>=24+Plans.response(m,minutes(g)).shoot)return null;
  const choices=options.filter(x=>['cover','close','shadow','retreat'].includes(x.id)&&!x.tired&&x.dst).map(x=>{
   const changed={...a,...x.dst,spent:a.spent+actionEnergy(g,x).actor};
   const view={...g,m:{...m,players:m.players.map(p=>p.id===a.id?changed:p)}};
@@ -844,7 +845,7 @@ function metroCenterScreen(g,actor,receiver){
 }
 function defendLane(g,a,o){
  const m=g.m,play=Plans.response(m,minutes(g)),goal={x:attackX(m,o),y:34};
- if(a.role==='GK'||(dist(o,goal)<24+play.shoot&&awayCanSpend(g,o,7))||!awayCanSpend(g,o,2))return null;
+ if(a.role==='GK'||(shotDistance(m,o,goal)<24+play.shoot&&awayCanSpend(g,o,7))||!awayCanSpend(g,o,2))return null;
  const receiver=awayPassTarget(m,o,side(m,1),awayRunTarget(g,o,play));
  if(!receiver)return null;
  const dx=receiver.x-o.x,dy=receiver.y-o.y,ls=dx*dx+dy*dy;
@@ -880,7 +881,7 @@ function reply(g,guard,anchorId=null,laneRead=null){
     return note(g,1,'Прессинг','мяч остался у нас',k)
    }return note(g,1,'Прессинг','защитник приблизился')
  }
- const defenders=home.filter(p=>p.role!=='GK'),p=near(o,defenders),dst={x:attackX(m,o),y:34},d=dist(o,dst);
+ const defenders=home.filter(p=>p.role!=='GK'),p=near(o,defenders),dst={x:attackX(m,o),y:34},d=shotDistance(m,o,dst);
  if(d<24+play.shoot&&awayCanSpend(g,o,7)){
    const si=replyShotChance(g,o,dst,guard);awaySpend(g,o,7);
    if(rand(g)<si){goal(g,1);return note(g,1,'Удар соперника','гол',si)}

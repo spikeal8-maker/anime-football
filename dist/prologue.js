@@ -958,6 +958,21 @@ window.YardPrologue=(()=>{
    '<details class="yard-pair-routes"'+(routesOpen?' open':'')+'><summary>Линии на поле</summary><p>Номера у линий совпадают с номерами кнопок. Показ линий не выполняет ход.</p></details>'+
    '<details class="yard-pair-hint"><summary>Подсказка</summary><p>'+q.text+'</p></details></div>'+extra+'</div></section>';
  }
+ function duo(friend,hero,result,plan,weather,effects){
+  const sky=yardForecast(weather,effects),title=result?'Кому досталось поле?':'Матч за время на поле';
+  const our=escapeText(hero||'Алекс'),mate=escapeText(friend);
+  const players=player(178,250,'#679fae','yard-duo-hero','',false,'ready')+player(252,257,'#db765d','yard-duo-mate','',false,friend.startsWith('Лео')?'leo':'ren')+
+   player(402,247,'#e38a6c','yard-duo-rival','',false,'rival-a')+player(470,258,'#bc6970','yard-duo-rival','',false,'rival-b');
+  const outcome=result?.kind==='win'?'Марк оставил вам удобное время. Кай и Дан готовы обсудить участие.':
+   result?.kind==='draw'?'Время делят обе пары. На вашу смену придут Кай и Саша.':
+   'Марк забрал удобное время. Дан и Никита могут сыграть позже на запасной площадке.';
+  const next=result?'<p role="status"><strong>'+result.score.join(' : ')+'</strong> · '+outcome+'</p><div class="yard-places"><button data-action="yardDuoPlan" type="button">'+escapeText(plan.label)+'</button>'+
+   (result.canRematch?'<button data-action="yardDuoMatch:rematch" type="button">Один реванш</button>':'')+'</div>':
+   '<p>Марк и Тим уже заняли коробку. Победитель получает удобное время для сбора, при ничьей время делится. Проигравшие могут взять поздний слот или сыграть один реванш.</p><div class="yard-places"><button data-action="yardDuoMatch" type="button">'+icons.shot+'<b>Играть 2×2</b></button></div>';
+  return '<section class="yard-intro yard-kickoff yard-duo-brief" aria-labelledby="yard-title"><div class="yard-window">'+art(true,players,sky.overlay,false,sky.backdrop,true)+
+   '<div class="yard-scrim"></div><div class="yard-title"><span>Глава 01 · '+our+' и '+mate+'</span><h2 id="yard-title" tabindex="-1">'+title+'</h2></div>'+sky.label+'</div>'+
+   '<div class="yard-actions yard-derby-actions">'+next+'</div></section>';
+ }
  function lineup(step,title,ask,list,friend,finish,note,short,chosen,arrival,loan,returned,captain,captainArrival,pairReceipt=null,recruitPreview=null,alias=null,roleStakes=null,canReplayFinish=false){
   const [a,b]=pairXY(finish?.from??[48,68]),[f,g]=pairXY(finish?.friend??[66,60]);
   const [x,y]=finish?pairXY(finish.goal):[a+19,b+19];
@@ -1023,5 +1038,5 @@ window.YardPrologue=(()=>{
    (loan==='available'?'<button type="button" class="yard-give-back quiet" data-action="giveBackYardBall">'+icons.replay+'Вернуть мяч соседу</button>':
     loan==='returned'?'<p class="road-choice-receipt" role="status">Мяч вернулся соседу. На матч команда принесёт свой.</p>'+(returnArt?'':yardReturnReceipt(alias)):'')+'</div></section>';
  }
- return {pitchAthlete,scene,opening,openingPassFrame,openingPassCue,mountOpeningPass,replayOpeningPass,pauseOpeningPass,nameField,openingNarration,openingAudioLabel,workshop,market,borrowedBall,kickoff,district,districtStandings,districtCalendar,cityEntry,cityCoachBrief,cityResult,nationalKickoff,secondClubArrival,seasonClose,aftermath,drill,pair,lineup};
+ return {duo,pitchAthlete,scene,opening,openingPassFrame,openingPassCue,mountOpeningPass,replayOpeningPass,pauseOpeningPass,nameField,openingNarration,openingAudioLabel,workshop,market,borrowedBall,kickoff,district,districtStandings,districtCalendar,cityEntry,cityCoachBrief,cityResult,nationalKickoff,secondClubArrival,seasonClose,aftermath,drill,pair,lineup};
 })();
