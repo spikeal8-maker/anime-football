@@ -1,5 +1,6 @@
 'use strict';
 const yardPreview=typeof location!=='undefined'&&typeof location.search==='string'&&/(?:^|[?&])intro=1(?:&|$)/.test(location.search);
+const citySponsorPreview=yardPreview&&/(?:^|[?&])scene=city-sponsor(?:&|$)/.test(location.search);
 const cityFestivalPreview=yardPreview&&/(?:^|[?&])scene=city-festival(?:&|$)/.test(location.search);
 const rebuildPreview=yardPreview&&/(?:^|[?&])scene=rebuild(?:&|$)/.test(location.search);
 const openingPreview=yardPreview&&/(?:^|[?&])scene=opening(?:&|$)/.test(location.search);
@@ -12,12 +13,12 @@ const derbyOutletFriend=derbyOutletPreview&&/(?:^|[?&])friend=leo(?:&|$)/.test(l
 let openingPreviewSave=null,readPassStart=null,readPassPrevious=null,readPassArchive=[],outletDemoStart=null,outletDemoPrevious=null;
 const trialDerbyScores=new Map();
 const temporaryOpeningStore={getItem:()=>openingPreviewSave,setItem:(key,raw)=>{openingPreviewSave=raw;}};
-const careerStorage=()=>openingPreview||derbyPreview||yardTrainingPreview||yardDuoPreview||rebuildPreview||cityFestivalPreview?temporaryOpeningStore:yardPreview?sessionStorage:localStorage;
+const careerStorage=()=>openingPreview||derbyPreview||yardTrainingPreview||yardDuoPreview||rebuildPreview||cityFestivalPreview||citySponsorPreview?temporaryOpeningStore:yardPreview?sessionStorage:localStorage;
 const F=Football,$=s=>document.querySelector(s),root=$('#root'),tabs=$('#tabs'),rows=ROSTER,key=yardPreview?'rising-stars-prologue-preview-v1':'rising-stars-v1',palette=['#f3c679','#82dccc','#caa5fb','#f39e82','#9fc5ff'];
-let s,tab=rebuildPreview||cityFestivalPreview?'league':'career',d=null,msgId,scene=null,movePin='home',lineSlot=null,offerId=null,marketRole='all',academyTab='training',candidate=null,trialReview=-1,chapterId=null,baseQuote=null,reportId=null;
+let s,tab=rebuildPreview||cityFestivalPreview||citySponsorPreview?'league':'career',d=null,msgId,scene=null,movePin='home',lineSlot=null,offerId=null,marketRole='all',academyTab='training',candidate=null,trialReview=-1,chapterId=null,baseQuote=null,reportId=null;
 function freshCareer(derbyRole='forward'){
  const newStory=()=>Story.beginRoad(F.newCareer(rows),!yardPreview||yardDuoPreview||yardTrainingPreview&&/(?:^|[?&])duo=1(?:&|$)/.test(location.search)),trial=newStory();
- if(cityFestivalPreview){
+ if(cityFestivalPreview||citySponsorPreview){
   delete trial.campaign.solo;
   delete trial.campaign.yardSettings;
   League.ensure(trial);
@@ -27,7 +28,9 @@ function freshCareer(derbyRole='forward'){
    const f=Story.roadFixture(trial,'street');
    if(!f||!road('street',f.districtKey,[0,2]))return newStory();
   }
-  if(!road('street','D-TRY',[1,0])||!Story.cityDecision(trial,'borrow')||!Story.enterCityFestival(trial))return newStory();
+  if(!road('street','D-TRY',[1,0])||!Story.cityDecision(trial,'borrow'))return newStory();
+  if(citySponsorPreview){trial.day=League.next(trial).day;return trial;}
+  if(!Story.enterCityFestival(trial))return newStory();
   const first=League.next(trial),sample={fixture:first.key,matchId:'demo-festival-first-tour',phase:'FINISHED',score:[1,1],weather:first.weather,storyCity:true};
   trial.day=first.day;
   if(!League.record(trial,sample)||!Story.recordCity(trial,sample))return newStory();
@@ -63,7 +66,7 @@ let careerRaw=null;
 try{careerRaw=careerStorage().getItem(key)??null;const q=JSON.parse(careerRaw);if(q?.v===1&&q.p?.length===11)s=q}catch(_){}s??=freshCareer();Story.prepareRoadIntro(s);
 if(yardPreview){
  const back=$('#yard-preview-return');
- if(back){back.href=location.pathname==='/play-current'?'/play-current':'/';if(derbyPreview)back.textContent='Пробное дерби · к своей карьере';if(yardTrainingPreview)back.textContent='Пробная тренировка · к своей карьере';if(yardDuoPreview)back.textContent='Пробный матч 2×2 · к своей карьере';if(rebuildPreview)back.textContent='Пробный сезон · к своей карьере';if(cityFestivalPreview)back.textContent='Пробное событие · к своей карьере';back.hidden=false;}
+ if(back){back.href=location.pathname==='/play-current'?'/play-current':'/';if(derbyPreview)back.textContent='Пробное дерби · к своей карьере';if(yardTrainingPreview)back.textContent='Пробная тренировка · к своей карьере';if(yardDuoPreview)back.textContent='Пробный матч 2×2 · к своей карьере';if(rebuildPreview)back.textContent='Пробный сезон · к своей карьере';if(cityFestivalPreview)back.textContent='Пробное событие · к своей карьере';if(citySponsorPreview)back.textContent='Пробный договор · к своей карьере';back.hidden=false;}
  const online=tabs.querySelector('[data-tab="duel"]');if(online)online.hidden=true;
 }
 const rk={GK:'ВР',DF:'ЗЩ',MF:'ПЗ',FW:'НП'},sn={shot:'Удар',pass:'Пас',dribble:'Дриблинг',tackle:'Отбор',hold:'Контроль',save:'Сейв',pace:'Скорость',endurance:'Выносливость',composure:'Самообладание',focus:'Концентрация'};
@@ -341,6 +344,7 @@ function clearPreparedCareer(){
 }
 let resetIntent=false,resetMessage='';
 function careerResetPanel(){
+ if(citySponsorPreview)return '<div class="career-reset"><h2>Пробный договор</h2><p>Обычная карьера не изменится.</p>'+btn('restartSponsorPreview','Попробовать другой договор','quiet')+'</div>';
  if(cityFestivalPreview)return '<div class="career-reset"><h2>Пробное событие</h2><p>Обычная карьера не изменится.</p>'+btn('restartFestivalPreview','Сыграть решающий тур снова','quiet')+'</div>';
  if(rebuildPreview)return '<div class="career-reset"><h2>Пробный сезон</h2><p>Возвращает к выбору после вылета. Основная карьера не изменится.</p>'+btn('restartRebuildPreview','Сравнить другой план','quiet')+'</div>';
  if(yardTrainingPreview){
@@ -1111,6 +1115,12 @@ function leagueTableStakes(table,division,total,top){
  const down=division>0?boundary('Вылет',at(us.rank>=7?6:7),us.rank>=7?'в зоне':'вне зоны'):'';
  return up||down?'<section class="league-table-stakes" aria-label="Что решает таблица сейчас"><ul>'+up+down+'</ul><small>Осталось туров: '+(total-us.p)+' · Положение на сейчас, не прогноз.</small></section>':'';
 }
+function leagueSponsorPreview(){
+ if(!citySponsorPreview)return '';
+ if(!Story.careerProgression(s)?.cityAccess)return '<p role="status">Не удалось открыть пробный договор. Карьера не изменена.</p>';
+ return '<section class="panel" aria-label="Пробный договор"><b>Пробный спонсорский матч</b><p>Команда уже прошла городской просмотр в примере. Выбери условие «Лавки у двора» и сыграй домашний матч с 0:0. Премия относится только к пробному клубу.</p>'+
+  (!MatchSave.read(s)&&s.league.results.length?btn('restartSponsorPreview','Сравнить другой договор','quiet'):'')+'</section>';
+}
 function leagueFestivalPreview(){
  if(!cityFestivalPreview)return '';
  if(!s.campaign?.cityFestival)return '<section class="panel"><p>Не удалось открыть пробное событие. Обычная карьера не изменена.</p></section>';
@@ -1162,7 +1172,7 @@ const fbox=f?'<div class="fixture-card"><div class="eyebrow">'+(can?'Матч д
  (can?leagueLineupPreview()+'<p class="rehearsal">Тур засчитывается только после финального свистка.</p>':'<p class="rehearsal">'+(l.mission.day===s.day?'План дня выполнен.':'План дня: '+dayType+' · награда 50 ◈.')+'</p>')+'</div>':result;
 const played=l.results.length,total=League.rounds(l).length;
 const progress='<div class="season-progress"><label for="season-progress">Сыграно туров: '+played+' из '+total+'</label><progress id="season-progress" value="'+played+'" max="'+total+'"></progress></div>';
-root.innerHTML='<div class="subhead"><div class="eyebrow">Карьера клуба · Сезон '+l.number+'</div><h1>'+stage.name+'</h1></div>'+leagueRebuildPreview()+leagueFestivalPreview()+seasonNav(false)+'<div class="season-grid"><div class="vstack">'+(!MatchSave.read(s)?cityFestivalCard()+citySponsorCard(f):'')+'<section class="panel season-fixture">'+leagueRebuildReceipt(l)+intlSponsorResult(l)+(Stadium.guestSeason(s)?'<p class="road-choice-receipt" data-city-guest-season>Гостевой сезон: клуб получает половину выручки с домашних матчей лиги. Матчевые премии и очки обычные.</p>':'')+fbox+guestGateLine(Stadium.guestGateForecast(s,f),'forecast')+'</section>'+worldPathCard()+worldYardLegacyCard()+'<section class="panel"><h2>Турнирная таблица</h2>'+progress+leagueTableStakes(table,l.level,total,League.ladder.length-1)+'<table class="standings"><thead><tr><th scope="col">№</th><th scope="col">Клуб</th><th scope="col" title="Матчи">И</th><th scope="col" title="Победы">В</th><th scope="col" title="Ничьи">Н</th><th scope="col" title="Поражения">П</th><th scope="col" title="Разница голов">РГ</th><th scope="col" title="Очки">О</th></tr></thead><tbody>'+table.map(x=>'<tr class="'+(x.id==='ray'?'us':'')+'"><th scope="row">'+(x.p?x.rank:'·')+'</th><td>'+x.name+(x.p&&zone(x)?' <span class="league-zone">'+zone(x)+'</span>':'')+'</td><td>'+x.p+'</td><td>'+x.w+'</td><td>'+x.d+'</td><td>'+x.l+'</td><td>'+((x.gd>0?'+':'')+x.gd)+'</td><td class="pts">'+x.pts+'</td></tr>').join('')+'</tbody></table><p class="form-guide">Победа 3 · ничья 1 · поражение 0. Два первых поднимаются, два последних вылетают, если есть соседняя лига. При равенстве: разница голов, забитые мячи, личные встречи.</p><details class="form-details"><summary>Ступени карьеры</summary>'+ladder+'</details></section></div><section class="panel"><h2>Календарь</h2><div class="calendar">'+League.rounds(l).map((_,i)=>{const a=League.fixture(l,i),r=l.results[i],g=r?.matches[0],rep=MatchReport.leagueReport(s,l,r);return '<details class="'+(f?.index===i?'next-fixture':'')+'"'+(f?.index===i||rep?.id===calendarReportId&&rep?' open':'')+'><summary><span class="calendar-fixture"><b>'+a.round+'.</b> '+a.opponent.name+'</span><span class="calendar-score">'+(g?g.goalsHome+':'+g.goalsAway:'день '+a.day)+'</span></summary><div class="calendar-extra">'+(a.home==='ray'?'Дома':'В гостях')+' · '+a.venue+(a.place?' · '+a.place:'')+' · '+(r?(F.weather[r.weather]?cap(r.weather):'Погода не записана'):'Прогноз: '+cap(a.weather)+' ('+F.forecastSeason(a.day)+')')+(r?'<ul>'+r.matches.map(z=>'<li>'+League.club(z.home).name+' '+z.goalsHome+':'+z.goalsAway+' '+League.club(z.away).name+'</li>').join('')+'</ul>':'')+(rep?btn('openCalendarReport:'+i,'Протокол тура','quiet'):'')+'</div></details>'}).join('')+'</div>'+'</section></div>'+clubBudget()+trophyCabinet()+networkTeaser()+seasonArchive()}
+root.innerHTML='<div class="subhead"><div class="eyebrow">Карьера клуба · Сезон '+l.number+'</div><h1>'+stage.name+'</h1></div>'+leagueRebuildPreview()+leagueFestivalPreview()+leagueSponsorPreview()+seasonNav(false)+'<div class="season-grid"><div class="vstack">'+(!MatchSave.read(s)?(citySponsorPreview?'':cityFestivalCard())+citySponsorCard(f):'')+'<section class="panel season-fixture">'+leagueRebuildReceipt(l)+intlSponsorResult(l)+(Stadium.guestSeason(s)?'<p class="road-choice-receipt" data-city-guest-season>Гостевой сезон: клуб получает половину выручки с домашних матчей лиги. Матчевые премии и очки обычные.</p>':'')+fbox+guestGateLine(Stadium.guestGateForecast(s,f),'forecast')+'</section>'+worldPathCard()+worldYardLegacyCard()+'<section class="panel"><h2>Турнирная таблица</h2>'+progress+leagueTableStakes(table,l.level,total,League.ladder.length-1)+'<table class="standings"><thead><tr><th scope="col">№</th><th scope="col">Клуб</th><th scope="col" title="Матчи">И</th><th scope="col" title="Победы">В</th><th scope="col" title="Ничьи">Н</th><th scope="col" title="Поражения">П</th><th scope="col" title="Разница голов">РГ</th><th scope="col" title="Очки">О</th></tr></thead><tbody>'+table.map(x=>'<tr class="'+(x.id==='ray'?'us':'')+'"><th scope="row">'+(x.p?x.rank:'·')+'</th><td>'+x.name+(x.p&&zone(x)?' <span class="league-zone">'+zone(x)+'</span>':'')+'</td><td>'+x.p+'</td><td>'+x.w+'</td><td>'+x.d+'</td><td>'+x.l+'</td><td>'+((x.gd>0?'+':'')+x.gd)+'</td><td class="pts">'+x.pts+'</td></tr>').join('')+'</tbody></table><p class="form-guide">Победа 3 · ничья 1 · поражение 0. Два первых поднимаются, два последних вылетают, если есть соседняя лига. При равенстве: разница голов, забитые мячи, личные встречи.</p><details class="form-details"><summary>Ступени карьеры</summary>'+ladder+'</details></section></div><section class="panel"><h2>Календарь</h2><div class="calendar">'+League.rounds(l).map((_,i)=>{const a=League.fixture(l,i),r=l.results[i],g=r?.matches[0],rep=MatchReport.leagueReport(s,l,r);return '<details class="'+(f?.index===i?'next-fixture':'')+'"'+(f?.index===i||rep?.id===calendarReportId&&rep?' open':'')+'><summary><span class="calendar-fixture"><b>'+a.round+'.</b> '+a.opponent.name+'</span><span class="calendar-score">'+(g?g.goalsHome+':'+g.goalsAway:'день '+a.day)+'</span></summary><div class="calendar-extra">'+(a.home==='ray'?'Дома':'В гостях')+' · '+a.venue+(a.place?' · '+a.place:'')+' · '+(r?(F.weather[r.weather]?cap(r.weather):'Погода не записана'):'Прогноз: '+cap(a.weather)+' ('+F.forecastSeason(a.day)+')')+(r?'<ul>'+r.matches.map(z=>'<li>'+League.club(z.home).name+' '+z.goalsHome+':'+z.goalsAway+' '+League.club(z.away).name+'</li>').join('')+'</ul>':'')+(rep?btn('openCalendarReport:'+i,'Протокол тура','quiet'):'')+'</div></details>'}).join('')+'</div>'+'</section></div>'+clubBudget()+trophyCabinet()+networkTeaser()+seasonArchive()}
 function leagueRecoveryDay(){
  if(!League.available(s)||WorldFinal.available(s)||Squad.matchPlan(s,s.formation,true))return null;
  const eligible=Squad.pool(s).filter(p=>!Squad.suspension(s,p.id));
@@ -3743,11 +3753,11 @@ if(k==='roadCity'&&tab==='career'&&!MatchSave.read(s)){
  if(Story.cityDecision(next,v)){if(save(next)){s=next;render();$('.yard-city .yard-places button')?.focus({preventScroll:true});}else toast('Не удалось сохранить решение клуба.');}
  return
 }
-if(k==='restartFestivalPreview'&&cityFestivalPreview&&!MatchSave.read(s)&&!TurnView.active()){
+if((k==='restartSponsorPreview'&&citySponsorPreview||k==='restartFestivalPreview'&&cityFestivalPreview)&&!MatchSave.read(s)&&!TurnView.active()){
  const next=freshCareer();next.presentation=Presentation.read(s);Squad.ensure(next);
  if(!save(next))return;
  s=next;d=null;scene=null;reportId=null;chapterId=null;lineSlot=null;nav('league');
- $('#city-festival-title')?.focus();return;
+ (citySponsorPreview?$('[data-action="citySponsor:team"]'):$('#city-festival-title'))?.focus();return;
 }
 if(k==='restartRebuildPreview'&&rebuildPreview&&!MatchSave.read(s)&&!TurnView.active()){
  const next=freshCareer();next.presentation=Presentation.read(s);
