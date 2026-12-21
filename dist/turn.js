@@ -194,14 +194,20 @@ function yardReadPenalty(g,a,b){
   (turn.actorId===a.id&&turn.completedPass.to===b.id||turn.actorId===b.id&&turn.completedPass.to===a.id);
  return g.timeline.slice(-2).every(matches)?0.08:0;
 }
+function passWeatherRoll(g){
+ return g.groundRoll===1?Math.sqrt(F.weather['солнце'].roll/(F.weather[g.m.weather]?.roll??F.weather['солнце'].roll)):1;
+}
+function leadPoint(g,a,b,roll){
+ return {x:clamp(b.x+dir(g.m,a)*5.5*roll,1.3,103.7),y:b.y};
+}
 function passing(g,a,b){
  const m=g.m,style=Plans.read(m.playStyle),enemies=side(m,1),foe=near(a,enemies),metres=dist(a,b),forward=(b.x-a.x)*dir(m,a);
  const crowded=enemies.filter(x=>dist(x,b)<5).length;
  // Rolling ground balls travel farther on wet grass and stop earlier in snow.
- const weatherRoll=g.groundRoll===1?Math.sqrt(F.weather['солнце'].roll/(F.weather[m.weather]?.roll??F.weather['солнце'].roll)):1;
+ const weatherRoll=passWeatherRoll(g);
  // The match ball changes rolling lead distance, not the player's skills or the ordinary short pass.
  const roll=weatherRoll*(m.storyFixture==='yard'?F.yardBallRoll(g.yardBall):1);
- const route=blockOn(a,b,enemies),rx=clamp(b.x+dir(m,a)*5.5*roll,1.3,103.7), q={x:rx,y:b.y};const late=blockOn(a,q,enemies);
+ const route=blockOn(a,b,enemies),q=leadPoint(g,a,b,roll);const late=blockOn(a,q,enemies);
  const flag=Ref.offside(g.m.ball,b,enemies,dir(m,a),g.restart?.kind||'');
  const command=(id,label,p, extra={})=>({id,label,p,to:b.id,offside:flag,...extra});
  const restart=g.restart?.kind, drift=windFlight(g,a,b),airRoute=drift?blockOn(a,drift.landing,enemies):route;
@@ -338,7 +344,7 @@ function directPassLane(g){
  return {offside:r.offside,from:{x:a.x,y:a.y},to:{x:receiver.x,y:receiver.y},
   ...(read>0?{read:{penalty:read,spot:{x:a.x+(receiver.x-a.x)*.53,y:a.y+(receiver.y-a.y)*.53}}}:{}),
   ...(bypass?{bypass:{landing:{...bypass.landing},bonus:bypass.patternBypass}}:{}),
-  ...(ballRoute?{ballRoute:{landing:{...ballRoute.landing},covered:ballRoute.blocks>0}}:{}),
+  ...(ballRoute?{ballRoute:{landing:{...ballRoute.landing},ordinary:leadPoint(g,a,receiver,passWeatherRoll(g)),covered:ballRoute.blocks>0}}:{}),
   blockers:blockersOn(a,receiver,side(g.m,1)).map(x=>({id:x.id,name:x.name,x:x.x,y:x.y}))};
 }
 const openPassFilter=g=>g?.openPassFilter===true;

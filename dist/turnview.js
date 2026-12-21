@@ -1253,6 +1253,13 @@ function drawBypassPass(c,p,lane,contrast=false){
  if(covered){
   c.beginPath();c.moveTo(x-4,y-4);c.lineTo(x+4,y+4);c.moveTo(x+4,y-4);c.lineTo(x-4,y+4);c.stroke();
  }
+ if(route.ordinary&&Math.abs(route.ordinary.x-landing.x)>.05){
+  const [ox,oy]=p.v(route.ordinary.x,route.ordinary.y),ax=x-ox,ay=y-oy,d=Math.hypot(ax,ay);
+  if(d>=3){const px=-ay/d,py=ax/d;
+   c.setLineDash([]);c.beginPath();c.moveTo(ox-px*5,oy-py*5);c.lineTo(ox+px*5,oy+py*5);
+   c.strokeStyle='#243332';c.lineWidth=4;c.stroke();c.strokeStyle=contrast?'#fff':'#fff0c1';c.lineWidth=1.6;c.stroke();
+  }
+ }
  c.restore();
  return true;
 }
@@ -1750,6 +1757,9 @@ function ui(){
   (nextPage?'<span class="match-page-label" aria-hidden="true">'+(paging.page+1)+'/'+paging.total+'</span>':'')+nextPage+extraToggle+'</div></div>';
  const directions=(!g.restart&&!R.picker&&!variants)?'<div id="turn-direction" class="match-direction"'+(R.movePad||g.plan?'':' hidden')+'>'+pad+distLabel+'</div>':'';
  const restartAims=!variants&&g.restart?.kind==='free'&&shots.length;
+ const ballShift=lane?.ballRoute?Number(Math.abs(lane.ballRoute.landing.x-lane.ballRoute.ordinary.x).toFixed(1)):0;
+ const ballHint=ballShift&&!R.picker?'<p class="pass-route-hint">Пас на ход: с этим мячом точка приёма сдвинута на '+
+  ballShift.toLocaleString('ru-RU')+' м '+(g.yardBall==='buy'?'дальше':'ближе')+'. Поперечная отметка показывает обычный мяч.</p>':'';
 
  const readCue=!R.picker&&lane?.read?readLaneCue(g,lane,act):'';
  const yardCue=aimedStrike?'':defenderForecast&&!variants?'Соперник может пробить. Шанс гола зависит от твоей позиции.':firstPass?'Выбери, что важнее: сохранить мяч, продвинуться или сыграть на партнёра. Соперник ответит только после твоего действия.':!R.picker?yardMatchCue(g,R.visibleMoves,act,variants):'';
@@ -1768,7 +1778,7 @@ function ui(){
   (!aimedStrike&&!variants&&!restartAims&&shotButtons?'<div class="match-aim-strip">'+shotButtons+'</div>':'')+(aimedStrike?'':shotHint)+distanceHint+
   (g.restart||R.picker||R.moreActions||aimedStrike?'':'<p class="match-keys" aria-label="Горячие клавиши"><kbd>Q</kbd> '+(attacking?'адресат':'защитник')+(quick.some(x=>quickShortcut(x)==='E')?' · <kbd>E</kbd> '+(quick.some(x=>passKeyReady(g,x))?'пас':'выбрать адресата'):'')+(quick.some(x=>quickShortcut(x)==='R')?' · <kbd>R</kbd> удар':'')+(g.plan?' · <kbd>Пробел</kbd> движение':'')+'</p>')+
 
-  '<div id="turn-analysis" class="turn-extras"'+(R.analysis&&!variants?'':' hidden')+'><p class="turn-context-hint">'+(R.hint||desc)+'</p>'+(g.restart?.kind==='pen'?'':'<div class="turn-choicebar turn-tools">'+button('profile',R.profile?'Скрыть карточку':'Карточка игрока','turn-pick')+'</div>')+movement+moveLegend+(retreat&&!R.picker?'<p class="turn-move-preview">□ Голубая линия: отход на '+Math.round(retreat.d*10)/10+' м к своим воротам.</p>':'')+(shadow&&!R.picker?'<p class="turn-move-preview">○ Зелёная линия: сопровождение, позиция со стороны ворот.</p>':'')+rhythm+(anchor&&!R.picker?'<p class="turn-move-preview anchor-preview"><span><b aria-hidden="true">△</b> Якорь I: позиция в '+Math.round(anchor.metres*10)/10+' м. Не отбирает мяч сразу.</span></p>':'')+(lane&&!lane.offside&&lane.blockers.length?'<p class="pass-route-hint">Прямую линию закрывают: <b>'+lane.blockers.map(x=>buttonText(x.name)).join(', ')+'</b>. Можно выбрать другой пас.</p>':'')+(receive?'<p class="pass-route-hint">Пас на ход: пунктир отмечает точку приёма в '+Math.round(receive.metres)+' м впереди.</p>':'')+(act.some(x=>x.id==='header')?'<p class="pair-hint"><b>Мяч после навеса:</b> можно пробить головой этим ходом.</p>':'')+(gust&&!R.picker?'<p class="pass-route-hint">Ветер: ромб показывает, где принять верховой пас. Снос '+Number(gust.metres.toFixed(1)).toLocaleString('ru-RU')+' м.</p>':'')+(fog&&!R.picker?'<p class="pass-route-hint">Туман: пунктирный круг показывает '+fog.passRange+' м. '+(fog.outside?'Адресат дальше круга, пас менее точен. ':'За кругом пас менее точен. ')+'Удары сложнее с расстояния больше '+fog.shotRange+' м.</p>':'')+pairHint+profile+(g.restart?.kind==='pen'?'':'<button class="turn-pick turn-odds-toggle" data-turn="odds" aria-expanded="'+(R.odds===true)+'">'+(R.odds?'Скрыть объяснение':'Из чего складывается шанс?')+'</button>'+(R.odds?oddsPanel(g,act):''))+'</div>';
+  '<div id="turn-analysis" class="turn-extras"'+(R.analysis&&!variants?'':' hidden')+'><p class="turn-context-hint">'+(R.hint||desc)+'</p>'+(g.restart?.kind==='pen'?'':'<div class="turn-choicebar turn-tools">'+button('profile',R.profile?'Скрыть карточку':'Карточка игрока','turn-pick')+'</div>')+movement+moveLegend+(retreat&&!R.picker?'<p class="turn-move-preview">□ Голубая линия: отход на '+Math.round(retreat.d*10)/10+' м к своим воротам.</p>':'')+(shadow&&!R.picker?'<p class="turn-move-preview">○ Зелёная линия: сопровождение, позиция со стороны ворот.</p>':'')+rhythm+(anchor&&!R.picker?'<p class="turn-move-preview anchor-preview"><span><b aria-hidden="true">△</b> Якорь I: позиция в '+Math.round(anchor.metres*10)/10+' м. Не отбирает мяч сразу.</span></p>':'')+(lane&&!lane.offside&&lane.blockers.length?'<p class="pass-route-hint">Прямую линию закрывают: <b>'+lane.blockers.map(x=>buttonText(x.name)).join(', ')+'</b>. Можно выбрать другой пас.</p>':'')+ballHint+(receive?'<p class="pass-route-hint">Пас на ход: пунктир отмечает точку приёма в '+Math.round(receive.metres)+' м впереди.</p>':'')+(act.some(x=>x.id==='header')?'<p class="pair-hint"><b>Мяч после навеса:</b> можно пробить головой этим ходом.</p>':'')+(gust&&!R.picker?'<p class="pass-route-hint">Ветер: ромб показывает, где принять верховой пас. Снос '+Number(gust.metres.toFixed(1)).toLocaleString('ru-RU')+' м.</p>':'')+(fog&&!R.picker?'<p class="pass-route-hint">Туман: пунктирный круг показывает '+fog.passRange+' м. '+(fog.outside?'Адресат дальше круга, пас менее точен. ':'За кругом пас менее точен. ')+'Удары сложнее с расстояния больше '+fog.shotRange+' м.</p>':'')+pairHint+profile+(g.restart?.kind==='pen'?'':'<button class="turn-pick turn-odds-toggle" data-turn="odds" aria-expanded="'+(R.odds===true)+'">'+(R.odds?'Скрыть объяснение':'Из чего складывается шанс?')+'</button>'+(R.odds?oddsPanel(g,act):''))+'</div>';
 
  }else if(g.phase==='show'){
   P.innerHTML='<div class="turn-info"><strong>Розыгрыш · ход '+g.round+'</strong><small>Сначала твоё действие, затем ответ соперника. Следующий ход ждёт выбора.</small></div>';
