@@ -861,9 +861,13 @@ function leagueLineupPreview(w=League.next(s)?.weather??s.weather){
  const changes=plan.slots.flatMap((slot,i)=>slot.id===wanted[i].id?[]:[{from:wanted[i].p,to:slot.p,role:slot.role}]);
  return '<details class="form-details lineup-preview"><summary>Кто выйдет на поле · 11 игроков'+(changes.length?' · замен: '+changes.length:'')+'</summary>'+
  (changes.length?'<ul>'+changes.map(({from,to,role})=>'<li>'+reportEscape(from.name)+' → <b>'+reportEscape(to.name)+'</b> · '+(F.inRehab(from,s.day)?'травма':'дисквалификация')+(to.role!==role?' · не родная позиция':'')+'</li>').join('')+'</ul>':'<p>Выйдет выбранный стартовый состав.</p>')+
- map+'<p class="muted">Обводка: зелёная — кураж, янтарная — риск. ↔ — вынужденная замена. Условия рассчитаны для погоды матча.</p><ol class="lineup-state-list">'+view.map((item,i)=>'<li><b>№'+item.number+'</b> '+rk[item.role]+' · '+reportEscape(item.name)+' <small>· энергия '+item.energy+'%</small>'+
+ map+'<p class="muted">Обводка: зелёная — кураж, янтарная — риск. ↔ — вынужденная замена. Условия рассчитаны для погоды матча.</p><ol class="lineup-state-list">'+view.map((item,i)=>{
+ const comparison=item.states.some(q=>q.id==='exhausted')?Squad.recoveryReplacement(s,i,w):null;
+ return '<li><b>№'+item.number+'</b> '+rk[item.role]+' · '+reportEscape(item.name)+' <small>· энергия '+item.energy+'%</small>'+
   (item.states.length?'<small class="lineup-state-label" data-tone="'+item.tone+'">'+item.states.map(q=>q.label).join(' · ')+'</small>':'')+lineupWeather(plan.slots[i].p,w)+
-  (item.states.some(q=>q.id==='exhausted')&&Squad.recoveryReplacement(s,i,w)?btn('lineupRest:'+i,'Сравнить со свежим запасным','quiet lineup-rest'):'')+'</li>').join('')+'</ol></details>';
+  (comparison?btn('lineupRest:'+i,'Сравнить: '+reportEscape(comparison.in.name),'quiet lineup-rest')+
+   '<small>Запасной: энергия '+fmt(comparison.in.energy)+'% · рейтинг на эту погоду '+fmt(F.profileRating(comparison.in,w))+'</small>':'')+'</li>';
+ }).join('')+'</ol></details>';
 }
 let worldCareerPage=0,seasonBookPage=0,seasonBookHighlight=null,calendarReportId=null,cityRoleReportId=null,nationalDebutReportId=null;
 function olderSeasonArchive(){

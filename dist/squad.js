@@ -141,8 +141,9 @@ function recoveryReplacement(s,index,w){
  const occupied=new Set([...wanted,...plan.slots].map(p=>p.id));
  const best=pool(s).filter(p=>p.role===out.role&&!occupied.has(p.id)&&!matchBlocked(s,p,true)&&p.energy>=50&&p.energy-out.p.energy>=25)
   .filter(p=>!F.playingStates(p,w).some(x=>['exhausted','anxious','low-drive'].includes(x.id)))
-  .sort((a,b)=>b.energy-a.energy||a.id.localeCompare(b.id))[0];
- return best?{out:out.p,in:best,index}:null;
+  .map(p=>({p,rating:F.profileRating(p,w)}))
+  .sort((a,b)=>b.rating-a.rating||b.p.energy-a.p.energy||a.p.id.localeCompare(b.p.id))[0];
+ return best?{out:out.p,in:best.p,index}:null;
 }
 function discipline(s,m,kind){
  if(!['league','cup','world'].includes(kind)||m.phase!=='FINISHED'||!m.matchId)return false;
