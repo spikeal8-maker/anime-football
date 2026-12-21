@@ -6,14 +6,39 @@
   {name:'Большая Аврора',seats:4600,price:4400,gates:180}
  ];
  const level=s=>Number.isInteger(s.stadiumLevel)&&levels[s.stadiumLevel]?s.stadiumLevel:0;
- function guestSeason(s){
-  const l=s.league,c=s.campaign,r=c?.results?.street,k=c?.district?.knockout?.at(-1);
+ function guestAdmission(s){
+  const c=s.campaign,r=c?.results?.street,k=c?.district?.knockout?.at(-1);
   const loss=score=>Array.isArray(score)&&score.length===2&&score.every(n=>Number.isSafeInteger(n)&&n>=0)&&score[0]<score[1];
-  return l?.version===1&&l.number===1&&l.level===0&&c?.district?.state==='done'&&c.district.finish==='trial'&&
+  return c?.district?.state==='done'&&c.district.finish==='trial'&&
    r?.key==='D-TRY'&&r.guestSeason===1&&r.qualification==='trial'&&r.outcome==='loss'&&typeof r.matchId==='string'&&r.matchId.length>0&&
    k?.key===r.key&&k.matchId===r.matchId&&k.outcome==='loss'&&k.penalties==null&&r.penalties==null&&loss(k.score)&&loss(r.score)&&r.score.every((v,i)=>v===k.score[i]);
  }
- const guestFixture=(s,f)=>guestSeason(s)&&f?.home==='ray'&&typeof f.key==='string'&&/^L1-R(?:[1-9]|1[0-4])$/.test(f.key);
+ const guestSeason=s=>s.league?.version===1&&s.league.number===1&&s.league.level===0&&guestAdmission(s);
+ const guestKey=k=>typeof k==='string'&&/^L1-R(?:[1-9]|1[0-4])$/.test(k);
+ const guestFixture=(s,f)=>guestSeason(s)&&f?.home==='ray'&&guestKey(f.key);
+ function guestGateForecast(s,f){
+  const gross=levels[level(s)].gates;
+  return guestFixture(s,f)?{gross,coins:Math.floor(gross/2)}:null;
+ }
+ function guestGateRows(s){
+  if(!guestAdmission(s)||!Array.isArray(s.gateHistory))return [];
+  const known=new Map(),duplicates=new Set();
+  for(const x of s.gateHistory){
+   if(!guestKey(x?.key)||x.guestShare!==50)continue;
+   if(known.has(x.key)){duplicates.add(x.key);continue;}
+   known.set(x.key,x);
+  }
+  return [...known.values()].filter(x=>!duplicates.has(x.key)&&typeof x.matchId==='string'&&x.matchId.length>0&&
+   Number.isSafeInteger(x.gross)&&x.gross>0&&x.gross<=100000&&x.coins===Math.floor(x.gross/2));
+ }
+ function guestGateReceipt(s,report){
+  if(report?.kind!=='league'||report.season!==1)return null;
+  return guestGateRows(s).find(x=>x.matchId===report.id&&x.key===report.fixture)??null;
+ }
+ function guestGateTotal(s){
+  const rows=guestGateRows(s);
+  return rows.length?{count:rows.length,coins:rows.reduce((n,x)=>n+x.coins,0),gross:rows.reduce((n,x)=>n+x.gross,0)}:null;
+ }
  function upgradeQuote(s,fixtures){
   const current=level(s),next=levels[current+1];
   if(!next)return null;
@@ -58,8 +83,8 @@
   if(!k||f.home!=='ray'||t?.fixture!==k||!n||m.phase!=='FINISHED'||(m.fixture??m.cupKey)!==k||(s.gateHistory||[]).some(x=>x.key===k))return 0;
   const guest=t.guestShare===50&&guestFixture(s,f)&&m.fixture===k,coins=guest?Math.floor(n.gates/2):n.gates;
   if(F.postCoins(s,coins,guest?'Выручка трибун · гостевой сезон':'Выручка трибун','match')!==coins)return 0;
-  s.gateHistory??=[];s.gateHistory.push({key:k,coins,seats:n.seats,...(guest?{guestShare:50}:{})});
+  s.gateHistory??=[];s.gateHistory.push({key:k,coins,seats:n.seats,...(guest?{guestShare:50,gross:n.gates,matchId:m.matchId}:{})});
   m.gateIncome=coins;return coins;
  }
- return {levels,level,guestSeason,upgradeQuote,improve,snapshot,fixtureLight,kickoffMinute,lightProfile,crowdSupport,standProfile,settle};
+ return {levels,level,guestSeason,guestGateForecast,guestGateReceipt,guestGateTotal,upgradeQuote,improve,snapshot,fixtureLight,kickoffMinute,lightProfile,crowdSupport,standProfile,settle};
 });

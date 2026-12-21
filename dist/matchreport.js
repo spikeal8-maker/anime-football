@@ -46,6 +46,7 @@ function record(s,g,kind){
   const prep=awayPreparation(m.awayPrep);
   if(prep&&row?.key===m.fixture&&row?.matchId===m.matchId&&match&&match.goalsAway===m.score[0]&&match.goalsHome===m.score[1])report.awayPreparation=prep;
  }
+ if(kind==='league'&&m.official===true&&s.league?.results?.at(-1)?.matchId===m.matchId&&s.league.results.at(-1).key===m.fixture)report.fixture=m.fixture;
  if(kind==='yard'||kind==='district')report.home='Двор Рэя';
  if(club){report.home=m.homeName;report.networkKey=m.networkKey;}
  if(kind==='yard'&&m.yardRoleGoalRule===1&&['FW','MF'].includes(m.yardRole)){
