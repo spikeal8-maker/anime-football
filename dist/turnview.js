@@ -1566,16 +1566,19 @@ function yardRoleCallout(g,personal,replay){
 function previousReadPassText(g,record){
  if(g.readPassDemo!==true||g.round!==2||!record||record.matchId!==g.m.matchId||
     typeof record.label!=='string'||typeof record.result!=='string'||![0,1].includes(record.owner))return '';
- const score=Array.isArray(record.score)&&record.score.length===2&&record.score.every(n=>Number.isSafeInteger(n)&&n>=0)?' · счёт '+record.score.join(' : '):'';
- return 'Прошлый ход: '+record.label+' · '+record.result+' · мяч '+(record.owner===0?'у нас':'у соперника')+score+'.';
+ return 'Прошлый ход: '+record.label+' · '+record.result+' · мяч '+(record.owner===0?'у нас':'у соперника')+practiceScore(record.score)+'.';
+}
+function practiceScore(score){
+ return Array.isArray(score)&&score.length===2&&score.every(n=>Number.isSafeInteger(n)&&n>=0)?' · счёт '+score.join(' : '):'';
 }
 function readPassComparison(g,record,team){
  if(g.readPassDemo!==true||g.round!==3||!['choose','half'].includes(g.phase))return [];
  const previous=previousReadPassText({...g,round:2},record);
  const now=g.timeline?.at(-1)?.our;
  if(!previous||!now||typeof now.label!=='string'||typeof now.result!=='string'||![0,1].includes(team))return [];
- if(now.label===record.label&&now.result===record.result&&team===record.owner)return [previous,'Тот же выбор дал тот же результат.'];
- return [previous,'Текущий ход: '+now.label+' · '+now.result+' · мяч '+(team===0?'у нас':'у соперника')+'.'];
+ const score=practiceScore(g.m.score),sameScore=practiceScore(record.score)===score;
+ if(now.label===record.label&&now.result===record.result&&team===record.owner&&sameScore)return [previous,'Тот же выбор дал тот же результат.'];
+ return [previous,'Текущий ход: '+now.label+' · '+now.result+' · мяч '+(team===0?'у нас':'у соперника')+score+'.'];
 }
 function actionScore(g,clock){
  const team=T.own(g)?.team;
