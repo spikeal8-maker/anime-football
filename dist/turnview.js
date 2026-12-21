@@ -269,6 +269,12 @@ function derbyTradeoff(g,move){
  }
  return {title:(move.id==='loft'?'Верхом · ':'Пас · ')+name,note:(move.id==='loft'?'Через линию защиты':move.patternPenalty?'Соперник прочитал повтор · −'+Math.round(move.patternPenalty*100)+' п. п.':'Партнёр примет в ноги')+suffix};
 }
+function defensiveTradeText(g,forecast,move){
+ if(!forecast||forecast.id!==move.id||move.tired||!Number.isFinite(forecast.chance))return null;
+ const energy=T.actionEnergy(g,move).actor;
+ const amount=Number.isFinite(energy)&&energy>0?' · −'+Number(energy.toFixed(2)).toLocaleString('ru-RU')+' энергии':'';
+ return (forecast.id==='close'?'◇ ':'')+'Гол соперника: '+Math.round(forecast.chance*100)+'%'+amount;
+}
 function attackDirection(g,portrait){
  if(g?.phase!=='choose'||g.extension||g.restart?.kind==='pen')return null;
  if(g.m?.half!==1&&g.m?.half!==2)return null;
@@ -1679,8 +1685,8 @@ function ui(){
    (x.tired?' · мало энергии':energyLabel(x))+(x.patternPenalty?' · соперник прочитал два последних паса · −'+Math.round(x.patternPenalty*100)+' п. п.':'')+(x.patternBypass?' · в свободную зону мимо защитника · +'+Math.round(x.patternBypass*100)+' п. п.':'')+(x.foulOnMiss?' · фол '+Math.round((1-x.p)*x.foulOnMiss*100)+'%':'')+
    (x.rhythmBonus?' · Ритм I':'')+(x.linkRhythmBonus?' · Ритм III':'')+(x.pressureRhythmBonus?' · Ритм II':'')+(x.yardFinishBonus?' · Удар после связки':'')+(x.willBonus?' · Воля I':'')+(x.linkWillBonus?' · Воля III':'')+(x.pressureWillBonus?' · Воля II':'')+(x.experienceBonus?' · Опыт I':'')+(x.linkExperienceBonus?' · Опыт III':'')+(x.pressureExperienceBonus?' · Опыт II':'')+(x.balanceBonus?' · Баланс I':'')+(x.pressureBalanceBonus?' · Баланс II':'')+(x.linkFocusBonus?' · Фокус III':'')+(x.pressureFocusBonus?' · Фокус II':'')+(chance==='ОФС'?' · офсайд':chance==='Позиция'?'':' · шанс '+Math.round(x.p*100)+'%');
   const forecast=defenderForecast?.choices.find(q=>q.id===x.id);
-  const defensiveNote=forecast?(forecast.id==='close'?'◇ ':'')+'Гол соперника: '+Math.round(forecast.chance*100)+'%':null;
-  const label=buttonText(full+(defensiveNote?' · '+defensiveNote:'')),candidate=quickShortcut(x);
+  const defensiveNote=defensiveTradeText(g,forecast,x);
+  const label=buttonText(full+(defensiveNote?' · Гол соперника: '+Math.round(forecast.chance*100)+'%':'')),candidate=quickShortcut(x);
   const shortcut=!R.moreActions&&candidate&&!R.visibleMoves.slice(0,i).some(o=>quickShortcut(o)===candidate)?candidate:'';
   const trade=!variants?(derbyTradeoff(g,x)??(defensiveNote?{title:short,note:defensiveNote}:null)):null;
   const word=trade?.title??(R.moreActions?x.label:short);
