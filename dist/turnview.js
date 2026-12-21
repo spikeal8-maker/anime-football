@@ -1571,6 +1571,11 @@ function readPassComparison(g,record,team){
 }
 function actionScore(g,clock){
  const team=T.own(g)?.team;
+ return '<p class="turn-panel-score"><span>Счёт <b>'+g.m.score.join(' : ')+'</b></span><span>'+buttonText(clock)+'</span>'+(team===0||team===1?'<span>Мяч: '+(team===0?'у нас':'у соперника')+'</span>':'')+'</p>';
+}
+function readPassExtras(g){
+ if(g.readPassDemo!==true||R?.manual||R?.review)return '';
+ const team=T.own(g)?.team;
  const previous=g.readPassDemo===true?previousReadPassText(g,R?.opts?.previousReadPass):'';
  const compare=g.readPassDemo===true?readPassComparison(g,R?.opts?.previousReadPass,team):[];
  const archive=(previous||compare.length)&&Array.isArray(R?.opts?.readPassArchive)?R.opts.readPassArchive.slice(-2)
@@ -1578,7 +1583,9 @@ function actionScore(g,clock){
  const older=archive.length?'<details class="yard-match-cue"><summary>Более ранние попытки ('+archive.length+')</summary>'+
   '<ol>'+archive.map(x=>'<li>'+buttonText(x)+'</li>').join('')+'</ol></details>':'';
  const retry=g.readPassDemo===true&&g.round===3&&['choose','half'].includes(g.phase)&&R?.opts?.retryReadPass&&!R.manual&&!R.review?button('retryReadPass','Сравнить другой ход','quiet'):'';
- return '<p class="turn-panel-score"><span>Счёт <b>'+g.m.score.join(' : ')+'</b></span><span>'+buttonText(clock)+'</span>'+(team===0||team===1?'<span>Мяч: '+(team===0?'у нас':'у соперника')+'</span>':'')+'</p>'+(previous?'<p class="yard-match-cue" role="status">'+buttonText(previous)+'</p>':'')+(compare.length?'<p class="yard-match-cue" role="status">'+compare.map(buttonText).join('<br>')+'</p>':'')+older+retry;
+ const receipt=previous?'<p>'+buttonText(previous)+'</p>':compare.length?'<p>'+compare.map(buttonText).join('<br>')+'</p>':'';
+ return retry||receipt||older?'<div class="read-pass-tools">'+retry+
+  (receipt||older?'<details class="yard-match-cue"><summary>Что вышло в прошлых попытках</summary>'+receipt+older+'</details>':'')+'</div>':'';
 }
 function syncMatchWeather(g,lookup){
  const w=g.m.weather,c=Object.hasOwn(F.weather,w)?F.weather[w]:null;
@@ -1772,9 +1779,9 @@ function ui(){
  const districtCue=opts.districtObjective?.(g)??(!R.picker&&!aimedStrike?opts.networkObjective?.(g):null)??cityDebutCue??(personal&&!yardCue&&!aimedStrike&&!R.picker&&!personal.done&&personal.known?'Задача дерби: '+personal.label.toLowerCase():null);
  const scoutHint=districtCue&&opts.districtPassPending?.(g)&&!R.picker?
    (attacking?(a.id==='P09'?'Выбери партнёра и отдай пас.':'Отдай мяч №9: следующий точный пас должен сделать он.'):'Сначала верни мяч команде.'):'';
- P.innerHTML=actionScore(g,clock)+(districtCue?'<p class="district-live-cue" role="status">'+buttonText(districtCue)+(scoutHint?' <small>'+buttonText(scoutHint)+'</small>':'')+'</p>':'')+(yardCue?'<p class="yard-match-cue" role="status">'+buttonText(yardCue)+'</p>':'')+(R.playError?'<p role="alert">Ход не сохранился. Можно повторить действие.</p>':'')+restartDisplay(g.restart)+toolbar+readCue+directions+(restartAims?'<div class="match-restart-aims">'+shotButtons+'</div>':'')+
+ P.innerHTML=actionScore(g,clock)+(districtCue?'<p class="district-live-cue" role="status">'+buttonText(districtCue)+(scoutHint?' <small>'+buttonText(scoutHint)+'</small>':'')+'</p>':'')+(yardCue?'<p class="yard-match-cue" role="status">'+buttonText(yardCue)+'</p>':'')+(R.playError?'<p role="alert">Ход не сохранился. Можно повторить действие.</p>':'')+restartDisplay(g.restart)+toolbar+directions+(restartAims?'<div class="match-restart-aims">'+shotButtons+'</div>':'')+
   '<div class="turn-live-actions">'+(R.picker?'<section class="turn-picker" aria-label="'+pickText+'"><h3>'+(R.nearby?'Игроки рядом':pickText)+'</h3>'+(R.nearby?'<p class="muted">'+(R.nearby.length===1?'Этому игроку сейчас нельзя отдать пас.'+(alternative?' Можешь выбрать другого здесь.':''):'Точки пересеклись. Выбери игрока по номеру и имени.')+'</p>':'')+targetFilters+'<div class="turn-player-grid">'+(list||'<p class="muted">Открытых адресатов нет. Посмотри все варианты.</p>')+'</div>'+(R.nearby?button('allTargets','Показать всех','quiet'):'')+'</section>': aimedStrike?derbyAimDock(shotAimButtons,command(aimedStrike,0),shotHint,R.aimError):'<div id="match-command-list" class="turn-buttons match-command-grid'+(R.moreActions?' match-variants':'')+'">'+
-   R.visibleMoves.map(command).join('')+'</div>')+'</div>'+
+   R.visibleMoves.map(command).join('')+'</div>')+'</div>'+readCue+(!R.picker&&!aimedStrike?readPassExtras(g):'')+
   (!aimedStrike&&!variants&&!restartAims&&shotButtons?'<div class="match-aim-strip">'+shotButtons+'</div>':'')+(aimedStrike?'':shotHint)+distanceHint+
   (g.restart||R.picker||R.moreActions||aimedStrike?'':'<p class="match-keys" aria-label="Горячие клавиши"><kbd>Q</kbd> '+(attacking?'адресат':'защитник')+(quick.some(x=>quickShortcut(x)==='E')?' · <kbd>E</kbd> '+(quick.some(x=>passKeyReady(g,x))?'пас':'выбрать адресата'):'')+(quick.some(x=>quickShortcut(x)==='R')?' · <kbd>R</kbd> удар':'')+(g.plan?' · <kbd>Пробел</kbd> движение':'')+'</p>')+
 
@@ -1817,7 +1824,7 @@ function ui(){
   const tools=show?'<nav class="half-tabs" aria-label="Подготовка второго тайма">'+tabButton('tactic','aim','Тактика')+tabButton('subs','people','Замены '+(3-m.subs.length))+tabButton('captain','hold','Капитан',!!leader)+'</nav>':districtBreak||networkBreak?'<nav class="half-tabs district-half-tab" aria-label="Подготовка второго тайма">'+tabButton('tactic','aim','Сменить тактику')+'</nav>':'';
   const content=R.halfView==='tactic'?tactic+shapeChoice:R.halfView==='subs'?saved+options:R.halfView==='captain'?captain:'';
   const networkCue=opts.networkObjective?.(g);
-  P.innerHTML=(networkCue?'<p class="district-live-cue" role="status">'+buttonText(networkCue)+'</p>':'')+'<div class="half-dock">'+(R.breakError?'<p role="alert">Не удалось сохранить. Перерыв и состав не изменились; повтори действие.</p>':'')+'<div class="half-heading"><div class="turn-info"><strong>Перерыв</strong><small>'+(show||districtBreak||networkBreak?'Тактика: '+cur.name:'Команды меняются воротами.')+'</small></div>'+button('half',g.extra?'Второй дополнительный тайм':'Второй тайм','primary')+'</div>'+tools+'</div>'+
+  P.innerHTML=(networkCue?'<p class="district-live-cue" role="status">'+buttonText(networkCue)+'</p>':'')+'<div class="half-dock">'+(R.breakError?'<p role="alert">Не удалось сохранить. Перерыв и состав не изменились; повтори действие.</p>':'')+'<div class="half-heading"><div class="turn-info"><strong>Перерыв</strong><small>'+(show||districtBreak||networkBreak?'Тактика: '+cur.name:'Команды меняются воротами.')+'</small></div>'+button('half',g.extra?'Второй дополнительный тайм':'Второй тайм','primary')+'</div>'+tools+readPassExtras(g)+'</div>'+
    (content?'<div class="half-options">'+content+'</div>':'<p class="half-rest">'+(!g.short&&!g.extra?'При выходе на поле игроки первого тайма восстановят до 15 энергии.':'После перерыва команды меняются воротами.')+'</p>');
 
  }else if(g.phase==='end'){
