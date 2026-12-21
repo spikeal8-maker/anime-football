@@ -118,7 +118,14 @@ function submitOnlineField(z,seat,c){
  if(z.turn%2!==0||Math.floor(z.turn/2)%2!==seat)return false;
  const draft=structuredClone(z);
  if(!submitField(draft,0,c))return false;
- const first=draft.last;delete draft.hint;
+ const first=draft.last,hint=z.hint,played=draft.events?.at(-1);
+ const followed=hint?.turn===c.turn&&hint.seat===1-seat&&(
+  hint.type==='pass'&&c.action==='pass'&&c.target===hint.player||
+  hint.type==='press'&&['move','take'].includes(c.action)&&c.actor===hint.player);
+ const suggested=followed&&z.players.find(p=>p.id===hint.player&&p.side===0);
+ if(suggested&&played?.turn===draft.turn&&played.side===0)
+  played.usedHint={type:hint.type,number:suggested.number};
+ delete draft.hint;
  if(!draft.done&&!defendOrAttack(draft))return false;
  draft.last=first+(draft.last!==first?' Ответ ИИ: '+draft.last:'');
  Object.assign(z,draft);return true;

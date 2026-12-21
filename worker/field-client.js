@@ -253,8 +253,14 @@
      !Number.isInteger(state.turn)||state.turn<1||state.turn>28)return [];
   const labels={move:'Движение',pass:'Пас',shot:'Удар',take:'Отбор',hold:'Удержание'};
   if(!state.events.every((e,i)=>e&&e.turn===i+1&&[0,1].includes(e.side)&&Object.hasOwn(labels,e.action)&&typeof e.line==='string'&&e.line.length>0&&e.line.length<=220))return [];
-  return state.events.map(e=>({key:e.turn,label:(state.coop?'Раунд '+displayedTurn(e.turn-1,true)+(e.side?' · ИИ':' · Вы'):'Ход '+e.turn)+
-   ' · '+labels[e.action],line:e.line}));
+  return state.events.map(e=>{
+   const hint=state.coop&&!e.side?e.usedHint:null;
+   const known=hint&&Number.isInteger(hint.number)&&hint.number>=1&&hint.number<=11&&(
+    hint.type==='pass'&&e.action==='pass'||hint.type==='press'&&['move','take'].includes(e.action));
+   const note=known?' По подсказке товарища: '+(hint.type==='pass'?'пас на №':'защищался №')+hint.number+'.':'';
+   return {key:e.turn,label:(state.coop?'Раунд '+displayedTurn(e.turn-1,true)+(e.side?' · ИИ':' · Вы'):'Ход '+e.turn)+
+    ' · '+labels[e.action],line:e.line+note};
+  });
  }
  function renderFieldJournal(state){
   const details=$('field-journal'),list=$('field-events'),rows=fieldJournal(state);
