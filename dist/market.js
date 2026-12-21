@@ -11,13 +11,29 @@ const roster=[
 const find=id=>roster.find(x=>x.id===id);
 const signed=(s,id)=>!!Squad.known(s,id)||Squad.loaned(s,id);
 const salePrice=o=>Math.floor(o.fee*.65);
+function cityTrialBuyCredit(s,id){
+ const q=s.campaign?.cityTrialLoan,r=q?.receipt,o=find(id),l=s.league;
+ const row=Array.isArray(l?.results)?l.results.find(x=>x.key===q?.fixture&&x.matchId===r?.matchId):null;
+ if(q?.id!==id||r?.played!==true||r.creditUsed||!o||l?.number!==1||!row||
+    q.fee!==Math.ceil(o.fee*.12))return 0;
+ return q.fee;
+}
+function cityTrialLoanReport(s,r){
+ const q=s.campaign?.cityTrialLoan,z=q?.receipt,o=find(q?.id);
+ if(!z||!o||r?.id!==z.matchId||r.kind!=='league'||r.fixture!==q.fixture||r.partial!==false||
+    typeof z.played!=='boolean'||q.fee!==Math.ceil(o.fee*.12))return null;
+ return {id:q.id,name:o.row[1],fee:q.fee,round:q.round,played:z.played,
+  contributions:z.played?Object.entries(debutStats(z.stats)).map(([k,count])=>({label:debutFields[k],count})):[]};
+}
 function quote(s,id){
  const o=find(id);if(!o)return null;
  if(signed(s,id))return {ok:false,reason:Squad.loaned(s,id)?'Игрок в аренде':'Уже в клубе',fee:o.fee};
  if(s.day<o.day)return {ok:false,reason:'Доступен с '+o.day+'-го дня',fee:o.fee};
  if(Squad.contractCount(s)>=limit)return {ok:false,reason:'Нет свободного места в составе',fee:o.fee};
- if(!Number.isSafeInteger(s.coins)||s.coins<o.fee)return {ok:false,reason:'Не хватает '+Math.max(0,o.fee-s.coins)+' ◈',fee:o.fee};
- return {ok:true,fee:o.fee};
+ const credit=cityTrialBuyCredit(s,id),fee=o.fee-credit;
+ const terms={fee,...(credit?{credit,original:o.fee}:{})};
+ if(!Number.isSafeInteger(s.coins)||s.coins<fee)return {ok:false,reason:'Не хватает '+Math.max(0,fee-s.coins)+' ◈',...terms};
+ return {ok:true,...terms};
 }
 function cityShortlist(s,academy,friendId,requestedRole){
  if(!s.campaign?.results?.city)return null;
@@ -73,7 +89,10 @@ function cityRecruitDebut(s,r=cityRecruit(s)){
 function sign(s,id){
  const q=quote(s,id);if(!q?.ok)return null;
  const o=find(id),p={...F.profile(o.row),last:s.day,potential:o.potential};
- Squad.ensure(s);F.postCoins(s,-q.fee,'Контракт · '+p.name,'market');s.reserve.push(p);
+ Squad.ensure(s);
+ if(F.postCoins(s,-q.fee,'Контракт · '+p.name,'market')!==-q.fee)return null;
+ if(q.credit)s.campaign.cityTrialLoan.receipt.creditUsed=true;
+ s.reserve.push(p);
  record(s,o,'in',q.fee);return p;
 }
 function cityTrialLoanOffer(s,id,fixture){
@@ -127,5 +146,5 @@ function record(s,o,type,fee){
  s.marketHistory=s.marketHistory.slice(0,30);
  F.log(s,(type==='in'?'Подписан ':'Продан ')+o.row[1]+' · '+fee+' ◈');
 }
-return {limit,roster,find,signed,quote,cityShortlist,cityRecruit,recordCityRecruit,cityRecruitDebut,recordCityRecruitDebut,cityTrialLoanOffer,takeCityTrialLoan,finishCityTrialLoan,sign,exitQuote,sell};
+return {limit,roster,find,signed,quote,cityShortlist,cityRecruit,recordCityRecruit,cityRecruitDebut,recordCityRecruitDebut,cityTrialLoanOffer,takeCityTrialLoan,finishCityTrialLoan,cityTrialLoanReport,cityTrialBuyCredit,sign,exitQuote,sell};
 });
