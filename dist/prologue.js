@@ -882,14 +882,15 @@ window.YardPrologue=(()=>{
   const faceLeft=initialRun?ox<fx:style==='lead'&&friend.player==='P06'?fx<fx0:false;
   const pose=(x,y,x0,y0,kit,cls,name,illustration,left=false,atlas='')=>'<g data-pair-face="'+(left?'left':'right')+'" style="--yard-run-x:'+(x0-x)+'px;--yard-run-y:'+(y0-y)+'px">'+player(x,y,kit,cls,labelAtFeet(name),false,illustration,'',atlas)+'</g>';
   const token='<g transform="translate('+bx+' '+by+')"><g class="yard-pair-ball" style="--yard-from-x:'+(px-bx)+'px;--yard-from-y:'+(py-by)+'px"><ellipse cy="6" rx="7" ry="2" fill="#172720" opacity=".5"/>'+ballFace+'</g></g>';
-  const map={feet:[fx,fy+18],lead:[ox,oy],left:[ax-73,ay+5],right:[ax+73,ay+5],centre:[336,ay+7],shot:[ox,oy],layoff:[fx,fy+18],hold:[bx,by+21]};
+  const map={feet:[fx,fy+18],lead:q.leadTarget?pairGroundXY(q.leadTarget):[ox,oy],left:[ax-73,ay+5],right:[ax+73,ay+5],centre:[336,ay+7],shot:[ox,oy],layoff:[fx,fy+18],hold:[bx,by+21]};
   const points=q.choices.filter(([id])=>Object.hasOwn(map,id)).map(([id])=>({
    id,xy:['right','left'].includes(id)&&id===q.answer?[ox,oy]:map[id]
   }));
   const replay=style&&!short?'<button class="yard-pair-replay" type="button" data-action="replayYardPair" aria-label="Повторить анимацию передачи" title="Показать передачу ещё раз">'+icons.replay+'<span>Повтор</span></button>':'';
   const failed=typeof feedback==='string'&&q.choices.some(([id])=>id===feedback)?feedback:null;
   const failedPoint=failed&&points.find(p=>p.id===failed)?.xy;
-  const failedPath=failedPoint&&!short&&(failed==='feet'||failed==='lead')?'<g transform="translate('+bx+' '+by+')" aria-hidden="true"><g class="yard-pair-error-ball" style="--yard-miss-x:'+(Math.round((failedPoint[0]-bx)*.62))+'px;--yard-miss-y:'+(Math.round((failedPoint[1]-by)*.62))+'px">'+ballFace+'</g></g>':'';
+  const missTravel=failed==='lead'&&q.leadTarget?1:.62;
+  const failedPath=failedPoint&&!short&&(failed==='feet'||failed==='lead')?'<g transform="translate('+bx+' '+by+')" aria-hidden="true"><g class="yard-pair-error-ball" style="--yard-miss-x:'+(Math.round((failedPoint[0]-bx)*missTravel))+'px;--yard-miss-y:'+(Math.round((failedPoint[1]-by)*missTravel))+'px">'+ballFace+'</g></g>':'';
   const missHint=failed==='feet'?'Лео уже бежит: пас в ноги отстаёт. Попробуй отдать на ход.':
    failed==='lead'?'Товарищ ждёт мяч на месте. Попробуй короткий пас в ноги.':
    failed==='hold'?'Удержание не завершает связку. Пробей сам или отдай под удар.':
