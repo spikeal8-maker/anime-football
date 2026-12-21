@@ -1994,3 +1994,6 @@ body:has(#root>.story-opening):not(:has(#yard-mobile-nav[aria-expanded=true]))>#
 .yard-goal-credit{display:flex;flex-wrap:wrap;gap:.22rem .45rem;align-items:center;margin:.26rem 0;color:#e8f4c9;font-size:.81rem}
 .yard-goal-credit p{margin:0}.yard-goal-credit button{min-height:44px}
 .yard-lineup .yard-role-stake{display:block;color:#ffdea6;font-size:.73rem;line-height:1.2}
+
+.yard-technique-progress{display:flex;flex-wrap:wrap;gap:.12rem .55rem;margin:.24rem 0 0;color:#e5e9d8;font-size:.81rem;line-height:1.28}
+.yard-technique-progress span{color:#c4d2bc}

@@ -735,7 +735,7 @@ window.YardPrologue=(()=>{
    '<g class="yard-handoff-orb"><ellipse cy="2" rx="7.5" ry="2" fill="#172922" opacity=".6"/><g class="yard-handoff-spin"><circle r="7.6" fill="#fff3cf" stroke="#3f4d45" stroke-width="1"/>'+balls+'</g></g>'+
    '<g transform="translate(230 313)"><path class="yard-handoff-contact" d="M-9 1l-9 3M8 1l9 3M1-4l5-5" fill="none" stroke="#ffdda0" stroke-width="1.5" stroke-linecap="round"/></g></g>';
  }
- function drill(goals,aim,target,labels,last,invite,short,origin,arrival,ballId,steps,volume=0,friendPreviews=null,introduced=false,resumedShot=null,weather=null,weatherFX=true,alias=null,tactics=null,mastery=null,playedLayout=null){
+ function drill(goals,aim,target,labels,last,invite,short,origin,arrival,ballId,steps,volume=0,friendPreviews=null,introduced=false,resumedShot=null,weather=null,weatherFX=true,alias=null,tactics=null,mastery=null,playedLayout=null,technique=null){
   const sky=yardForecast(weather,weatherFX);
   const borrowed=arrival==='borrow'&&!short&&!last&&!aim&&!invite;
   const ownArrival=(arrival==='repair'||arrival==='buy')&&ballId===arrival&&!short&&!last&&!aim&&!invite;
@@ -806,6 +806,8 @@ window.YardPrologue=(()=>{
    mastery?.choices?'<div class="solo-mastery"><p>Ты забил низом и верхом. Что закрепить?</p><div class="row">'+Object.entries(mastery.choices).map(([id,q])=>
      '<button type="button" class="quiet" data-action="soloMastery:'+id+'">'+escapeText(q.label)+' +'+(q.after-q.before)+'</button>').join('')+'</div></div>':'';
   const objective=finished?'Выбери друга: вместе отработаете передачи для дерби.':'Забей трижды, чтобы позвать друга.';
+  const techniques=!finished&&tactics&&technique?.reachable?'<p class="yard-technique-progress"><b>Дополнительно: +1 к удару или контролю</b><span>'+
+   [['ground','Гол низом'],['loft','Гол верхом']].map(([id,label])=>label+': '+(technique.styles.includes(id)?'есть':'ещё нет')).join(' · ')+'</span></p>':'';
   const rules=!finished&&tactics?'<details class="yard-drill-help"><summary>Как бить</summary><p>Низом бей в свободный угол, верхом перебрасывай барьер. Не бей во вратаря. Если забьёшь обоими способами, сможешь улучшить удар или контроль мяча.'+
    (drift?' Ветер сносит верховой удар '+(drift>0?'вправо':'влево')+'; низовой не сносит.':'')+'</p></details>':'';
   return '<section class="yard-intro yard-drill'+(borrowed?' yard-ball-arrived':'')+(ownArrival?' yard-own-ball-arrived':'')+(finished?' yard-invitation':'')+(!finished&&lastLane&&!short?' yard-reset-ball':'')+(finished&&lastLane&&last.hit?' yard-invitation-arrival':'')+(short?' yard-short':'')+'" aria-labelledby="yard-title"><div class="yard-window"'+ballLook(ballId)+' data-shot="'+(lastLane?(last.hit?'hit':'miss'):'ready')+'"'+(['ground','loft'].includes(last?.style)?' data-shot-style="'+last.style+'"':'')+' style="--yard-end-x:'+x+'px;--yard-end-y:'+y+'px"'+reaction+netHit+'>'+art(true,'',sky.overlay+(borrowed?handoff():choiceArt+carry)+blockers+path+draftArc+kickContact,false,sky.backdrop,true)+'<div class="yard-scrim"></div>'+
@@ -817,7 +819,7 @@ window.YardPrologue=(()=>{
    '<div class="yard-drill-bar"><div class="yard-drill-progress"><p class="yard-training-goal" id="yard-training-goal">'+objective+'</p><b aria-label="Попадания: '+goals+' из 3">'+goals+'/3</b></div>'+
    '<div class="yard-drill-controls">'+control+(finished||tactics?'':'<button type="button" data-action="roadKick" class="yard-kick"'+(!aim?' disabled hidden':'')+'>'+icons.shot+'<span>Удар</span></button>')+'</div>'+
    '<div class="yard-drill-feedback"><p role="status" class="yard-drill-cue"><strong>'+instruction+'</strong><small>'+cue+(savedNote?' · '+savedNote:'')+'</small></p>'+
-   (!short&&lastLane&&!finished?'<button class="yard-drill-replay" type="button" data-action="replayYardShot" aria-label="Повторить анимацию последнего удара" title="Повторить анимацию удара">'+icons.replay+'</button>':'')+'</div>'+rules+'</div>'+
+   (!short&&lastLane&&!finished?'<button class="yard-drill-replay" type="button" data-action="replayYardShot" aria-label="Повторить анимацию последнего удара" title="Повторить анимацию удара">'+icons.replay+'</button>':'')+'</div>'+techniques+rules+'</div>'+
    (finished?'<div class="yard-drill-next">'+skillChoice+choices+'</div>':'')+
    '<p class="yard-reader">'+origin+(borrowed?(alias?' Ты подходишь, сосед подкатывает тебе мяч.':' Алекс подбегает, сосед подкатывает ему мяч.'):ownArrival?(alias?' Ты ставишь мяч перед воротами.':' Алекс ставит свой мяч перед воротами.'):readyBall?' Рен подбирает откатившийся мяч, а Лео выбегает на свободное место.':'')+(finished?' Теперь выбери товарища.':tactics?' Сравни расположение вратаря и барьера, затем выбери направление и тип удара.':' Выбери зону цели и нажми «Удар».')+'</p></section>';
  }
