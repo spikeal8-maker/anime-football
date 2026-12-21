@@ -198,10 +198,8 @@ function yardMatchCue(g,options,allOptions=options,expanded=false){
    return 'Защитник читает пас в ноги ('+pc(feet)+'). Пас на ход обходит его ('+pc(lead)+').'+
     (visible.includes(lead)?'':' Пас на ход есть в других действиях.');
   }
-  if(g.readPassDemo===true&&feet){
-   const alternate=T.receiverChoices(g,null,true,'chance').find(x=>x.id!==g.target&&x.best);
-   if(alternate)return 'Защитник читает повторный пас ('+Math.round(feet.p*100)+'%). Сравни его со свободной передачей к №'+(F.get(g.m,alternate.id)?.number??'')+'.';
-  }
+  const alternate=feet&&readDemoAlternative(g);
+  if(alternate)return 'Защитник читает повторный пас ('+Math.round(feet.p*100)+'%). Свободный №'+alternate.number+' · '+Math.round(alternate.chance*100)+'% на точный пас.';
   const pass=visible.find(usable);
   if(pass)return early?'Нажми «'+((expanded?pass.label:quickText[pass.id]?.[1])??pass.label??'Пас')+'» для передачи':'';
   if(all.some(usable))return 'Передача этому партнёру есть в других действиях';
@@ -220,6 +218,12 @@ function yardMatchCue(g,options,allOptions=options,expanded=false){
  if(distance&&ready('run'))return 'Для удара ещё '+Math.ceil(distance.needed)+' м к воротам. Продвинься с мячом или сыграй пасом.';
  if(all.some(x=>x.id==='shot'&&x.tired))return 'До ворот достаёшь, но на удар не хватает сил.';
  return early?'Коснись партнёра для паса или свободного места для движения':'';
+}
+function readDemoAlternative(g){
+ if(g?.readPassDemo!==true||g.round!==2||g.phase!=='choose'||!g.target||!T.directPassLane(g)?.read)return null;
+ const r=T.receiverChoices(g,null,true,'chance').find(x=>x.id!==g.target&&x.best&&!x.best.offside&&!x.best.returnFlag);
+ const p=r&&F.get(g.m,r.id);
+ return p&&Number.isFinite(r.best.p)?{id:p.id,number:p.number,chance:r.best.p}:null;
 }
 function yardKickoffGuide(g,moves){
  if(g.m?.storyFixture!=='yard'||g.phase!=='choose'||g.round!==0||g.serial!==1||g.restart&&g.restart.kind!=='kickoff'||!g.target||T.own(g)?.team!==0)return null;
@@ -1345,6 +1349,7 @@ function paint(ambient=false){
  const q=R.m.players.filter(p=>!p.sentOff).map(p=>({...p,...s.p[p.id]})).sort((a,b)=>p.v(a.x,a.y)[1]-p.v(b.x,b.y)[1]);
  const target=hints?.target??null;
  if(picking&&R.picker)drawAlternativeMarker(c,p,q,R.alternativeTarget,R.opts.presentation?.contrast);
+ else if(picking&&R.readDemoTarget)drawAlternativeMarker(c,p,q,R.readDemoTarget,R.opts.presentation?.contrast);
  for(const x of q){sprite(c,p,x,x.id===s.who,x.id===s.owner,s.gait?.[x.id],s.poses?.[x.id],picking&&ambience>0?(1+Math.sin(ambience*3+x.slot*.73+x.team*1.2))/2:0);}
  yardCaptainBadge(c,p,q,R.m,R.opts.presentation?.contrast);
  // Read the phase snapshot, not the already-committed roster, while replaying.
@@ -1517,7 +1522,7 @@ function blockedPassAlternative(g,nearby){
 }
 function ui(){
  if(!R)return;const {g,m,opts}=R,a=T.active(g),o=T.own(g),P=R.panel;const feed=byId('turn-feed');
- R.alternativeTarget=null;
+ R.alternativeTarget=null;R.readDemoTarget=null;
  syncMatchWeather(g,byId);syncFieldStep(g,byId);syncAttackDirection(R);
  const paneKey=[g.serial,g.phase,R.manual,!!R.review,R.picker,!!R.nearby].join(':');
  if(R.paneKey!==paneKey){if(P.parentElement)P.parentElement.scrollTop=0;R.paneKey=paneKey;}
@@ -1570,6 +1575,7 @@ function ui(){
   const targets=attacking?T.receiverChoices(g,R.nearby,R.openTargets&&!R.nearby,R.nearby?'distance':R.targetOrder):[];
   const alternative=attacking&&R.picker?blockedPassAlternative(g,R.nearby):null;
   R.alternativeTarget=alternative?.id??null;
+  R.readDemoTarget=!R.picker&&attacking?readDemoAlternative(g)?.id??null:null;
   const passTargets=alternative?[...targets,alternative]:targets;
   const list=attacking?passTargets.map(z=>{
    const p=F.get(m,z.id),best=z.best;
