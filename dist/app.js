@@ -704,6 +704,20 @@ function cityArrivalDistrict(){
   Object.entries(cityFirstStops).map(([id,[label,note]])=>'<div>'+btn('cityArrivalRoute:'+id,label,'quiet')+'<small>'+note+'</small></div>').join('')+
   '</div><p class="muted">Это твой локальный город. Общая карта с другими клубами пока не открыта.</p></section>';
 }
+function cityFestivalCard(){
+ const e=Story.cityFestival(s);
+ if(!e)return '';
+ const progress=e.count===undefined?'':'<p role="status">'+e.count+'/2 завершённых матчей'+
+  (e.status==='claimed'?' · '+e.reward+' ◈ получено':'')+'</p>';
+ const text={offered:'Сыграй два матча лиги за семь игровых дней. Вход бесплатный. Победа, ничья и поражение засчитываются.',
+  active:'До конца дня '+e.deadline+'. Матчи, начатые до записи на событие, не считаются.',
+  ready:'Оба матча сыграны вовремя. Забери премию до перехода в новый сезон.',
+  missed:'Событие завершилось. На допуск к лиге это не влияет.',
+  claimed:'Премия записана в бюджет клуба.'}[e.status];
+ return '<section class="panel" id="city-festival" aria-labelledby="city-festival-title"><h2 id="city-festival-title" tabindex="-1">Неделя дворов</h2><p>'+text+'</p>'+progress+
+  (e.status==='offered'?btn('cityFestivalEnter','Записаться · '+e.reward+' ◈ за два матча','quiet'):
+   e.status==='ready'?btn('cityFestivalClaim','Забрать '+e.reward+' ◈','quiet'):e.status==='active'?btn('openLeague','Календарь лиги','quiet'):'')+'</section>';
+}
 function career(){
  const waiting=MatchSave.read(s),league=League.ensure(s),stage=League.division(league.level),f=League.next(s),first=!s.chapterSeen,next=League.available(s),chapter=Story.next(s);
  const hero=Squad.known(s,'P09')??s.p[8],wx=F.weather[(f?.weather)||s.weather];
@@ -776,11 +790,11 @@ function career(){
   const visual=Presentation.read(s),rival=officialRivalTactic(f?.opponent);
   const warmup=roadState==='city-debut'&&!visual.lite&&!visual.contrast?{key:rival,tip:Tactics.rivals[rival].tip}:null;
   root.innerHTML=YardPrologue.cityEntry(Story.cityRoutes,s.coins,s.campaign.city?.route,f,!!next,s.campaign.district?.finish,Presentation.read(s).reduce,finalDistrict,report?.kind==='district',Presentation.read(s).weatherFX,s.campaign.city,{borrow:Story.cityGearPreview(s,'borrow'),repair:Story.cityGearPreview(s,'repair')},readiness,roleAtKickoff,roadState==='city-debut'?cityRoleControls()+cityKickoffPlans(f)+cityAcademyCard(Story.cityAcademyOffer(s,cityAcademySource()),!!debutRole):'',Story.heroAlias(s),warmup,Stadium.guestSeason(s))+
-   guestGateLine(Stadium.guestGateForecast(s,f),'forecast')+auditionCityReceipt(finalDistrict)+cityArrivalDistrict()+'<details class="yard-district-more"><summary>Итоги Кубка районов</summary>'+districtCard()+'</details>'+'<div class="home-links city-entry-links">'+(blocked?'':btn('goteam','Состав','quiet'))+btn('openLeague','Календарь','quiet')+'</div>';mountPracticeArt();return;
+   guestGateLine(Stadium.guestGateForecast(s,f),'forecast')+auditionCityReceipt(finalDistrict)+cityArrivalDistrict()+cityFestivalCard()+'<details class="yard-district-more"><summary>Итоги Кубка районов</summary>'+districtCard()+'</details>'+'<div class="home-links city-entry-links">'+(blocked?'':btn('goteam','Состав','quiet'))+btn('openLeague','Календарь','quiet')+'</div>';mountPracticeArt();return;
  }
  const debut=Story.cityDebrief(s);
  if(!waiting&&roadState==='pro'&&debut){
-  root.innerHTML=YardPrologue.cityResult(debut,!!f,!!next,Presentation.read(s).reduce,MatchReport.cityReport(s,debut),Presentation.read(s).weatherFX,Story.heroAlias(s))+cityAcademyReceipt()+cityTrialCard(false)+cityPracticeCard(f)+cityRecruitCard()+cityShortlistCard()+
+  root.innerHTML=YardPrologue.cityResult(debut,!!f,!!next,Presentation.read(s).reduce,MatchReport.cityReport(s,debut),Presentation.read(s).weatherFX,Story.heroAlias(s))+cityAcademyReceipt()+cityTrialCard(false)+cityPracticeCard(f)+cityRecruitCard()+cityShortlistCard()+cityFestivalCard()+
    '<div class="home-links city-entry-links">'+btn('goteam','Состав','quiet')+'</div>';mountPracticeArt();return;
  }
  const national=roadState==='national'?Story.nationalEntry(s,f):null;
@@ -794,7 +808,7 @@ function career(){
  const arena=f?(f.home==='ray'?'Дома':'В гостях')+' · '+(f.place??f.venue)+' · '+wx.icon+' '+cap(f.weather):'Таблица и итоги в разделе «Сезон»';
  const pts=League.standings(league).find(x=>x.id==='ray').pts;
  const heroHtml=waiting?matchBanner(waiting,true):'<section class="home-hero" aria-labelledby="home-title"><div class="home-hero-copy"><div class="home-label"><i></i>'+(roadPlay?(roadState==='yard'?'Глава 01':'Глава 02'):first?'Глава 01':'Сезон '+league.number)+' <span>·</span> '+(roadPlay||roadState==='decision'?'Двор Рэя':'Атлетик Рэй')+'</div><h1 id="home-title">'+(roadPlay?roadPlay.title:roadState==='decision'?'ПОСЛЕ СВИСТКА':roadState==='city'||roadState==='city-debut'?'Городской клуб':title)+'</h1><p>'+(roadPlay?roadPlay.brief:roadState==='decision'?'София принесла заявку в районную лигу. Сначала реши, кто и как собирает команду.':roadState==='city'?'Перед первым туром помоги команде найти мячи и сетки.':roadState==='city-debut'?'Теперь счёт, как и результаты соперников, попадёт в таблицу сезона.':copy)+'</p>'+'<div class="home-hero-action">'+heroAction+'</div>'+'</div><div class="home-hero-art"><div class="home-art-number" aria-hidden="true">09</div>'+Manga.face(hero,'home')+'<span class="home-photo-caption">09 / АЛЕКС РЭЙ</span></div></section>';
- root.innerHTML=Story.heroCopy(s,'<div class="home-stack">'+heroHtml+(!waiting&&roadState==='pro'?cityTrialCard()+cityRecruitCard()+cityShortlistCard():'')+(!waiting&&!yardPreview?'<section class="panel"><h2>Играть с другом</h2><p>Матч 11×11 или пенальти на двух устройствах. Карьера не меняется.</p><a class="quiet" href="/field">Матч 11×11</a> · <a class="quiet" href="/duel">Пенальти</a></section>':'')+
+ root.innerHTML=Story.heroCopy(s,'<div class="home-stack">'+heroHtml+(!waiting?cityFestivalCard():'')+(!waiting&&roadState==='pro'?cityTrialCard()+cityRecruitCard()+cityShortlistCard():'')+(!waiting&&!yardPreview?'<section class="panel"><h2>Играть с другом</h2><p>Матч 11×11 или пенальти на двух устройствах. Карьера не меняется.</p><a class="quiet" href="/field">Матч 11×11</a> · <a class="quiet" href="/duel">Пенальти</a></section>':'')+
  (roadState&&!['city-debut','pro','national'].includes(roadState)?'': '<div class="home-secondary"><section class="panel home-fixture"><div class="home-meta"><span>'+(waiting?'Календарь лиги':'Следующий матч')+'</span><b>'+queue+'</b></div><h2>'+(f?'Атлетик Рэй <em>против</em> '+f.opponent.name:'Итоги чемпионата')+'</h2><p>'+arena+'</p><div class="home-links">'+btn('goteam','Состав','quiet')+btn('openLeague','Календарь','quiet')+(!waiting&&!next?btn('advance','Следующий день','quiet'):'')+'</div></section>'+
  '<section class="panel home-status"><div class="home-meta"><span>'+stage.name+'</span><b>Сезон '+league.number+'</b></div><dl><div><dt>Туры</dt><dd>'+league.results.length+'</dd></div><div><dt>Очки</dt><dd>'+pts+'</dd></div><div><dt>Бюджет</dt><dd>'+s.coins+' <small>◈</small></dd></div></dl><p>'+reportEscape(s.logs[0])+'</p></section></div>')+(roadState?((!waiting?districtCard():'')+campaignPage(!!waiting)):!waiting?'<section class="panel road-map"><h2>Путь команды</h2><p>Сыграй начало истории от двора до города, не сбрасывая сезон и состав.</p>'+btn('roadEnable','Открыть дворовую историю','primary')+'</section>':'')+storyEntry(chapter)+'</div>');
 }
@@ -1140,7 +1154,7 @@ function seasonArchive(){
 function clubBudget(){
  const rows=F.coinLedger(s),shown=rows.slice(0,20);
  const money=n=>(n<0?'−':n>0?'+':'')+Math.abs(n).toLocaleString('ru-RU');
- const flow=F.seasonCashflow(s),groups={match:'Матчи и награды',market:'Трансферы',base:'База и стадион',city:'Город',daily:'План дня',sponsor:'Спонсорские выплаты',rebuild:'Подготовка после вылета',district:'Кубок районов',equipment:'Экипировка',other:'Прочее'};
+ const flow=F.seasonCashflow(s),groups={match:'Матчи и награды',market:'Трансферы',base:'База и стадион',city:'Город',daily:'План дня',sponsor:'Спонсорские выплаты',rebuild:'Подготовка после вылета',district:'Кубок районов',equipment:'Экипировка',event:'Городские события',other:'Прочее'};
  const summary=flow.count?'<h3>Сезон '+flow.season+' · записано операций: '+flow.count+'</h3>'+
  '<p><b>Доходы:</b> '+money(flow.income)+' ◈ · <b>Расходы:</b> '+money(-flow.expense)+' ◈ · <b>Итог:</b> '+money(flow.net)+' ◈</p>'+
  '<details><summary>По категориям</summary><ul>'+Object.entries(groups).filter(([k])=>flow.categories[k]).map(([k,label])=>{
@@ -3730,6 +3744,14 @@ if(['careerBootsBuy','careerBootsEquip'].includes(k)&&tab==='team'&&!TurnView.ac
  if((k==='careerBootsBuy'?F.buyCareerBoots:F.equipCareerBoots)(next,v)){
   if(save(next)){s=next;render();$('[data-action="careerBootsEquip:'+v+'"]')?.focus({preventScroll:true});}
   else toast('Экипировку не удалось сохранить. Монеты не списаны.');
+ }
+ return;
+}
+if(['cityFestivalEnter','cityFestivalClaim'].includes(k)&&tab==='career'&&!MatchSave.read(s)&&!TurnView.active()){
+ const next=structuredClone(s);
+ if((k==='cityFestivalEnter'?Story.enterCityFestival:Story.claimCityFestival)(next)){
+  if(save(next)){s=next;render();$('#city-festival-title')?.focus();}
+  else toast('Не удалось сохранить событие. Повтори после восстановления карьеры.');
  }
  return;
 }
