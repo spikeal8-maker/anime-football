@@ -1650,7 +1650,11 @@ function outletDemoExtras(g){
  const prior=last?.matchId===g.m.matchId?describe('Прошлый ход: ',last):'';
  const current=g.round===1&&prior?describe('Текущий ход: ',{...g.timeline?.at(-1)?.our,owner:T.own(g)?.team,ownerName:T.own(g)?.name,score:g.m.score}):'';
  const retry=g.round===1?button('retryOutlet','Сравнить другой первый ход','quiet'):'';
- return retry||prior?'<div class="read-pass-tools">'+retry+(prior?'<div class="read-pass-result" role="status" aria-label="Сравнение первого хода">'+prior+current+'</div>':'')+'</div>':'';
+ const opened=g.round===1&&g.yardOutletUsed&&g.timeline?.at(-1)?.yardOpening?.id===g.yardOutlet&&g.timeline?.at(-1)?.our?.label==='Удержать мяч';
+ const before=R.opts.outletStartChance,after=opened?T.yardOutletPassChance(g):null;
+ const line=Number.isInteger(before)&&Number.isInteger(after)?
+  '<p class="yard-match-cue">'+buttonText('Пас в ноги: '+before+'% до хода → '+after+'% сейчас. Мяч ещё у тебя: пас предстоит отдать.')+'</p>':'';
+ return retry||prior||line?'<div class="read-pass-tools">'+retry+line+(prior?'<div class="read-pass-result" role="status" aria-label="Сравнение первого хода">'+prior+current+'</div>':'')+'</div>':'';
 }
 function syncMatchWeather(g,lookup){
  const w=g.m.weather,c=Object.hasOwn(F.weather,w)?F.weather[w]:null;

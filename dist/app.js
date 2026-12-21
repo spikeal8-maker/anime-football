@@ -1942,6 +1942,7 @@ function openMatch(p,locked=false){
   previousReadPass:derbyReadPreview&&readPassPrevious?.matchId===p.g.m.matchId?readPassPrevious:null,
   readPassArchive:derbyReadPreview&&p.g.readPassDemo===true?readPassArchive.slice():[],
   retryReadPass:derbyReadPreview&&p.g.readPassDemo===true?g=>retryReadPassMatch(p,g):null,
+  outletStartChance:derbyOutletPreview&&outletDemoStart?.m.matchId===p.g.m.matchId?Tactical.yardOutletPassChance(outletDemoStart):null,
   previousOutlet:derbyOutletPreview&&outletDemoPrevious?.matchId===p.g.m.matchId?outletDemoPrevious:null,
   retryOutlet:derbyOutletPreview&&outletDemoStart?.m.matchId===p.g.m.matchId?g=>retryOutletDemo(p,g):null,
   yardRoleProgress:p.kind==='short'?g=>Story.yardRoleProgress(g):null,
