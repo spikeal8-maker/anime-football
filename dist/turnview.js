@@ -1594,9 +1594,10 @@ function readPassExtras(g){
  const older=archive.length?'<details class="yard-match-cue"><summary>Более ранние попытки ('+archive.length+')</summary>'+
   '<ol>'+archive.map(x=>'<li>'+buttonText(x)+'</li>').join('')+'</ol></details>':'';
  const retry=g.readPassDemo===true&&g.round===3&&['choose','half'].includes(g.phase)&&R?.opts?.retryReadPass&&!R.manual&&!R.review?button('retryReadPass','Сравнить другой ход','quiet'):'';
- const receipt=previous?'<p>'+buttonText(previous)+'</p>':compare.length?'<p>'+compare.map(buttonText).join('<br>')+'</p>':'';
- return retry||receipt||older?'<div class="read-pass-tools">'+retry+
-  (receipt||older?'<details class="yard-match-cue"><summary>Что вышло в прошлых попытках</summary>'+receipt+older+'</details>':'')+'</div>':'';
+ const receipt=compare.length?'<div class="read-pass-result" role="status" aria-label="Сравнение ходов">'+
+  compare.map(line=>'<p>'+buttonText(line)+'</p>').join('')+'</div>':'';
+ const history=previous?'<details class="yard-match-cue"><summary>Прошлая попытка</summary><p>'+buttonText(previous)+'</p></details>':'';
+ return retry||receipt||history||older?'<div class="read-pass-tools">'+retry+receipt+history+older+'</div>':'';
 }
 function syncMatchWeather(g,lookup){
  const w=g.m.weather,c=Object.hasOwn(F.weather,w)?F.weather[w]:null;
