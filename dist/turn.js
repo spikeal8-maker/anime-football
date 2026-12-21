@@ -1168,6 +1168,14 @@ function halftimeFitness(g,p){
  const now=clamp(p.energy-(p.spent??0),0,100),after=clamp(now+halftimeEnergy(g,p),0,100);
  return {now,after,priority:p.strain?0:after<=35?1:2};
 }
+function halftimeRoleSkill(g,p,role,fresh=false){
+ const key=({GK:'save',DF:'tackle',MF:'pass',FW:'shot'})[role];
+ if(g.phase!=='half'||!key||!p||!Object.hasOwn(F.weather,g.m.weather)||!Number.isFinite(p.skills?.[key]))return null;
+ const spent=Number.isFinite(p.spent)?p.spent:0;
+ const rest=fresh?0:halftimeEnergy(g,{...p,spent}),back=Math.min(rest,spent);
+ const value=F.skill(back<rest?{...p,energy:p.energy+rest-back}:p,key,g.m.weather,fresh?0:spent-back);
+ return Number.isFinite(value)?{key,value}:null;
+}
 function half(g){
  if(g.phase==='extraStart')return flip(g,1,0);
  if(g.phase!=='half')return false;
@@ -1188,5 +1196,5 @@ function half(g){
  }
  return flip(g,2,1)
 }
-return {create,plan,movePadOpen,setMovePad,nudgePlan,clearPlan,target,clearTarget,opts,movementAlternatives,anchorPreview,actionEnergy,attackDistance,shotAimValue,setShotAim,shotAimChoices,shotLane,defendingShotChoices,explainOption,canAffordAction,learnedAvailability,receivers,receiverChoices,stageYardPartner,suggestYardPartner,passingGuide,directPassLane,openPassFilter,setOpenPassFilter,fogView,windPreview,receivingPreview,availableReceiver,commit,complete,resumeStorm,half,halftimeEnergy,halftimeFitness,snap,active,own,restartInfo,fieldStepLabel,auditionWindow,speed,minutes,shooter,firstKickerOptions,chooseFirstKicker,shootoutPreview,seriesStake,kickout};
+return {create,plan,movePadOpen,setMovePad,nudgePlan,clearPlan,target,clearTarget,opts,movementAlternatives,anchorPreview,actionEnergy,attackDistance,shotAimValue,setShotAim,shotAimChoices,shotLane,defendingShotChoices,explainOption,canAffordAction,learnedAvailability,receivers,receiverChoices,stageYardPartner,suggestYardPartner,passingGuide,directPassLane,openPassFilter,setOpenPassFilter,fogView,windPreview,receivingPreview,availableReceiver,commit,complete,resumeStorm,half,halftimeEnergy,halftimeFitness,halftimeRoleSkill,snap,active,own,restartInfo,fieldStepLabel,auditionWindow,speed,minutes,shooter,firstKickerOptions,chooseFirstKicker,shootoutPreview,seriesStake,kickout};
 });

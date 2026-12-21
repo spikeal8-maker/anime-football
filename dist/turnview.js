@@ -1823,14 +1823,18 @@ function ui(){
   P.innerHTML=seriesPanel(g,R.seriesPicker,R.seriesError);
  }else if(g.phase==='half'){
   const starting=m.players.filter(p=>p.team===0&&!p.sentOff),out=starting.find(p=>p.id===R.subOut);
-  const choices=out?Squad.changes(g,out.id).slice().sort((a,b)=>T.halftimeFitness(g,b).now-T.halftimeFitness(g,a).now):[], nm={GK:'ВР',DF:'ЗЩ',MF:'ПЗ',FW:'НП'};
+  const choices=out?Squad.changes(g,out.id).slice().sort((a,b)=>
+   (T.halftimeRoleSkill(g,b,out.role,true)?.value??0)-(T.halftimeRoleSkill(g,a,out.role,true)?.value??0)||
+   T.halftimeFitness(g,b).now-T.halftimeFitness(g,a).now):[], nm={GK:'ВР',DF:'ЗЩ',MF:'ПЗ',FW:'НП'};
   const show=!g.short&&!g.extra&&Array.isArray(m.subs);
   const candidates=show&&m.subs.length<3?starting.filter(p=>Squad.changes(g,p.id).length).map(p=>({p,...T.halftimeFitness(g,p)})).sort((a,b)=>a.priority-b.priority||a.after-b.after):[];
   const energyLine=(now,after)=>Math.round(now)+'%'+(Math.round(after)!==Math.round(now)?' → '+Math.round(after)+'%':'');
-  const players=out?choices.map(p=>button('subin:'+out.id+':'+p.id,buttonText(p.name)+'<small>Энергия '+Math.round(T.halftimeFitness(g,p).now)+'%</small>'+kickoffWeatherNote(p,m.weather),'pass-target')).join(''):
+  const roleSkill=(p,fresh)=>{const v=T.halftimeRoleSkill(g,p,out?.role,fresh);
+   return v?' · '+({save:'сейв',tackle:'отбор',pass:'пас',shot:'удар'})[v.key]+' после перерыва '+Math.round(v.value):'';};
+  const players=out?choices.map(p=>button('subin:'+out.id+':'+p.id,buttonText(p.name)+'<small>Энергия '+Math.round(T.halftimeFitness(g,p).now)+'%'+roleSkill(p,true)+'</small>'+kickoffWeatherNote(p,m.weather),'pass-target')).join(''):
    candidates.map(({p,now,after,priority})=>button('subout:'+p.id,buttonText(p.name)+'<small>'+nm[p.role]+' · '+energyLine(now,after)+(priority<2?' · '+(priority===0?'Повреждение':'Мало энергии'):'')+'</small>','pass-target'+(priority<2?' half-priority':''))).join('');
   const options=show&&m.subs.length<3?'<section class="turn-picker"><h3 tabindex="-1">'+(out?'Кто выйдет вместо '+buttonText(out.name):'Кого заменить?')+'</h3>'+
-   (out?'<p class="half-fit-note">Если оставить на поле: '+energyLine(T.halftimeFitness(g,out).now,T.halftimeFitness(g,out).after)+kickoffWeatherNote(out,m.weather)+'</p>':candidates.length?'<p class="half-fit-note">Слева энергия сейчас, справа после отдыха.</p>':'<p class="half-fit-note">Нет подходящих запасных на эти позиции.</p>')+
+   (out?'<p class="half-fit-note">Если оставить на поле: '+energyLine(T.halftimeFitness(g,out).now,T.halftimeFitness(g,out).after)+roleSkill(out,false)+kickoffWeatherNote(out,m.weather)+'</p>':candidates.length?'<p class="half-fit-note">Слева энергия сейчас, справа после отдыха.</p>':'<p class="half-fit-note">Нет подходящих запасных на эти позиции.</p>')+
    '<div class="turn-player-grid">'+players+'</div>'+(out?button('subback','Назад к составу','quiet'):'')+'</section>':'';
   const cur=Tactics.read(m.playStyle);
   const districtBreak=Tactics.districtBreak(g),networkBreak=Tactics.networkBreak(g);
