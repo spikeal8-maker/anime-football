@@ -124,10 +124,24 @@
    p.networkPlayedDay!==s.day&&pool.filter(x=>x.role===p.role).length>Math.max(...Object.values(Squad.form).map(f=>f.slots.filter(y=>y.role===p.role).length))&&
    !c.players.some(x=>x.id===p.id));
  }
+ const loanGrowthStarts=3,loanSkill={GK:'save',DF:'tackle',MF:'pass',FW:'shot'};
+ const loanCanGrow=p=>{const value=p?.skills?.[loanSkill[p.role]];return Number.isFinite(value)&&value>=0&&value<100;};
+ function loanGrowthWindow(c,starts){
+  const remaining=c.schedule.length-c.results.length,needed=Math.max(0,loanGrowthStarts-starts);
+  return {starts,remaining,needed,possible:remaining>=needed};
+ }
+ function loanProgress(s){
+  const c=state(s),id=c?.loan?.profile?.id;
+  if(!id||!Array.isArray(c.schedule)||!Array.isArray(c.results))return null;
+  const starts=c.results.filter(r=>r.starters?.includes(id)).length;
+  return {...loanGrowthWindow(c,starts),inLineup:c.lineup.includes(id),...(!loanCanGrow(c.loan.profile)?{atCap:true}:{})};
+ }
  function loanPreview(s,id){
   const c=state(s),p=loanOptions(s).find(x=>x.id===id);
   if(!c||!p||!number(s.day)||!number(s.day+1))return null;
-  return {id:p.id,name:p.name,role:rolesRu[p.role],rating:Math.round(F.profileRating(p)),availableFrom:s.day+1,season:season(c)};
+  const role=rolesRu[p.role],alternatives=c.lineup.map(id=>c.players.find(x=>x.id===id)).filter(x=>x?.role===role)
+   .map(({id,name,rating})=>({id,name,rating}));
+  return {id:p.id,name:p.name,role,rating:Math.round(F.profileRating(p)),availableFrom:s.day+1,season:season(c),alternatives,...loanGrowthWindow(c,0),...(!loanCanGrow(p)?{atCap:true}:{})};
  }
  function loanPlayer(s,id){
   const c=state(s),p=loanOptions(s).find(x=>x.id===id);
@@ -149,10 +163,10 @@
    if(!replacement)return false;
    c.lineup[slot]=replacement.id;
   }
-  const stat={GK:'save',DF:'tackle',MF:'pass',FW:'shot'}[p.role];
-  if(played.length>=3&&stat&&Number.isFinite(p.skills?.[stat]))p.skills[stat]=F.clamp(p.skills[stat]+1);
+  const stat=played.length>=loanGrowthStarts&&loanCanGrow(p)?loanSkill[p.role]:null;
+  if(stat)p.skills[stat]=F.clamp(p.skills[stat]+1);
   if(played.length)p.networkPlayedDay=played.at(-1).day;
-  c.lastLoan={name:p.name,starts:played.length,growth:played.length>=3?stat:null,season:season(c),...(early?{early:true}:{} )};
+  c.lastLoan={name:p.name,starts:played.length,growth:stat,season:season(c),...(early?{early:true}:{} )};
   s.reserve.push(p);c.players=c.players.filter(x=>x.id!==p.id);delete c.loan;
   return true;
  }
@@ -163,7 +177,7 @@
   const replacement=c.lineup.includes(p.id)?c.players.find(x=>x.id!==p.id&&x.role===guest.role&&!c.lineup.includes(x.id)):null;
   if(c.lineup.includes(p.id)&&!replacement)return null;
   const played=c.results.filter(r=>r.starters?.includes(p.id)),last=played.at(-1);
-  return {id:p.id,name:p.name,day:s.day,starts:played.length,growth:played.length>=3,
+  return {id:p.id,name:p.name,day:s.day,starts:played.length,growth:played.length>=loanGrowthStarts&&loanCanGrow(p),...(!loanCanGrow(p)?{atCap:true}:{}),
    eligibleDay:last?.day===s.day?s.day+1:s.day,replacement:replacement?.name??null};
  }
  function recallLoan(s,id,day,starts){
@@ -504,5 +518,5 @@
   return settleRound(s,c,f,[own,theirs],{mode:'simulated',...preview});
  }
 
- return {offers,plans,gate,purchasePath,worldClubOpportunity,quote,acquire,state,purchaseReceipt,age,selectPlan,swap,next,play,simulationChances,seasonObjective,loanOptions,loanPreview,loanPlayer,recallPreview,recallLoan,lineupReady,lineupStatus,lineupPreview,clinicPrice,clinicOptions,lineupWeatherEffect,trainYoung,roundBudget,seasonBudget,fixtureBudgetPreview,wageSupportQuote,supportWages,fixtureConditions,createMatch,canRecord,recordMatch,standings,verdict,growthPreview,mentorOptions,selectMentor,rollPreview,successionOptions,pickSuccession,roll,archiveLookup,archiveBudget,archivedRounds,honours,season,level,levels,wages};
+ return {offers,plans,gate,purchasePath,worldClubOpportunity,quote,acquire,state,purchaseReceipt,age,selectPlan,swap,next,play,simulationChances,seasonObjective,loanOptions,loanPreview,loanProgress,loanPlayer,recallPreview,recallLoan,lineupReady,lineupStatus,lineupPreview,clinicPrice,clinicOptions,lineupWeatherEffect,trainYoung,roundBudget,seasonBudget,fixtureBudgetPreview,wageSupportQuote,supportWages,fixtureConditions,createMatch,canRecord,recordMatch,standings,verdict,growthPreview,mentorOptions,selectMentor,rollPreview,successionOptions,pickSuccession,roll,archiveLookup,archiveBudget,archivedRounds,honours,season,level,levels,wages};
 });

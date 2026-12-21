@@ -892,6 +892,12 @@ function clubFixtureBudget(estimate){
   (shortfall?'<p>Не хватает '+shortfall+' ◈ до начала матча.</p>':
    '<ul aria-label="Бюджет после матча">'+outcomes.map(x=>'<li><b>'+labels[x.id]+': '+x.after+' ◈</b><small>Доход +'+x.income+' ◈</small></li>').join('')+'</ul>')+'</details>';
 }
+function clubLoanProgress(q){
+ if(!q)return '';
+ return '<p><b>Стартов: '+q.starts+'/3.</b> '+(q.atCap?'Профильный навык уже не вырастет.':!q.needed?'При возврате профильный навык вырастет на 1.':
+  q.possible?'Нужно ещё выходов в старте: '+q.needed+'. Непроведённых туров: '+q.remaining+'.':'До конца сезона не набрать три старта: непроведённых туров '+q.remaining+', а нужно ещё '+q.needed+'.')+
+  (q.inLineup===false?' Сейчас игрок в запасе. Поставь его через «Старт и запас».':'')+'</p>';
+}
 function networkPage(){
  const c=ClubNetwork.state(s),pending=MatchSave.read(s);
  const heading='<div class="subhead"><h1 id="club-network-title" tabindex="-1">Управление клубами</h1>'+btn('openLeague','К чемпионату Атлетик Рэй','quiet')+'</div>';
@@ -916,14 +922,15 @@ function networkPage(){
  const loanList=ClubNetwork.loanOptions(s);
  const loanQuote=ClubNetwork.loanPreview(s,networkLoanSelection),recall=ClubNetwork.recallPreview(s);
  const recallOpen=recall&&networkRecallSelection?.id===recall.id&&networkRecallSelection.day===recall.day&&networkRecallSelection.starts===recall.starts;
- const recallControls=recall?(recallOpen?'<p>Выходов в старте: '+recall.starts+' · '+(recall.growth?'профильный навык +1 при возврате':'рост ещё не заработан, нужно 3')+
+ const recallControls=recall?(recallOpen?'<p>Выходов в старте: '+recall.starts+' · '+(recall.growth?'профильный навык +1 при возврате':recall.atCap?'профильный навык уже не вырастет':'рост ещё не заработан, нужно 3')+
   '. За Атлетик Рэй сможет играть с дня '+recall.eligibleDay+'.'+(recall.replacement?' В старте второго клуба его заменит '+reportEscape(recall.replacement)+'.':'')+
   ' Повторной аренды этого игрока в текущем сезоне не будет.</p>'+btn('networkRecallConfirm','Подтвердить возврат','primary')+btn('networkRecallCancel','Отмена','quiet'):
   btn('networkRecallPreview','Вернуть досрочно','quiet')):'';
  const loanInfo='<details class="form-details"'+(loanQuote||c.loan?' open':'')+'><summary id="network-loan-summary">Аренда из Атлетик Рэй</summary>'+
-  (c.loan?'<p>'+reportEscape(c.loan.profile.name)+' играет только за второй клуб, пока действует аренда. Доступен с дня '+reportEscape(c.loan.availableFrom)+'.</p>'+recallControls:
+  (c.loan?'<p>'+reportEscape(c.loan.profile.name)+' играет только за второй клуб, пока действует аренда. Доступен с дня '+reportEscape(c.loan.availableFrom)+'.</p>'+clubLoanProgress(ClubNetwork.loanProgress(s))+recallControls:
    loanList.length?'<p>На сезон, без оплаты. Можно отдать одного запасного без ущерба стартовой схеме. Автоматический возврат в межсезонье.</p><div class="road-choices">'+loanList.map(p=>btn('networkLoanPreview:'+reportEscape(p.id),'Рассмотреть: '+reportEscape(p.name),'quiet')).join('')+'</div>':'<p>Нет свободных запасных для аренды.</p>')+
-  (loanQuote?'<section aria-label="Подтверждение аренды"><p><b>'+reportEscape(loanQuote.name)+'</b> · '+reportEscape(loanQuote.role)+' · рейтинг '+reportEscape(loanQuote.rating)+'. Выйдет с дня '+reportEscape(loanQuote.availableFrom)+'. До конца сезона '+reportEscape(loanQuote.season)+' не играет за Атлетик Рэй.</p>'+btn('networkLoan:'+reportEscape(loanQuote.id),'Подтвердить аренду','primary')+btn('networkLoanCancel','Отмена','quiet')+'</section>':'')+
+  (loanQuote?'<section aria-label="Подтверждение аренды"><p><b>'+reportEscape(loanQuote.name)+'</b> · '+reportEscape(loanQuote.role)+' · рейтинг '+reportEscape(loanQuote.rating)+'. Выйдет с дня '+reportEscape(loanQuote.availableFrom)+'. До конца сезона '+reportEscape(loanQuote.season)+' не играет за Атлетик Рэй.</p>'+clubLoanProgress(loanQuote)+
+   (loanQuote.alternatives.length?'<p>На его позиции сейчас: '+loanQuote.alternatives.map(p=>reportEscape(p.name)+' ('+reportEscape(p.rating)+')').join(', ')+'. После аренды сам выбери, кого заменить.</p>':'')+btn('networkLoan:'+reportEscape(loanQuote.id),'Подтвердить аренду','primary')+btn('networkLoanCancel','Отмена','quiet')+'</section>':'')+
   (c.lastLoan?'<p>'+(c.lastLoan.early?'Вернулся досрочно: ':'Вернулся: ')+reportEscape(c.lastLoan.name)+' · выходов в старте: '+reportEscape(c.lastLoan.starts)+(c.lastLoan.growth?' · профильный навык +1':'')+'.</p>':'')+'</details>';
  const generations=c.retired?.length?'<details class="form-details"><summary>Поколения клуба</summary>'+(c.mentor?'<p>Наставник: '+reportEscape(c.mentor.name)+' ('+reportEscape(c.mentor.role)+'). Помогает молодым своей позиции, если они выходят в старте.</p>':'')+'<ul>'+c.retired.slice(0,8).map(r=>'<li>Сезон '+reportEscape(r.season)+' · '+reportEscape(r.name)+' завершил карьеру (возраст '+reportEscape(r.age)+'). На его позицию пришёл '+reportEscape(r.youth)+'.</li>').join('')+'</ul></details>':'';
  const clinic=ClubNetwork.clinicOptions(s),trained=f&&c.training?.fixture===f.key?c.training:null;
