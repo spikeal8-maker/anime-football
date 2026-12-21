@@ -1966,10 +1966,17 @@ function showCinema(fx){
  c.innerHTML=Cinema.frame(shot,Manga.face(actor,'home'),other?Manga.face(other,shot.teammate?'home':'away'):'')+button('skipCut','Пропустить заставку','quiet cinema-skip');
  c.hidden=false;
 }
+function resetTurnDock(view,focus=false){
+ if(view?.g?.phase!=='choose'||view.manual||!view.panel?.parentElement)return false;
+ view.panel.parentElement.scrollTop=0;
+ if(focus)(view.panel.querySelector('#match-command-list button:not([disabled])')??view.panel).focus?.({preventScroll:true});
+ return true;
+}
 function finishReplay(locked=false){
  if(!R||R.g.phase!=='show')return false;
  if(!locked&&R.opts.exclusive){const view=R,g=view.g;return view.opts.exclusive(()=>R===view&&R.g===g&&finishReplay(true));}
  cancelAnimationFrame(frameId);const view=R,g=view.g,live=view.liveReplay===g.fx;
+ const moveFocus=view.commandFocus===true;view.commandFocus=false;
  const cheer=Pitch.crowdReaction({...g.fx,elapsed:g.fx.duration}),last=structuredClone(g.fx);
  if(!T.complete(g))return false;
  view.liveReplay=null;
@@ -1977,6 +1984,7 @@ function finishReplay(locked=false){
  g.lastReplay=MatchSave.replayRecord(g,last);
  R.cheer=cheer?{side:cheer.side,until:(R.ambience??0)+1.4}:null;
  R.opts.store?.(g);byId('turn-cinema').hidden=true;ui();paint();syncAmbient();
+ if(live)resetTurnDock(view,moveFocus);
  if(live&&g.phase==='end'&&g.m.storyFixture==='yard')Presentation.fullTimeSound(view.opts.presentation?.volume,
   ()=>R===view&&view.g===g&&g.phase==='end'&&view.paid===true&&!document.hidden);
  return true;
@@ -2217,6 +2225,7 @@ function action(value){
  const fx=T.commit(next,+v,id,to);if(!fx)return;
  if(R.opts.storeDecision&&R.opts.storeDecision(next)!==true){R.playError=true;ui();return;}
  R.g=next;R.m=next.m;R.playError=false;R.liveReplay=fx;
+ R.commandFocus=!!document.activeElement?.closest?.('#match-command-list');
  stopAmbient();
  const volume=R.opts.presentation?.volume,cue=Presentation.cue(fx);
  const contacts=!volume||cue==='whistle'?[]:cue==='touch'||cue===null?[...Pitch.passAudio(fx),...Pitch.carryAudio(fx)].sort((a,b)=>a.at-b.at):Pitch.shotAudio(fx);
