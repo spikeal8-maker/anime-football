@@ -361,8 +361,10 @@ function projection(view,visualBall,close=null){
  const {w,h,portrait}=R.size;
  const compact=R.opts.presentation?.reduce||R.opts.presentation?.lite||R.opts.presentation?.contrast||
   (typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches);
- const center=view==='zoom'?Pitch.replayCameraCenter(R.zone,R.m.half===1?1:-1,R.m.ball,visualBall,{follow:!compact,grid:portrait?1:.75}):undefined;
- return Pitch.camera(w,h,portrait,close?.center??center,close?.zoom??(view==='zoom'?1.43:1));
+ const aiming=view==='zoom'&&!close&&R.g.phase==='choose'&&!R.manual&&!R.review&&aimingOnField(R);
+ const center=view==='zoom'?Pitch.replayCameraCenter(R.zone,R.m.half===1?1:-1,R.m.ball,aiming?undefined:visualBall,{follow:!compact,grid:portrait?1:.75}):undefined;
+ const frame=Pitch.camera(w,h,portrait,close?.center??center,close?.zoom??(view==='zoom'?1.43:1));
+ return aiming?Pitch.shotAimViewport(frame,T.shotAimChoices(R.g)):frame;
 }
 function path(c,p,points,fill,stroke,width=1){
  c.beginPath();for(let i=0;i<points.length;i++){const xy=p.v(...points[i]);if(i)c.lineTo(...xy);else c.moveTo(...xy)}
