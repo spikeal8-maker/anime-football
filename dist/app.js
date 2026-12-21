@@ -1140,7 +1140,7 @@ function seasonArchive(){
 function clubBudget(){
  const rows=F.coinLedger(s),shown=rows.slice(0,20);
  const money=n=>(n<0?'−':n>0?'+':'')+Math.abs(n).toLocaleString('ru-RU');
- const flow=F.seasonCashflow(s),groups={match:'Матчи и награды',market:'Трансферы',base:'База и стадион',city:'Город',daily:'План дня',sponsor:'Спонсорские выплаты',rebuild:'Подготовка после вылета',district:'Кубок районов',other:'Прочее'};
+ const flow=F.seasonCashflow(s),groups={match:'Матчи и награды',market:'Трансферы',base:'База и стадион',city:'Город',daily:'План дня',sponsor:'Спонсорские выплаты',rebuild:'Подготовка после вылета',district:'Кубок районов',equipment:'Экипировка',other:'Прочее'};
  const summary=flow.count?'<h3>Сезон '+flow.season+' · записано операций: '+flow.count+'</h3>'+
  '<p><b>Доходы:</b> '+money(flow.income)+' ◈ · <b>Расходы:</b> '+money(-flow.expense)+' ◈ · <b>Итог:</b> '+money(flow.net)+' ◈</p>'+
  '<details><summary>По категориям</summary><ul>'+Object.entries(groups).filter(([k])=>flow.categories[k]).map(([k,label])=>{
@@ -1612,6 +1612,17 @@ function teamWeatherContext(state,context){
  }
  return {weather:league?.weather||state.weather,label:'',back:null};
 }
+function careerBootsCard(weather){
+ if(psel().id!=='P09'||!Story.careerProgression(s)?.cityAccess)return '';
+ const active=F.chosenCareerBoots(s),blocked=!!MatchSave.read(s);
+ return '<section class="panel" aria-label="Бутсы героя"><h2>Бутсы героя</h2><p>Работают только в матчах лиги. Подходящие шипы удлиняют шаг на 4%, неподходящие укорачивают на 3%. На снегу разницы нет.</p><div class="city-arrival-stops">'+
+  Object.entries(F.careerBoots).map(([id,q])=>{
+   const owns=F.ownCareerBoots(s,id),d=Math.round((F.careerBootsGrip(id,weather)-1)*100);
+   const action=owns?'careerBootsEquip':'careerBootsBuy',loss=blocked||id===active||!owns&&s.coins<q.cost;
+   return '<div><b>'+q.label+'</b><small>По прогнозу: '+(d>0?'+':'')+d+'% к длине шага</small>'+
+    '<button type="button" class="quiet" data-action="'+action+':'+id+'"'+(loss?' disabled':'')+'>'+(id===active?'Надеты':owns?'Надеть':'Купить · '+q.cost+' ◈')+'</button></div>';
+  }).join('')+'</div></section>';
+}
 function team(){
  const benchDisclosure=root.querySelector('.team-bench');if(benchDisclosure)benchOpen=benchDisclosure.open;
  const wx=teamWeatherContext(s,teamLineupContext);
@@ -1622,6 +1633,7 @@ function team(){
  (sub?'<div class="line-replace"><h3>Позиция '+rk[sub.role]+' · '+reportEscape(sub.p.name)+'</h3><p class="muted">Сравнение не меняет состав. Если игрок подходит, отдельно поставь его в старт.</p>'+compareBench(sub,bench.filter(q=>q.role===sub.role),forecast)+'</div>':'')+
  '<details class="team-bench"'+(benchOpen?' open':'')+'><summary>Запасные · '+shownBench.length+' из '+bench.length+'</summary><div class="row spread"><button data-action="benchReady" aria-pressed="'+benchReady+'">Только готовые</button></div><div class="row pen-lanes" role="group" aria-label="Позиция запасных">'+Object.entries(positionNames).map(([v,n])=>'<button data-action="benchRole:'+v+'" aria-pressed="'+(benchRole===v)+'">'+n+'</button>').join('')+'</div><div class="bench-list">'+shownBench.map(q=>btn('pick:'+q.id,'<b>'+reportEscape(q.name)+'</b><small>'+rk[q.role]+' · энергия '+fmt(q.energy)+(availability(q)?' · '+availability(q):'')+'</small>','quiet')).join('')+(shownBench.length?'':'<p class="muted">По этим фильтрам никого нет.</p>')+'</div></div></section>'+
  '<section class="panel player-card" id="player-card" tabindex="-1" aria-label="Карточка игрока"><div class="row">'+portrait(p)+'<div><div class="eyebrow">'+rk[p.role]+' · '+(F.inRehab(p,s.day)?'Восстановление':Squad.suspension(s,p.id)?'Дисквалифицирован':starterSet.has(p.id)?'Старт':'Запас')+'</div><h2>'+p.name+'</h2><p class="muted">'+p.age+' лет · '+cap(p.trait)+'</p><small>'+weatherEffect+': '+forecast+'</small>'+(p.academyEntry?'<p class="muted">Из академии: '+p.academyEntry.score+' из 3 · просмотр в день '+p.academyEntry.trialDay+' · в составе с дня '+p.academyEntry.joinedDay+' · бесплатно.</p>':'')+'<p class="signature">✦ '+signatures[p.role]+'</p>'+(captain.id===p.id?'<span class="tag">Капитан</span>':starterSet.has(p.id)?btn('appointCaptain:'+p.id,'Назначить капитаном','quiet'):'')+'</div></div><div class="divider"><div class="row spread"><b>Текущая форма</b><span>'+fmt(p.form*100)+'%</span></div>'+bar('Энергия',p.energy)+bar('Счастье',cn.happy)+bar('Мотивация',p.mot)+bar('Уверенность',p.conf)+bar('Концентрация',cn.focus)+bar('Стресс',cn.stress,true)+'</div><div class="divider"><div class="row spread"><b>Навык</b><small>Базовый / при прогнозе</small></div>'+Object.entries({...p.skills,endurance:F.endurance(p),composure:F.composure(p)}).map(([k,v])=>skillRow(p,k,v,forecast)).join('')+'</div>'+playerStatePanel(p,forecast)+formReasons(p,forecast)+mindForecast(p)+benchMind(p,starterSet.has(p.id))+playerRating(p,forecast)+playerProgress(p)+playerSeason(p)+(learnPass(p)+learnSprintMove(p)+learnKeeperWings(p)+learnComet(p)+learnGranite(p))+(p.low>=2?'<p class="divider">У игрока держится высокая нагрузка. В городе доступны отдых и спортивный психолог.</p>':'')+'</section></div>'+cityRoleControls()+(suspended.length?'<p class="panel ban-status" role="status"><b>Пропустят следующий официальный матч:</b> '+suspended.map(x=>x.name).join(', ')+'. Игра подберёт замену из доступных. Товарищеский матч не снимает пропуск.</p>':'')+(injured.length?'<p class="panel ban-status"><b>Восстановление:</b> '+injured.map(x=>x.name+' · вернётся в день '+x.injuryUntil).join('; ')+'. Срок можно сократить в клинике.</p>':'')+recoveryPanel()+planPanel()+clubKits()
+ root.innerHTML+=careerBootsCard(forecast);
 }
 let abilityFrom='team',abilityAll=false,abilityMode='any',abilityBackAction='openAbilities';
 const abilityModes=Object.freeze({any:'Все типы',active:'Активные',passive:'Пассивные',locked:'Закрытые'});
@@ -2282,7 +2294,10 @@ function start(first=false,fixture=null,cup=false,road=null){
  if(m.fixture&&!first){const debut=WorldFinal.managerKickoff(s,m);if(debut)m.managerDebut=debut;const coaching=WorldFinal.coachKickoff(s,m);if(coaching)m.worldCoach=coaching;}
  if((m.fixture||m.cupKey||m.worldKey)&&!first)m.cityFixture={id:psel().id,day:s.day,key:fixture.key,kickoff:Stadium.kickoffMinute(fixture),participants:true};
  if(m.fixture&&Story.roadStage(s)==='city-debut'){m.storyCity=true;Story.applyCityDebutPlan(s,m);Story.applyCityAcademy(s,cityAcademySource(),m);}
- if(m.fixture&&!first){League.applyIntlSponsor(s,fixture,m);Story.applyAwayPrep(s,m);if(s.league?.level>=1&&!m.storyCity)m.shapeRules=1;}
+ if(m.fixture&&!first){
+  const boots=F.chosenCareerBoots(s);
+  if(boots!=='basic'&&m.players.some(p=>p.team===0&&p.id==='P09'))m.careerBoots={id:boots,player:'P09'};
+  League.applyIntlSponsor(s,fixture,m);Story.applyAwayPrep(s,m);if(s.league?.level>=1&&!m.storyCity)m.shapeRules=1;}
  const practice=Story.matchCityTraining(s,m);if(practice)m.cityPractice=practice;
  if(first)s.chapterSeen=true;
  if(road){m.storyFixture=road.id;if(road.id==='yard'&&!yardPreview&&!derbyPreview)m.yardCaptainCallEnabled=true;if(road.districtKey){m.storyDistrictKey=road.districtKey;m.storyDistrictKnockout=road.knockout===true;}m.homeName='Двор Рэя';m.opponentName=road.rival;m.venue=road.place;m.surface=road.arena;if(road.id==='yard'&&road.kickoffLight==='night')m.kickoffLight='night';if(road.id==='yard'||road.districtKey)Story.applyYardSetup(s,m);if(road.id==='street'){if(road.districtKey==='D-TRY')m.auditionGuestRule=1;m.rivalPlan=roadRivalPlan(road);Tactics.applyDistrict(s,road,m);const pitch=Story.auditionChoice(s,road);if(pitch&&pitch!=='none')m.audition=pitch;}}
@@ -3709,6 +3724,14 @@ if(k==='roadChoice'&&tab==='career'){
 if(k==='openStory'){chapterId=null;nav('story');return}
 if(k==='chapter'&&tab==='story'&&Story.status(s,v)!=='locked'){
  chapterId=v;render();$('#story-chapter-title')?.focus();return;
+}
+if(['careerBootsBuy','careerBootsEquip'].includes(k)&&tab==='team'&&!TurnView.active()&&!MatchSave.read(s)&&psel().id==='P09'&&Story.careerProgression(s)?.cityAccess){
+ const next=structuredClone(s);
+ if((k==='careerBootsBuy'?F.buyCareerBoots:F.equipCareerBoots)(next,v)){
+  if(save(next)){s=next;render();$('[data-action="careerBootsEquip:'+v+'"]')?.focus({preventScroll:true});}
+  else toast('Экипировку не удалось сохранить. Монеты не списаны.');
+ }
+ return;
 }
 if(k==='cityArrivalRoute'&&tab==='career'&&!MatchSave.read(s)&&!TurnView.active()&&
    Object.hasOwn(cityFirstStops,v)&&Story.careerProgression(s)?.cityAccess){

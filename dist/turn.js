@@ -23,7 +23,11 @@ function fieldStepLabel(g){
  const n=Math.round((fieldGrip(g)-1)*100);
  return n===0?'Обычная длина шага':'Длина шага '+(n>0?'+':'−')+Math.abs(n)+'%';
 }
-function speed(g,p){return (5+F.skill(p,'pace',g.m.weather,p.spent)*.09)*fieldGrip(g)}
+function speed(g,p){
+ const boot=g.m.official===true&&g.m.fixture&&p.team===0&&p.id==='P09'&&g.m.careerBoots?.player===p.id?
+  F.careerBootsGrip(g.m.careerBoots.id,g.m.weather):1;
+ return (5+F.skill(p,'pace',g.m.weather,p.spent)*.09)*fieldGrip(g)*boot;
+}
 const fogPassRange=20,fogShotRange=14;
 const fogShot=(g,d)=>g.m.weather==='туман'?Math.max(0,d-fogShotRange)*.45:0;
 function fogView(g){
