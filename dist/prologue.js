@@ -894,9 +894,12 @@ window.YardPrologue=(()=>{
   const check=style==='feet'?(ax>fx?-16:16):0;
   const help=lesson===0&&['friend','together'].includes(motion?.help)?motion.help:'';
   const aid=help==='together'?'gate':help?(friend.player==='P10'?'pump':'cones'):'';
-  const equipment=aid==='pump'?'<path d="M-8 7H7m-8 0V-13m-6 0H5m2 20q13-3 10 5" fill="none" stroke="#f3c28c" stroke-width="2.6" stroke-linecap="round"/>':
-    aid==='cones'?'<path d="m-13 10 6-18 7 18Zm28 2 7-18 7 18Z" fill="#f1a568" stroke="#704936" stroke-width="1.3"/>':
-    aid==='gate'?'<path d="M-25 12v-21h50v21M-25-9l5 5h40l5-5m-45 5v16m40-16v16" fill="none" stroke="#e8d7a7" stroke-width="2.8"/>':'';
+  const oneCone='<path d="M-7 9 0-10 7 9Z" fill="#e99760" stroke="#674338" stroke-width="1.25"/><path d="M-4 3H4" stroke="#fff1d2" stroke-width="2"/>';
+  const equipment=aid==='pump'?'<ellipse cx="22" cy="12" rx="8" ry="2.5" opacity=".42" fill="#16292a"/><path d="M-9 10H9M-4 9v-15h8V9m0-4q12-3 15 1" fill="none" stroke="#f3c28c" stroke-width="2.6" stroke-linecap="round"/>'+
+   '<g class="yard-help-pump-handle"><path d="M0-6v-8m-7 0H7" stroke="#ffe0a6" stroke-width="2.4" stroke-linecap="round"/></g>'+
+   '<g transform="translate(22 5)"><g class="yard-help-pump-ball">'+ballFace+'</g></g>':
+   aid==='cones'?'<g transform="translate(-18 0)"><g class="yard-help-cone yard-help-cone-near">'+oneCone+'</g></g><g transform="translate(22 2)"><g class="yard-help-cone yard-help-cone-far">'+oneCone+'</g></g>':
+   aid==='gate'?'<g class="yard-help-gate" fill="none" stroke="#e8d7a7" stroke-width="2.8" stroke-linecap="round"><path class="yard-help-post yard-help-post-near" d="M-25 12v-21"/><path class="yard-help-post yard-help-post-far" d="M25 12v-21"/><path class="yard-help-gate-bar" d="M-25-9h50m-45 5v16m40-16v16"/></g>':'';
   const aidArt=aid?'<g transform="translate('+Math.round((ax+fx)/2)+' '+(Math.max(ay,fy)+12)+')"><g class="yard-help-equipment">'+equipment+'</g></g>':'';
 
   const labelAtFeet=name=>'<text class="yard-pair-name" x="0" y="37" fill="#fff1d0" text-anchor="middle" font-family="system-ui,sans-serif" font-size="13" font-weight="750" paint-order="stroke" stroke="#20363b" stroke-width="2.5">'+name+'</text>';

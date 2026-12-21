@@ -781,10 +781,24 @@ body.in-turn{background:#0e1614}
 @keyframes yard-invite-wave{0%,100%{transform:none}38%,62%{transform:rotate(-24deg)}}
 @media(prefers-reduced-motion:reduce){.yard-invitation-arrival :is(.yard-invite-ren,.yard-invite-leo),.yard-invitation-arrival :is(.yard-invite-ren,.yard-invite-leo) :is(.yard-leg-front,.yard-arm){animation:none!important}}
 @media(max-height:520px) and (orientation:landscape){.yard-invitation .yard-drill-invites{grid-template-columns:1fr}}
-.yard-pair [data-pair-action="help"] .yard-help-equipment{animation:yard-set-equipment .9s ease-out both}
-.yard-pair [data-pair-action="help"] .yard-partner-friend .yard-arm{animation:yard-help-wave .9s ease both;transform-origin:center;transform-box:fill-box}
+.yard-pair:not(.yard-short) [data-pair-action="help"] .yard-help-equipment{animation:yard-set-equipment .9s ease-out both}
+.yard-pair:not(.yard-short) [data-pair-action="help"] .yard-partner-friend .yard-arm{animation:yard-help-wave .9s ease both;transform-origin:center;transform-box:fill-box}
 @keyframes yard-set-equipment{0%{opacity:0;transform:translate(8px,-13px)}68%{opacity:1;transform:translateY(2px)}100%{opacity:1;transform:none}}
 @keyframes yard-help-wave{0%,100%{transform:none}45%{transform:rotate(-13deg)}}
+.yard-pair:not(.yard-short) [data-pair-help=pump] .yard-help-pump-handle{animation:yard-help-pump .22s .35s 3 ease-in-out}
+.yard-pair:not(.yard-short) [data-pair-help=pump] .yard-help-pump-ball{animation:yard-help-inflate .95s .18s ease-out both}
+.yard-pair:not(.yard-short) [data-pair-help=cones] .yard-help-cone{animation:yard-help-place .52s var(--aid-delay,.22s) ease-out both}
+.yard-help-cone-far{--aid-shift:-14px;--aid-delay:.43s}
+.yard-help-cone-near{--aid-shift:14px}
+.yard-pair:not(.yard-short) [data-pair-help=gate] .yard-help-post{animation:yard-help-place .54s .17s ease-out both}
+.yard-help-post-near{--aid-shift:15px}.yard-help-post-far{--aid-shift:-15px}
+.yard-pair:not(.yard-short) [data-pair-help=gate] .yard-help-gate-bar{animation:yard-help-join .42s .60s ease-out both}
+@keyframes yard-help-pump{0%,100%{transform:none}50%{transform:translateY(6px)}}
+@keyframes yard-help-inflate{from{transform:scale(.62,.44)}to{transform:none}}
+@keyframes yard-help-place{0%{opacity:0;transform:translate(var(--aid-shift),-11px)}61%{opacity:1;transform:translateY(1.5px)}100%{opacity:1;transform:none}}
+@keyframes yard-help-join{0%{opacity:0;transform:translateY(-7px)}100%{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.yard-pair [data-pair-help] :is(.yard-help-equipment,.yard-help-pump-handle,.yard-help-pump-ball,.yard-help-cone,.yard-help-post,.yard-help-gate-bar){animation:none!important}}
+
 
 
 .yard-lineup:not(.yard-short) [data-yard-recruit-entry=arrive] .yard-recruit-motion{animation:yard-recruit-arrival .78s cubic-bezier(.22,.65,.33,1) both}
