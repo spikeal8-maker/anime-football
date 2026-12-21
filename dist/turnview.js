@@ -1874,7 +1874,7 @@ function ui(){
   const awards=m.xpAwards??[],ups=awards.filter(x=>x.after>x.before),unlocked=awards.reduce((n,x)=>n+Cinema.unlockedLabels(x).length,0);
   const xp=awards.length?'<details class="match-xp"><summary>Опыт получили '+awards.length+' игроков'+(ups.length?' · новый уровень у '+ups.length:'')+(unlocked?' · новых приёмов '+unlocked:'')+'</summary><ul>'+
    awards.map(x=>{const labels=Cinema.unlockedLabels(x);return '<li>'+buttonText(x.name)+' · +'+x.gain+' опыта'+(x.after>x.before?' · уровень '+x.before+' → '+x.after:'')+(labels.length?'<br><b>Открыто:</b> '+labels.map(buttonText).join(', '):'')+'</li>';}).join('')+'</ul></details>':'';
-  const districtDone=districtFinishLabel(m),credit=opts.cityCredit?.(m),club=opts.worldClub?.(m);
+  const districtDone=districtFinishLabel(m)??yardFinishLabel(m),credit=opts.cityCredit?.(m),club=opts.worldClub?.(m);
   const yard=opts.yardRoleProgress?.(g);
   const yardDone=yard?.known?'<p class="turn-info"><strong>'+buttonText(yard.label)+'</strong><small>'+(yard.done?'Задача выполнена.':'В этом матче не получилось. Путь в Кубок открыт.')+'</small></p>':'';
 
@@ -1890,6 +1890,10 @@ function districtFinishLabel(match){
  if(/^D-G[1-3]$/.test(key??''))return {title:'Финальный свисток',note:'Счёт записан в таблицу группы Кубка районов.',leave:'К Кубку районов'};
  if(key==='D-SF'||key==='D-F')return {title:'Финальный свисток',note:'Счёт записан в результаты Кубка районов.',leave:'К итогам матча'};
  if(key==='D-TRY')return {title:'Просмотр завершён',note:'Результат городского просмотра записан.',leave:'К городскому клубу'};
+ return null;
+}
+function yardFinishLabel(match){
+ if(match.storyFixture==='yard')return {title:'Финальный свисток дерби',note:'Счёт сохранён. Дальше решишь, как готовиться к Кубку районов.',leave:'К итогам дерби'};
  return null;
 }
 function pitchTapInput(){
@@ -1965,13 +1969,17 @@ function showCinema(fx){
 function finishReplay(locked=false){
  if(!R||R.g.phase!=='show')return false;
  if(!locked&&R.opts.exclusive){const view=R,g=view.g;return view.opts.exclusive(()=>R===view&&R.g===g&&finishReplay(true));}
- cancelAnimationFrame(frameId);const g=R.g;
+ cancelAnimationFrame(frameId);const view=R,g=view.g,live=view.liveReplay===g.fx;
  const cheer=Pitch.crowdReaction({...g.fx,elapsed:g.fx.duration}),last=structuredClone(g.fx);
  if(!T.complete(g))return false;
+ view.liveReplay=null;
  R.previousReplay=last;
  g.lastReplay=MatchSave.replayRecord(g,last);
  R.cheer=cheer?{side:cheer.side,until:(R.ambience??0)+1.4}:null;
- R.opts.store?.(g);byId('turn-cinema').hidden=true;ui();paint();syncAmbient();return true;
+ R.opts.store?.(g);byId('turn-cinema').hidden=true;ui();paint();syncAmbient();
+ if(live&&g.phase==='end'&&g.m.storyFixture==='yard')Presentation.fullTimeSound(view.opts.presentation?.volume,
+  ()=>R===view&&view.g===g&&g.phase==='end'&&view.paid===true&&!document.hidden);
+ return true;
 }
 function replay(ts){
  if(!R||R.g.phase!=='show')return;const g=R.g;
@@ -2208,7 +2216,7 @@ function action(value){
  const next=R.opts.storeDecision?structuredClone(g):g;
  const fx=T.commit(next,+v,id,to);if(!fx)return;
  if(R.opts.storeDecision&&R.opts.storeDecision(next)!==true){R.playError=true;ui();return;}
- R.g=next;R.m=next.m;R.playError=false;
+ R.g=next;R.m=next.m;R.playError=false;R.liveReplay=fx;
  stopAmbient();
  const volume=R.opts.presentation?.volume,cue=Presentation.cue(fx);
  const contacts=!volume||cue==='whistle'?[]:cue==='touch'||cue===null?[...Pitch.passAudio(fx),...Pitch.carryAudio(fx)].sort((a,b)=>a.at-b.at):Pitch.shotAudio(fx);

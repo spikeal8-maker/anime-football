@@ -9,6 +9,7 @@
   glove:[['triangle',104,49,.075,0,.24],['sine',70,43,.06,.008,.19]],
   shot:[['triangle',190,53,.17,0,.85],['sine',90,45,.11,.015,.42]],
   goal:[['triangle',330,330,.18,0,.48],['triangle',440,440,.22,.11,.55],['sine',660,610,.48,.23,.7]],
+  fullTime:[['sine',1920,1660,.13,0,.24],['sine',1960,1550,.24,.18,.27]],
   kickoff:[['sine',1480,1930,.19,0,.26],['sine',1770,1980,.145,.035,.15]],
   whistle:[['sine',1680,1980,.18,0,.34],['sine',1820,1600,.20,.23,.30]],
   special:[['triangle',270,560,.15,0,.45],['sine',430,830,.30,.11,.56]]
@@ -50,6 +51,9 @@
  }
  function kickoffSound(volume,current,emit=play){
   return values.includes(volume)&&volume>0&&current()?emit('kickoff',volume,current):false;
+ }
+ function fullTimeSound(volume,current,emit=play){
+  return values.includes(volume)&&volume>0&&current()?emit('fullTime',volume,current):false;
  }
  function firstBallSound(action,route,volume,current,emit=play){
   if(!values.includes(volume)||!volume||!current())return false;
@@ -142,5 +146,5 @@
  function graphics(lite,dpr){
   return {dpr:lite?1:Math.max(1,Math.min(2,dpr||1)),crowd:!lite,grass:!lite,weather:!lite,cinema:!lite};
  }
- return {values,practiceTempos,read,setting,practiceElapsed,cue,play,kickoffSound,firstBallSound,unlockEffects,yardReplaySound,yardShotSound,playWeather,stopWeather,graphics,contrastColors,marker,goalChanges,offlineStatus};
+ return {values,practiceTempos,read,setting,practiceElapsed,cue,play,kickoffSound,fullTimeSound,firstBallSound,unlockEffects,yardReplaySound,yardShotSound,playWeather,stopWeather,graphics,contrastColors,marker,goalChanges,offlineStatus};
 });
