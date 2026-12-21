@@ -348,6 +348,11 @@ function yardOutletPassChance(g){
 function availableReceiver(g){
  const r=receivers(g), explicit=g.target;
  if(explicit)return r.find(t=>t.id===explicit&&t.options.length)??null;
+ // Only suggest the trained teammate; targeting someone else always wins.
+ if(g.m.storyFixture==='yard'&&g.round<=1&&own(g)?.id==='P09'&&['P10','P06'].includes(g.yardOutlet)){
+  const trained=r.find(q=>q.id===g.yardOutlet&&q.options.some(o=>o.id==='pass'&&!o.offside&&!o.returnFlag&&canAffordAction(g,o)));
+  if(trained)return trained;
+ }
  return r.filter(x=>x.options.length).sort((a,b)=>(a.metres-.64*a.forward)-(b.metres-.64*b.forward))[0]??null
 }
 function directPassLane(g){

@@ -1653,7 +1653,7 @@ function outletDemoExtras(g){
  const opened=g.round===1&&g.yardOutletUsed&&g.timeline?.at(-1)?.yardOpening?.id===g.yardOutlet&&g.timeline?.at(-1)?.our?.label==='Удержать мяч';
  const before=R.opts.outletStartChance,after=opened?T.yardOutletPassChance(g):null;
  const line=Number.isInteger(before)&&Number.isInteger(after)?
-  '<p class="yard-match-cue">'+buttonText('Пас в ноги: '+before+'% до хода → '+after+'% сейчас. Мяч ещё у тебя: пас предстоит отдать.')+'</p>':'';
+  '<p class="yard-match-cue">'+buttonText('Пас в ноги → '+(g.yardOutlet==='P06'?'Лео':'Рен')+': '+before+'% до хода → '+after+'% сейчас. Мяч ещё у тебя: пас предстоит отдать.')+'</p>':'';
  return retry||prior||line?'<div class="read-pass-tools">'+retry+line+(prior?'<div class="read-pass-result" role="status" aria-label="Сравнение первого хода">'+prior+current+'</div>':'')+'</div>':'';
 }
 function syncMatchWeather(g,lookup){
