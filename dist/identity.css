@@ -2080,3 +2080,15 @@ body:has(#root>.story-opening):not(:has(#yard-mobile-nav[aria-expanded=true]))>#
   85%,100%{transform:translate(0,0) rotate(425deg)}
  }
 }
+
+/* These are overlays, not extra rows; scrolling details must not move the pitch. */
+#turn-match .turn-context[open] .turn-meta,
+#turn-match .turn-receipt[open] #turn-feed:not(:empty){
+ max-block-size:min(260px,calc(100dvh - 118px - env(safe-area-inset-bottom,0px)));
+ overflow:auto;overscroll-behavior:contain;touch-action:pan-y;
+}
+#turn-match :is(.turn-meta,#turn-feed):focus-visible{outline:2px solid #f6d68b;outline-offset:-2px}
+@media (max-height:520px) and (orientation:landscape){
+ #turn-match .turn-context[open] .turn-meta,
+ #turn-match .turn-receipt[open] #turn-feed:not(:empty){max-block-size:min(185px,calc(100dvh - 93px - env(safe-area-inset-bottom,0px)))}
+}
