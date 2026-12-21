@@ -899,6 +899,16 @@ function clubFixtureBudget(estimate){
   (shortfall?'<p>Не хватает '+shortfall+' ◈ до начала матча.</p>':
    '<ul aria-label="Бюджет после матча">'+outcomes.map(x=>'<li><b>'+labels[x.id]+': '+x.after+' ◈</b><small>Доход +'+x.income+' ◈</small></li>').join('')+'</ul>')+'</details>';
 }
+function clubFinalRoundCard(s,f){
+ if(f?.round!==6)return '';
+ const outcomes=[[0,1],[0,0],[1,0],[2,0]].map(x=>ClubNetwork.finalRoundProjection(s,f.key,x));
+ if(!outcomes.every(Boolean))return '';
+ const forms={promotion:'Повышение',relegation:'Вылет',title:'Титул',stay:'Остаёмся в лиге'};
+ return '<details class="form-details club-fixture-budget"><summary>Что решит последний тур</summary>'+
+  '<p>Примеры при этих счётах. Вторая пара разыгрывает матч по правилам турнира; разница голов может изменить место.</p>'+
+  '<ul aria-label="Варианты исхода сезона">'+outcomes.map(x=>'<li><b>'+x.score.join(':')+' · '+x.rank+'-е место</b>'+
+   '<small>'+forms[x.outcome]+' · '+reportEscape(x.league)+'</small></li>').join('')+'</ul></details>';
+}
 function clubLoanProgress(q){
  if(!q)return '';
  return '<p><b>Стартов: '+q.starts+'/3.</b> '+(q.atCap?'Профильный навык уже не вырастет.':!q.needed?'При возврате профильный навык вырастет на 1.':
@@ -995,7 +1005,7 @@ function networkPage(){
  const purchase=ClubNetwork.purchaseReceipt(s);
  const purchaseNote=purchase?'<details class="panel form-details"><summary>Покупка клуба · день '+purchase.day+'</summary><p>Атлетик Рэй: '+purchase.before+' → '+purchase.after+' ◈ (−'+purchase.price+' ◈). Стартовый бюджет «'+reportEscape(x.name)+'»: '+purchase.openingBudget+' ◈.</p></details>':'';
  root.innerHTML=heading+clubPortfolio(League.next(s),f,s.coins,c.budget,x.name)+purchaseNote+YardPrologue.secondClubArrival(x,c,Presentation.read(s).reduce)+'<div class="season-grid"><section class="panel"><h2>'+x.name+'</h2><p>'+x.place+' · '+ClubNetwork.levels[ClubNetwork.level(c)]+' · Сезон '+n+'<br>Тренер: '+x.coach+' · '+x.pitch+'</p>'+roster+loanInfo+generations+'</section><section class="panel"><h2>Следующий матч</h2><p>Выбери состав и установку. Сыграй пошагово или доверь матч тренеру.</p>'+plan+strategy+prep+
-  (f?'<p>Тур '+f.round+'/6 · '+(f.home?'Дома':'В гостях')+' · '+f.op+' · день '+f.day+'</p>'+forecast+clubFixtureBudget(ClubNetwork.fixtureBudgetPreview(s))+support+(!pending&&!mustWait&&!sameDay&&lineupStatus==='ready'&&c.budget>=ClubNetwork.wages(c)?(btn('networkKickoff:'+f.key,'Играть матч','primary')+btn('networkPlay:'+f.key,'Симулировать тур','quiet')):'<p class="muted">'+(pending?'Сначала закончи сохранённый матч.':mustWait?'До тура нужно дождаться дня '+f.day+'.':sameDay?'Следующий тур нельзя провести в тот же день.':lineupStatus==='loan'?'Арендованный игрок сможет выйти с дня '+reportEscape(c.loan.availableFrom)+'.':lineupStatus==='invalid'?'В стартовом составе нужны 11 разных игроков на своих позициях.':'Не хватает средств на выплаты.')+'</p>')+(mustWait&&!pending?btn('advance','Следующий день','quiet'):''):verdict?'<p>Итог сезона: '+verdict.rank+'-е место.</p>'+following+rollover+mentorChoice+networkSuccessionCard()+(transition?btn('networkRoll:'+n,'Начать сезон '+transition.nextSeason,'primary'):''):'')+result+mission+table+achievements+seasonFinance+archive+
+  (f?'<p>Тур '+f.round+'/6 · '+(f.home?'Дома':'В гостях')+' · '+f.op+' · день '+f.day+'</p>'+forecast+clubFinalRoundCard(s,f)+clubFixtureBudget(ClubNetwork.fixtureBudgetPreview(s))+support+(!pending&&!mustWait&&!sameDay&&lineupStatus==='ready'&&c.budget>=ClubNetwork.wages(c)?(btn('networkKickoff:'+f.key,'Играть матч','primary')+btn('networkPlay:'+f.key,'Симулировать тур','quiet')):'<p class="muted">'+(pending?'Сначала закончи сохранённый матч.':mustWait?'До тура нужно дождаться дня '+f.day+'.':sameDay?'Следующий тур нельзя провести в тот же день.':lineupStatus==='loan'?'Арендованный игрок сможет выйти с дня '+reportEscape(c.loan.availableFrom)+'.':lineupStatus==='invalid'?'В стартовом составе нужны 11 разных игроков на своих позициях.':'Не хватает средств на выплаты.')+'</p>')+(mustWait&&!pending?btn('advance','Следующий день','quiet'):''):verdict?'<p>Итог сезона: '+verdict.rank+'-е место.</p>'+following+rollover+mentorChoice+networkSuccessionCard()+(transition?btn('networkRoll:'+n,'Начать сезон '+transition.nextSeason,'primary'):''):'')+result+mission+table+achievements+seasonFinance+archive+
    '<details class="form-details"><summary>Календарь второго клуба</summary><ol>'+c.schedule.map(y=>{const r=c.results.find(z=>z.key===y.key),b=ClubNetwork.roundBudget(r);
     const label=reportEscape(y.op)+' · день '+reportEscape(y.day)+(r?' · '+r.score.join(' : '):'');
     return '<li>'+(b?'<details class="club-round-budget"><summary>'+label+'</summary>'+clubRoundSummary(r,y)+'<p>До тура '+b.before+' ◈'+(b.support?' · перевод +'+b.support+' ◈':'')+(b.training?' · занятие −'+b.training+' ◈':'')+' · доход +'+b.income+' ◈ · выплаты −'+b.wage+' ◈ · остаток '+b.after+' ◈</p></details>':label)+'</li>';

@@ -115,6 +115,15 @@
   const from=level(c),to=rank===1?Math.min(from+1,levels.length-1):rank===4?Math.max(0,from-1):from;
   return {season:season(c),rank,pts:a.pts,from,to,budget:c.budget};
  }
+ function finalRoundProjection(s,key,score){
+  const c=state(s),f=next(s);
+  if(!c||c.schedule.length!==6||c.results.length!==5||f?.round!==6||f.key!==key||
+     !Array.isArray(score)||score.length!==2||!score.every(n=>number(n)&&n<=99))return null;
+  const candidate={...s,clubNetwork:{...c,results:[...c.results,{key,score}]}},r=verdict(candidate);
+  if(!r)return null;
+  const outcome=r.to>r.from?'promotion':r.to<r.from?'relegation':r.rank===1?'title':'stay';
+  return {score:[...score],rank:r.rank,points:r.pts,outcome,league:levels[r.to]};
+ }
  const rolesRu={GK:'ВР',DF:'ЗЩ',MF:'ПЗ',FW:'НП'};
  function loanOptions(s){
   const c=state(s);if(!c||c.loan||s.pendingMatch||!next(s))return [];
@@ -531,5 +540,5 @@
   return settleRound(s,c,f,[own,theirs],{mode:'simulated',...preview});
  }
 
- return {offers,plans,gate,purchasePath,worldClubOpportunity,quote,acquire,state,purchaseReceipt,age,selectPlan,swap,next,play,simulationChances,seasonObjective,loanOptions,loanPreview,loanProgress,loanPlayer,recallPreview,recallLoan,lineupReady,lineupStatus,lineupPreview,clinicPrice,clinicOptions,lineupWeatherEffect,trainYoung,roundBudget,seasonBudget,fixtureBudgetPreview,wageSupportQuote,supportWages,fixtureConditions,createMatch,canRecord,recordMatch,standings,verdict,growthPreview,mentorOptions,mentorProjection,selectMentor,rollPreview,successionOptions,pickSuccession,roll,archiveLookup,archiveBudget,archivedRounds,honours,season,level,levels,wages};
+ return {offers,plans,gate,purchasePath,worldClubOpportunity,quote,acquire,state,purchaseReceipt,age,selectPlan,swap,next,play,simulationChances,seasonObjective,loanOptions,loanPreview,loanProgress,loanPlayer,recallPreview,recallLoan,lineupReady,lineupStatus,lineupPreview,clinicPrice,clinicOptions,lineupWeatherEffect,trainYoung,roundBudget,seasonBudget,fixtureBudgetPreview,wageSupportQuote,supportWages,fixtureConditions,createMatch,canRecord,recordMatch,standings,verdict,finalRoundProjection,growthPreview,mentorOptions,mentorProjection,selectMentor,rollPreview,successionOptions,pickSuccession,roll,archiveLookup,archiveBudget,archivedRounds,honours,season,level,levels,wages};
 });
