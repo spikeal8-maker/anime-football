@@ -112,17 +112,17 @@ function makeNarrator(engine,Utterance){
   try{engine.cancel();}catch{}
   reading.onState?.(false);
  }
- function speak(text,onState,onEnd){
+ function speak(text,onState,onEnd,onError){
   const selected=voice();
   if(!selected||typeof text!=='string'||!text.trim())return false;
   stop();
   try{
    const u=new Utterance(text);u.voice=selected;u.lang=selected.lang;u.rate=.94;
    active={u,onState};
-   const finish=completed=>{if(active?.u===u){active=null;onState?.(false);if(completed)onEnd?.();}};
+   const finish=completed=>{if(active?.u===u){active=null;onState?.(false);if(completed)onEnd?.();else onError?.();}};
    u.onend=()=>finish(true);u.onerror=()=>finish(false);
    onState?.(true);engine.speak(u);return true;
-  }catch{stop();return false;}
+  }catch{stop();onError?.();return false;}
  }
  return {ready:()=>!!voice(),reading:()=>!!active,stop,speak,watch:fn=>engine?.addEventListener?.('voiceschanged',fn)};
 }

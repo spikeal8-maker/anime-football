@@ -65,11 +65,14 @@ function updateOpeningVoice(){
  b.hidden=!openingNarrator?.ready();
  const reading=Boolean(openingNarrator?.reading());
  b.setAttribute?.('aria-pressed',String(reading));b.textContent=reading?'Остановить озвучку':openingStep===0?'Слушать вступление':'Озвучить сцену';
+ const status=$('#story-voice-status');
+ if(status){const failed=openingVoiceError===openingStep;status.textContent=failed?'Не удалось включить голос. Можно читать самому или продолжить со звуком без озвучки.':'';status.hidden=!failed;}
 }
-let openingStep=0,openingPlaying=false,openingAudioState='',openingTimers=[],openingNameDraft=null;
+let openingStep=0,openingPlaying=false,openingAudioState='',openingTimers=[],openingNameDraft=null,openingVoiceError=null;
 openingNarrator?.watch(updateOpeningVoice);
 function readOpeningScene(continueThroughIntro,gesture=false){
  const step=openingStep;
+ openingVoiceError=null;
  return openingNarrator?.speak(YardPrologue.openingNarration(step,Story.heroAlias(s)),reading=>{
   if(reading&&gesture)openingMusic.sync('narration',Presentation.read(s).music,{gesture:true,hidden:document.hidden===true});
   else if(!reading){
@@ -81,11 +84,13 @@ function readOpeningScene(continueThroughIntro,gesture=false){
   if(!continueThroughIntro||step>=2||openingStep!==step||openingPlaying||document.hidden||
    tab!=='career'||Story.roadStage(s)!=='first-ball'||MatchSave.read(s))return;
   openingStep=step+1;showOpening(true);readOpeningScene(true);
+ },()=>{
+  if(tab==='career'&&openingStep===step&&!openingPlaying){openingVoiceError=step;updateOpeningVoice();}
  });
 }
 function stopOpening(){
  for(const timer of openingTimers)clearTimeout(timer);
- openingTimers=[];openingPlaying=false;openingAudioState='';openingMusic.sync(null,0);openingNarrator?.stop();
+ openingTimers=[];openingPlaying=false;openingAudioState='';openingVoiceError=null;openingMusic.sync(null,0);openingNarrator?.stop();
 }
 const warmedOpeningArt=new Map();
 function warmOpeningArt(){
