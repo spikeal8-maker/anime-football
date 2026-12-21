@@ -92,6 +92,10 @@ const quickText={
  'pen-left':['shot','Влево'],'pen-mid':['shot','Центр'],'pen-right':['shot','Вправо'],
  'free-near':['shot','Ближний'],'free-far':['shot','Дальний'],shortStart:['pass','Розыгрыш']
 };
+const shotAngleWords=Object.freeze({near:'Ближний угол',far:'Дальний угол'});
+function compactShotTitle(move){
+ return move?.id==='shot'&&Object.hasOwn(shotAngleWords,move.aimLane)?shotAngleWords[move.aimLane]:null;
+}
 function movementCaption(option,planned){
  if(option.id==='run'&&option.label==='Обводка')return ['feint','Финт'];
  if(option.id==='run'||option.id==='cover')return [planned?'play':quickText[option.id][0],quickText[option.id][1]];
@@ -1650,7 +1654,8 @@ function ui(){
  const shotId=R.shotGuide?.serial===g.serial?R.shotGuide.id:null;
  const shot=shots.some(o=>o.id===shotId)?T.shotLane(g,shotId,act):null;
  const aimMode=shots.some(x=>x.id==='shot')?T.shotAimValue(g):null;
- const shotNames={shot:aimMode?['Прицел','Выбрать угол удара']:['Линия','Линия удара'], 'free-near':['Ближний','Линия: ближний угол'], 'free-far':['Дальний','Линия: дальний угол'], header:['Головой','Линия удара головой'], phoenix:['Феникс','Линия «Феникса»']};
+ const aimedLabel=Object.hasOwn(shotAngleWords,aimMode)?shotAngleWords[aimMode]:null;
+ const shotNames={shot:aimMode?[aimedLabel??'Прицел',aimedLabel?'Изменить прицел: '+aimedLabel.toLowerCase():'Выбрать угол удара']:['Линия','Линия удара'], 'free-near':['Ближний','Линия: ближний угол'], 'free-far':['Дальний','Линия: дальний угол'], header:['Головой','Линия удара головой'], phoenix:['Феникс','Линия «Феникса»']};
  const shotButtons=shots.length?'<div class="match-aims" role="group" aria-label="Линия удара на поле">'+shots.map(o=>{
   const [short,name]=shotNames[o.id];return '<button class="turn-pick" data-turn="shotLane:'+o.id+'" aria-label="'+name+'" title="'+name+'" aria-pressed="'+(o.id===shotId)+'">'+matchIcon('shot')+'<span>'+short+'</span></button>';
  }).join('')+'</div>':'';
@@ -1693,7 +1698,7 @@ function ui(){
   const label=buttonText(full+(defensiveNote?' · Гол соперника: '+Math.round(forecast.chance*100)+'%':'')),candidate=quickShortcut(x);
   const shortcut=!R.moreActions&&candidate&&!R.visibleMoves.slice(0,i).some(o=>quickShortcut(o)===candidate)?candidate:'';
   const trade=!variants?(derbyTradeoff(g,x)??(defensiveNote?{title:short,note:defensiveNote}:null)):null;
-  const word=trade?.title??(R.moreActions?x.label:short);
+  const word=trade?.title??(R.moreActions?x.label:compactShotTitle(x)??short);
   return '<button class="turn-opt match-command'+(trade?' match-tradeoff':'')+((!trade&&(picked?x===picked:i===0))?' primary':'')+(x.super?' special':'')+'" data-turn="play:'+g.serial+':'+x.id+':'+(x.to||'')+'" title="'+label+(shortcut?' · '+(shortcut==='Space'?'Пробел':shortcut):'')+'" aria-label="'+label+'"'+(shortcut?' aria-keyshortcuts="'+shortcut+'"':'')+(x.tired?' disabled':'')+'><span class="match-command-icon">'+matchIcon(icon)+'<b>'+chance+'</b></span><span class="match-command-word">'+buttonText(word)+(trade?'<small class="match-tradeoff-note">'+buttonText(trade.note)+'</small>':'')+'</span></button>';
  };
  const pickText=attacking?(g.restart?.kind==='throwin'?'Кому вбросить':'Кому пасовать'):'Кем защищаться';
