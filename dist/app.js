@@ -810,10 +810,51 @@ function revealStoryStage(host){
   art.hidden=false;frame.setAttribute('data-story-art-ready','yes');};
  if(art.complete)ready();else art.addEventListener('load',ready,{once:true});
 }
+function storyTrailFacts(){
+ const c=s.campaign,rows=[],pair=x=>Array.isArray(x)&&x.length===2&&x.every(n=>Number.isSafeInteger(n)&&n>=0);
+ const add=(title,text,kind=null,matchId=null,score=null)=>{
+  const r=typeof matchId==='string'&&/^[A-Za-z0-9_-]{1,100}$/.test(matchId)?MatchReport.find(s,matchId):null;
+  rows.push({title,text,report:r?.kind===kind&&pair(score)&&pair(r.score)&&score.every((n,i)=>n===r.score[i])?r.id:null});
+ };
+ const b=c?.firstBall;
+ if(b?.version===1&&Object.hasOwn(Story.firstBalls,b.id??'')&&Number.isSafeInteger(b.cost)&&b.cost>=0){
+  const names={borrow:'Одолжили у соседа',repair:b.ready?'Починили свой':'Выбрали ремонт, мяч ещё не готов',buy:'Купили подержанный'};
+  add('Первый мяч',names[b.id]+(b.cost?' · '+b.cost+' ◈.':'.'));
+ }
+ const duo=Story.yardDuoResult(s),plan=Story.yardDuoPlan(s);
+ if(duo)add('Матч 2×2',duo.score.join(':')+(plan?' · '+plan.place:' · время следующей игры ещё не выбрано')+'.');
+ const yard=c?.results?.yard;
+ if(pair(yard?.score))add('Первое дерби',yard.score.join(':')+' · '+(yard.score[0]>yard.score[1]?'победа':yard.score[0]===yard.score[1]?'ничья':'поражение')+'.','yard',yard.matchId,yard.score);
+ const ground=Story.yardGround(s)?.selected;
+ if(ground)add('Судьба площадки',ground==='move'?'Первый тур перенесли на «Аврору».':ground==='sofia'?'София договорилась о дворе от имени команды.':'Герой договорился о дворе лично.');
+ const district=Story.districtFinish(s);
+ if(district)add('Дорога в город',(district.kind==='champion'?'Выиграли Кубок районов':district.kind==='runner-up'?'Дошли до финала Кубка':'Прошли через городской просмотр')+
+  ' · '+district.score.join(':')+(district.penalties?' · пенальти '+district.penalties.join(':'):'')+'.','district',district.matchId,district.score);
+ const city=c?.results?.city;
+ if(pair(city?.score))add('Дебют в городе',city.score.join(':')+'.','league',city.matchId,city.score);
+ const national=League.nationalDebut(s);
+ if(pair(national?.score))add('Дебют в чемпионате страны',national.score.join(':')+' · сезон '+national.season+'.','league',national.matchId,national.score);
+ const world=s.worldFinals?.filter(r=>typeof r.won==='boolean'&&pair(r.score)).at(-1);
+ if(world)add('Мировой финал',(world.won?'Выиграли':'Проиграли')+' · '+world.score.join(':')+(pair(world.penalties)?' · пенальти '+world.penalties.join(':'):'')+'.','world',world.id,world.score);
+ const tim=Academy.yardDebut(s)?.first;
+ if(pair(tim?.score))add('Тим выходит в лиге',tim.score.join(':')+(tim.start?' · в стартовом составе.':' · вышел на замену.'),'league',tim.id,tim.score);
+ return rows;
+}
+function storyTrailCard(){
+ const rows=storyTrailFacts(),stage=Story.roadStage(s);
+ const steps={'first-ball':'Найди первый мяч.', 'pump-ball':'Подкачай старый мяч.',solo:'Потренируй три удара.',invite:'Позови первого друга.',pair:'Потренируйтесь вдвоём.',
+  'yard-duo':'Сыграй 2×2 за время на поле.', 'yard-loan-gear':'Реши, каким мячом играть.', 'yard-recruit':'Выбери, кого взять в команду.',
+  'yard-captain':'Назначь капитана.', 'yard-role':'Выбери роль героя.', yard:'Сыграй первое дерби.',decision:'Реши, как сохранить двор или где играть дальше.',
+  street:'Продолжи Кубок районов или городской просмотр.',city:'Выбери, как получить инвентарь.', 'city-debut':'Сыграй первый официальный тур.',
+  pro:'Открой календарь и продолжи сезон.',national:'Открой календарь. Повышение не отменяет риск вылета.'};
+ return '<section class="panel" aria-label="Мой путь"><h2>Мой путь</h2>'+(Object.hasOwn(steps,stage)?'<p><b>Следующий шаг:</b> '+steps[stage]+' '+btn(['pro','national'].includes(stage)?'openLeague':'goStoryCareer',['pro','national'].includes(stage)?'К календарю':'Продолжить','primary')+'</p>':'')+
+  (rows.length?'<ol class="story-trail">'+rows.map(x=>'<li><b>'+reportEscape(x.title)+'</b> <span>'+reportEscape(x.text)+'</span>'+
+   (x.report?' '+btn('storyTrailReport:'+x.report,'Ходы матча','quiet'):'')+'</li>').join('')+'</ol>':'<p>Здесь появятся твои решения и сыгранные матчи.</p>')+'</section>';
+}
 function storyPage(){
  const p=Story.hero(s), c=chapterId&&Story.find(chapterId),wx=League.next(s)?.weather??s.weather;
  if(!c){
-  root.innerHTML=Story.heroCopy(s,'<div class="subhead"><div class="eyebrow">Карьера · История Алекса Рэя</div><h1 id="story-list-title" tabindex="-1">Главы</h1><p class="muted">Решения меняют состояние Алекса и остаются в истории. Можно играть матчи, не проходя главы.</p></div><div class="story-list">'+Story.chapters.map((x,i)=>{
+  root.innerHTML=Story.heroCopy(s,'<div class="subhead"><div class="eyebrow">Карьера · История Алекса Рэя</div><h1 id="story-list-title" tabindex="-1">Главы</h1><p class="muted">Решения меняют состояние Алекса и остаются в истории. Можно играть матчи, не проходя главы.</p></div>'+storyTrailCard()+'<div class="story-list">'+Story.chapters.map((x,i)=>{
    const st=Story.status(s,x.id),e=Story.entry(s,x.id),requirements=st==='locked'?Story.chapterProgress(s,x.id):[];
    const gate=requirements.length?'<ul class="story-requirements">'+requirements.map(q=>'<li>'+reportEscape(q.label)+'</li>').join('')+'</ul>':'<p>'+x.gate+'.</p>';
    return '<article class="panel story-list-card"><div class="eyebrow">Глава '+(i+1)+' · '+x.place+'</div><h2>'+x.title+'</h2>'+
@@ -3632,6 +3673,10 @@ if(k==='roadChoice'&&tab==='career'){
 if(k==='openStory'){chapterId=null;nav('story');return}
 if(k==='chapter'&&tab==='story'&&Story.status(s,v)!=='locked'){
  chapterId=v;render();$('#story-chapter-title')?.focus();return;
+}
+if(k==='goStoryCareer'&&tab==='story'){nav('career');return;}
+if(k==='storyTrailReport'&&tab==='story'&&!MatchSave.read(s)&&storyTrailFacts().some(x=>x.report===v)){
+ reportId=v;nav('reports');$('.report-overview h1')?.focus({preventScroll:true});return;
 }
 if(k==='storyList'&&tab==='story'){
  const last=chapterId;chapterId=null;render();

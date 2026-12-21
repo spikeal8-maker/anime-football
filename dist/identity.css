@@ -2239,3 +2239,8 @@ body:has(#root>.story-opening):not(:has(#yard-mobile-nav[aria-expanded=true]))>#
 .story-opening-copy .opening-yard-answer p{font-size:13px}
 .story-opening .opening-yard-answer button{white-space:normal;text-align:left}
 .story-opening .opening-yard-answer button[aria-pressed="true"]{background:#edd29b;color:#252a20;border-color:#edd29b}
+
+.story-trail{display:grid;gap:4px;list-style:decimal;padding-left:1.25rem;margin:.55rem 0}
+.story-trail li{padding:4px 0;line-height:1.36;overflow-wrap:anywhere}
+.story-trail li+li{border-top:1px solid #83918248}
+.story-trail .quiet{min-height:44px}
