@@ -147,6 +147,13 @@ function yardBypassMap(report,row){
   typeof row.actorId!=='string'||typeof row.completedPass.to!=='string'||row.actorId===row.completedPass.to)return null;
  return passCoordinates(row);
 }
+function yardReadMap(report,row){
+ if(report?.kind!=='yard'||row?.our?.result!=='Перехват: соперник прочитал повторный пас'||
+    typeof row.our.label!=='string'||!row.our.label.startsWith('Пас в ноги → '))return null;
+ const m=row.readMap;
+ const inside=p=>Number.isFinite(p?.x)&&p.x>=0&&p.x<=105&&Number.isFinite(p?.y)&&p.y>=0&&p.y<=68;
+ return m&&[m.from,m.target,m.at].every(inside)&&Math.hypot(m.from.x-m.at.x,m.from.y-m.at.y)>.2?m:null;
+}
 function yardBypassMoment(report){
  if(report?.kind!=='yard'||!Array.isArray(report.turns))return null;
  const rows=report.turns;
@@ -313,5 +320,5 @@ function all(s){
  return Array.isArray(club)&&club.length?[...ordinary,...club].sort((a,b)=>b.day-a.day):ordinary;
 }
 const find=(s,id)=>all(s).find(x=>x.id===id)??null;
-return {record,all,find,managerReport,cityReport,leagueReport,nationalDebutReport,recruitReport,seriesRows,goalMap,yardReport,districtScout,districtScoutArchive,districtCoachPrep,applyDistrictCoachPrep,districtOpenArchive,districtHalfReceipt,formationReview,districtOpponentRead,districtScoutObjective,districtPassPending,districtPassMap,yardBypassMap,yardBypassMoment,yardRolePass,yardFirstGoal,yardLearning,practiceKey,practiceSeed,practiceSample,practiceReceipt,savePractice}
+return {record,all,find,managerReport,cityReport,leagueReport,nationalDebutReport,recruitReport,seriesRows,goalMap,yardReport,districtScout,districtScoutArchive,districtCoachPrep,applyDistrictCoachPrep,districtOpenArchive,districtHalfReceipt,formationReview,districtOpponentRead,districtScoutObjective,districtPassPending,districtPassMap,yardBypassMap,yardBypassMoment,yardReadMap,yardRolePass,yardFirstGoal,yardLearning,practiceKey,practiceSeed,practiceSample,practiceReceipt,savePractice}
 });
