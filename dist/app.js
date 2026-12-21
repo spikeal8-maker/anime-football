@@ -144,6 +144,7 @@ function readOpeningScene(continueThroughIntro,gesture=false){
  });
 }
 function stopOpening(){
+ cancelOpeningReturnFeedback();
  for(const timer of openingTimers)clearTimeout(timer);
  openingTimers=[];openingPlaying=false;openingAudioState='';openingVoiceError=null;openingMusic.sync(null,0);openingNarrator?.stop();
 }
@@ -163,17 +164,32 @@ function warmOpeningArt(){
  if(first.complete&&first.naturalWidth)prepare();
  else first.addEventListener('load',prepare,{once:true});
 }
-let animatedOpeningReturn=null;
+let animatedOpeningReturn=null,openingReturnFeedback=null;
+function cancelOpeningReturnFeedback(){
+ if(openingReturnFeedback)clearTimeout(openingReturnFeedback.timer);
+ openingReturnFeedback=null;
+}
+function revealOpeningReturn(token){
+ if(openingReturnFeedback!==token)return;
+ cancelOpeningReturnFeedback();
+ if(tab!=='career'||openingStep!==1||Story.roadStage(s)!=='first-ball'||Story.openingBallReturn(s)?.selected!==token.id)return;
+ const skipHadFocus=document.activeElement?.dataset?.action==='skipYardIntro';
+ showOpening(false,true);
+ const target=skipHadFocus?'skipYardIntro':token.id==='partner'?'nextOpening':'openingBallReturn:partner';
+ $('[data-action="'+target+'"]')?.focus?.({preventScroll:true});
+}
 function playOpeningPass(){
  if(openingStep===1&&YardPrologue.mountOpeningPass){
   const prefs=Presentation.read(s);
   const saved=Story.openingBallReturn(s),returned=saved?.lines?.[saved.selected],play=animatedOpeningReturn===saved?.selected&&returned;
-  YardPrologue.mountOpeningPass(root.querySelector('[data-opening-pass]'),prefs.lite||yardMotionReduced(prefs)||!!returned&&!play,kind=>{
+  const token=openingReturnFeedback;
+  const mounted=YardPrologue.mountOpeningPass(root.querySelector('[data-opening-pass]'),prefs.lite||yardMotionReduced(prefs)||!!returned&&!play,kind=>{
    if(openingStep!==1||document.hidden)return;
    if(play)Presentation.play(kind==='trap'?'ballHandoff':'touch',prefs.volume,()=>openingStep===1&&!document.hidden);
    else if(openingNarrator?.reading()||openingPlaying&&openingAudioState==='playing')openingMusic.openingContact?.(kind);
-  },play?returned:null);
+  },play?returned:null,play&&token?()=>revealOpeningReturn(token):null);
   animatedOpeningReturn=null;
+  if(play&&token&&mounted!==true)revealOpeningReturn(token);
  }
 }
 function preserveOpeningFrame(markup,step,host,doc){
@@ -187,6 +203,8 @@ function preserveOpeningFrame(markup,step,host,doc){
  const targets=frame.querySelector('.opening-pass-targets'),nextTargets=draft.content.querySelector('.opening-pass-targets');
  if(!targets&&nextTargets)frame.append(nextTargets);
  if(targets&&!nextTargets)targets.remove();
+ const trace=frame.querySelector('.opening-return-fallback'),nextTrace=draft.content.querySelector('.opening-return-fallback');
+ if(!trace&&nextTrace)frame.append(nextTrace);
  const replay=frame.querySelector('[data-action="replayOpeningPass"]'),nextReplay=draft.content.querySelector('[data-action="replayOpeningPass"]');
  if(!replay&&nextReplay){
   const canvas=frame.querySelector('[data-opening-pass]');
@@ -199,7 +217,7 @@ function preserveOpeningFrame(markup,step,host,doc){
 }
 function openingYardIntention(){return {selected:s.campaign?.yardIntention,options:Story.yardIntentions};}
 function showOpening(focus=false,preserveFrame=false,homeMotion=false){
- const markup=YardPrologue.opening(s.coins,Story.firstBallOffers(s),openingStep,openingPlaying,openingAudioState,Presentation.read(s).volume,Story.heroAlias(s),openingNameDraft,Story.homeTouch(s),homeMotion,openingYardIntention(),Story.openingBallReturn(s));
+ const markup=YardPrologue.opening(s.coins,Story.firstBallOffers(s),openingStep,openingPlaying,openingAudioState,Presentation.read(s).volume,Story.heroAlias(s),openingNameDraft,Story.homeTouch(s),homeMotion,openingYardIntention(),Story.openingBallReturn(s),!!openingReturnFeedback);
  if(!preserveFrame||!preserveOpeningFrame(markup,openingStep,root,document)){root.innerHTML=markup;warmOpeningArt();playOpeningPass();}
  updateOpeningVoice();
  if(focus)$('#opening-title')?.focus?.({preventScroll:true});
@@ -385,7 +403,7 @@ function openingRoadMarker(stage,progress=null){
 }
 const openingFrame=markup=>openingRoadMarker(Story.roadStage(s),Story.careerProgression(s))+(markup.includes('class="story-opening"')?markup:Story.heroCopy(s,markup)).replace(' aria-labelledby="yard-title"',' data-opening-frame aria-labelledby="yard-title"');
 function firstBallScene(stage){
- if(stage==='first-ball')return YardPrologue.opening(s.coins,Story.firstBallOffers(s),openingStep,openingPlaying,openingAudioState,Presentation.read(s).volume,Story.heroAlias(s),openingNameDraft,Story.homeTouch(s),false,openingYardIntention(),Story.openingBallReturn(s))+
+ if(stage==='first-ball')return YardPrologue.opening(s.coins,Story.firstBallOffers(s),openingStep,openingPlaying,openingAudioState,Presentation.read(s).volume,Story.heroAlias(s),openingNameDraft,Story.homeTouch(s),false,openingYardIntention(),Story.openingBallReturn(s),!!openingReturnFeedback)+
   (!yardPreview&&openingStep===0?'<p class="try-derby"><a href="/?intro=1&amp;scene=yard-duo">Сыграть пробный матч 2×2</a><small>Шесть ходов за время на поле. Карьера не изменится.</small></p>':'');
  const entry=yardBallArrival==='repair';yardBallArrival=null;
  return YardPrologue.workshop(false,Presentation.read(s).reduce,entry,Story.heroAlias(s));
@@ -3364,15 +3382,24 @@ if(k==='replayDistrictWarmup'&&tab==='career'&&Story.roadStage(s)==='street'&&!M
  if(!demo||Presentation.read(s).reduce||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
  demo.replaceWith(demo.cloneNode(true));return;
 }
-if(k==='openingBallReturn'&&tab==='career'&&openingStep===1&&!openingPlaying&&!TurnView.active()&&!MatchSave.read(s)){
+if(k==='openingBallReturn'&&tab==='career'&&openingStep===1&&!openingPlaying&&!openingReturnFeedback&&!TurnView.active()&&!MatchSave.read(s)){
  const next=structuredClone(s);
  if(Story.playOpeningBallReturn(next,v)){
   if(save(next)){
    const prefs=Presentation.read(next),still=prefs.lite||yardMotionReduced(prefs);
    s=next;animatedOpeningReturn=v;Presentation.unlockEffects();
+   if(!still){
+    const token={id:v,timer:undefined};
+    openingReturnFeedback=token;
+    token.timer=setTimeout(()=>{
+     if(openingReturnFeedback!==token)return;
+     YardPrologue.pauseOpeningPass?.(root.querySelector('[data-opening-pass]'));
+     revealOpeningReturn(token);
+    },1800);
+   }
    showOpening(false,false);
    if(still)Presentation.play('touch',prefs.volume,()=>openingStep===1&&!document.hidden);
-   (Story.openingBallReturn(s)?.lines[v]?.received?$('[data-action="nextOpening"]'):$('[data-action="openingBallReturn:partner"]'))?.focus({preventScroll:true});
+   (openingReturnFeedback?$('[data-opening-in-flight]'):Story.openingBallReturn(s)?.lines[v]?.received?$('[data-action="nextOpening"]'):$('[data-action="openingBallReturn:partner"]'))?.focus({preventScroll:true});
   }else toast('Не удалось сохранить пас.');
  }
  return;
@@ -3396,6 +3423,7 @@ if(k==='homeTouch'&&tab==='career'&&openingStep===0&&!TurnView.active()&&!MatchS
  return;
 }
 if(['replayYardIntro','stopOpeningAudio','pauseOpening','restartOpening','nextOpening','previousOpening','skipYardIntro','readOpening','replayOpeningPass'].includes(k)&&tab==='career'&&Story.roadStage(s)==='first-ball'&&!MatchSave.read(s)){
+ if(k==='nextOpening'&&openingReturnFeedback)return;
  if(k==='replayOpeningPass'){
   if(openingStep===1&&!openingPlaying&&!yardMotionReduced(Presentation.read(s)))YardPrologue.replayOpeningPass(root.querySelector('[data-opening-pass]'));
   return;
@@ -4421,6 +4449,7 @@ document.addEventListener('visibilitychange',()=>{
  syncMusic();TurnView.syncAmbient();
  if(document.hidden){stopYardShot();YardPrologue.pauseOpeningPass?.(root.querySelector('[data-opening-pass]'));const wasOpening=openingPlaying;stopOpening();if(wasOpening&&tab==='career'&&Story.roadStage(s)==='first-ball')showOpening(false,true);Presentation.stopWeather();interruptTraining();}
  else if(d?.interrupted)root.querySelector('[data-action="restartInterrupted"]')?.focus({preventScroll:true});
+ else if(tab==='career'&&openingStep===1&&root.querySelector('[data-opening-in-flight]')&&!openingReturnFeedback)showOpening(false,true);
 });
 addEventListener('orientationchange',()=>interruptTraining(true));
 function frame(now){if(d?.interrupted){requestAnimationFrame(frame);return;}if(d?.k==='strengthlab')strengthFrame(now);else if(d?.k==='pacelab')paceFrame(now);else if(d?.k==='sprintlab')sprintFrame(now);else if(d?.k==='powerlab')powerFrame(now);else if(d?.k==='catchlab')catchFrame(now);else if(d?.k==='rhythm')rhythmTick(now);else if(d?.k==='signal')signalTick(now);else if(d?.k==='penlab')penFrame(now);else if(d)drawDrill(now);requestAnimationFrame(frame)}

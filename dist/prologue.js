@@ -228,7 +228,7 @@ window.YardPrologue=(()=>{
   if(canvas.dataset.mounted==='loading')canvas.dataset.openingPause='yes';
   return openingPassReplays.get(canvas)?.pause()===true;
  }
- function mountOpeningPass(canvas,reduce=false,onContact=null,returned=null){
+ function mountOpeningPass(canvas,reduce=false,onContact=null,returned=null,onSettled=null){
   if(!canvas||reduce||canvas.dataset.mounted||typeof window.Image!=='function'||typeof requestAnimationFrame!=='function')return;
   const plate=practiceArtSource('opening-pass-plate'),cels=practiceArtSource('opening-pass-cels');
   if(!plate||!cels||typeof canvas.getContext!=='function')return;
@@ -236,7 +236,8 @@ window.YardPrologue=(()=>{
   canvas.dataset.mounted='loading';
   const load=src=>new Promise((resolve,reject)=>{const img=new window.Image();img.onload=()=>resolve(img);img.onerror=reject;img.src=src;});
   Promise.all([load(plate),load(cels)]).then(([back,atlas])=>{
-   if(!canvas.isConnected||!back.naturalWidth||atlas.naturalWidth!==1536||atlas.naturalHeight!==256)return;
+   if(!canvas.isConnected)return;
+   if(!back.naturalWidth||atlas.naturalWidth!==1536||atlas.naturalHeight!==256){canvas.dataset.mounted='fallback';onSettled?.();return;}
    const replayControl=()=>canvas.parentElement?.querySelector('[data-action="replayOpeningPass"]');
    let start,last=0,epoch=0;
    const schedule=()=>{const own=epoch;requestAnimationFrame(ts=>{if(own===epoch)play(ts);});};
@@ -281,11 +282,12 @@ window.YardPrologue=(()=>{
     for(let j=0;j<5;j++){c.save();c.rotate(j*Math.PI*2/5);c.beginPath();c.moveTo(0,-4);c.lineTo(-6,-12);c.lineTo(1,-13);c.lineTo(3,-7);c.fill();c.restore();}
     c.beginPath();for(let j=0;j<5;j++){const a=j*Math.PI*2/5-.6;c.lineTo(5*Math.cos(a),5*Math.sin(a));}c.fill();
     c.restore();canvas.dataset.openingDrawn='yes';canvas.dataset.mounted=f.done?'complete':'active';
-    if(f.done){const replay=replayControl();if(replay){replay.hidden=false;replay.setAttribute('aria-disabled','false');}}
+    if(f.done){const replay=replayControl();if(replay){replay.hidden=false;replay.setAttribute('aria-disabled','false');}onSettled?.();onSettled=null;}
     if(!f.done)schedule();
    }
    if(document.hidden||canvas.dataset.openingPause==='yes')pause();else begin();
-  }).catch(()=>{if(canvas.isConnected)canvas.dataset.mounted='fallback';});
+  }).catch(()=>{if(canvas.isConnected){canvas.dataset.mounted='fallback';onSettled?.();}});
+  return true;
  }
  function openingBallOptions(coins,choices){
   const detail={borrow:'На один вечер. Мяч можно вернуть до дерби.',repair:'Сначала подкачать. Свой мяч без траты монет.',buy:'Свой мяч сразу. После покупки останется '};
@@ -328,7 +330,7 @@ window.YardPrologue=(()=>{
     '<rect class="opening-target-hit" x="'+(x-60)+'" y="'+(y-60)+'" width="120" height="114" rx="20" fill="transparent"/></g>';
   }).join('')+'</svg>';
  }
- function opening(coins,choices,step,playing,audioState,volume=0,name=null,draft=null,home=null,homeMotion=false,intention=null,returnPass=null){
+ function opening(coins,choices,step,playing,audioState,volume=0,name=null,draft=null,home=null,homeMotion=false,intention=null,returnPass=null,returnInFlight=false){
   const selected=intention?.options&&Object.hasOwn(intention.options,intention.selected??'')?intention.options[intention.selected]:null;
   const reply=intention?.options?'<div class="opening-yard-answer" aria-label="Зачем тебе этот матч?"><p><b>Для чего ты хочешь сыграть?</b></p><div role="group" aria-label="Выбрать цель">'+Object.entries(intention.options).map(([id,x])=>
    '<button type="button" class="story-opening-sound" data-action="yardIntention:'+id+'" aria-pressed="'+(intention.selected===id)+'">'+escapeText(x.label)+'</button>').join('')+'</div>'+
@@ -347,20 +349,21 @@ window.YardPrologue=(()=>{
   const unlit=i===1?'<svg class="opening-dark-lamp" viewBox="0 0 960 540" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M267 274V151H288" fill="none" stroke="#343d37" stroke-width="5"/><path d="M283 146h25v10h-25z" fill="#212c29"/><path d="M286 154h19v3h-19z" fill="#726c57"/></svg>':'';
   const replay=playable&&!playing?'<button type="button" hidden class="story-opening-replay" data-action="replayOpeningPass" aria-label="Повторить передачу" title="Повторить передачу">'+icons.replay+'</button>':'';
   const play=returnPass?.selected&&returnPass?.lines?.[returnPass.selected];
-  const returnControls=i===1&&!playing&&returnPass?'<div class="opening-return-controls" aria-label="Вернуть мяч">'+
+  const inFlight=i===1&&!!play&&returnInFlight;
+  const returnControls=inFlight?'<p role="status" data-opening-in-flight tabindex="-1">Мяч катится…</p>':i===1&&!playing&&returnPass?'<div class="opening-return-controls" aria-label="Вернуть мяч">'+
    '<p role="status">'+(play?(play.received?'Игрок принял пас: «Спасибо! Скажи в лавке, что ты с нашего двора. Там отдадут мяч за 25 вместо 35».':'Мяч ушёл к бровке, не к игроку. Можно попробовать ещё раз или пойти за своим мячом.'):'Мяч у тебя. Нажми на игрока на поле или выбери передачу ниже.')+'</p>'+
    (!play?.received?'<div class="story-opening-controls">'+Object.entries(returnPass.lines).filter(([id])=>id!==returnPass.selected).map(([id,line])=>
     '<button type="button" class="story-opening-sound" data-action="openingBallReturn:'+id+'">'+escapeText(line.label)+'</button>').join('')+'</div>':'')+'</div>':'';
-  const fallback=i===1&&play?'<svg class="opening-return-fallback" viewBox="0 0 960 540" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M604 397 L'+play.x+' '+play.y+'" fill="none" stroke="#f8dfa1" stroke-width="4" stroke-dasharray="9 9"/><circle cx="'+play.x+'" cy="'+play.y+'" r="13" fill="#f3deb0" stroke="#3b372b" stroke-width="4"/></svg>':'';
+  const fallback=i===1&&play&&!inFlight?'<svg class="opening-return-fallback" viewBox="0 0 960 540" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M604 397 L'+play.x+' '+play.y+'" fill="none" stroke="#f8dfa1" stroke-width="4" stroke-dasharray="9 9"/><circle cx="'+play.x+'" cy="'+play.y+'" r="13" fill="#f3deb0" stroke="#3b372b" stroke-width="4"/></svg>':'';
   const poster=i===1?'<aside class="opening-yard-poster" aria-label="Объявление у поля"><b>Что будет с площадкой?</b><small>Расписание решим после дерби</small></aside>':'';
   return '<section class="story-opening" data-opening-frame data-opening-step="'+i+'" aria-labelledby="opening-title">'+
-   '<div class="story-opening-frame">'+backdrop+picture+motion+unlit+'<div class="story-opening-scrim" aria-hidden="true"></div><div class="story-opening-kicker" aria-hidden="true"><span>RISING STARS</span><b>ГЛАВА 01 / ДВОР</b></div>'+poster+fallback+(i===1&&!playing?openingFieldTargets(returnPass):'')+replay+'</div>'+
+   '<div class="story-opening-frame">'+backdrop+picture+motion+unlit+'<div class="story-opening-scrim" aria-hidden="true"></div><div class="story-opening-kicker" aria-hidden="true"><span>RISING STARS</span><b>ГЛАВА 01 / ДВОР</b></div>'+poster+fallback+(i===1&&!playing&&!inFlight?openingFieldTargets(returnPass):'')+replay+'</div>'+
    '<div class="story-opening-copy"><div class="story-opening-line"><span>'+beat[0]+'</span><span aria-label="Сцена '+(i+1)+' из 3">'+(i+1)+' / 3</span></div>'+
    '<h1 id="opening-title" tabindex="-1">'+beat[1]+'</h1><p>'+escapeText(openingBeatLine(i,name))+'</p>'+(i===0&&!playing?homeTouchBoard(home,homeMotion):'')+(ready&&home?.last?.hit?'<p class="home-touch-bridge">Дома получилось. Теперь нужен настоящий мяч, чтобы сыграть с другом.</p>':'')+
    (beat[4]?'<p class="story-opening-dialogue"><strong>'+beat[3]+'</strong><span>«'+beat[4]+'»</span></p>':'')+
-   returnControls+(i===1&&!playing?reply:'')+(ready?nameField(name,'opening',draft)+openingBallOptions(coins,choices)+'<div class="story-opening-controls"><button type="button" class="story-opening-sound" data-action="yardEffects" aria-pressed="'+(volume>0)+'">Звуки тренировки <span aria-hidden="true">· '+(volume>0?'вкл.':'выкл.')+'</span></button>'+openingBack(i)+'<button type="button" class="story-opening-quiet" data-action="restartOpening">Повторить вступление</button></div>':
+   returnControls+(i===1&&!playing&&!inFlight?reply:'')+(ready?nameField(name,'opening',draft)+openingBallOptions(coins,choices)+'<div class="story-opening-controls"><button type="button" class="story-opening-sound" data-action="yardEffects" aria-pressed="'+(volume>0)+'">Звуки тренировки <span aria-hidden="true">· '+(volume>0?'вкл.':'выкл.')+'</span></button>'+openingBack(i)+'<button type="button" class="story-opening-quiet" data-action="restartOpening">Повторить вступление</button></div>':
      '<div class="story-opening-controls">'+(playing?(audioState!=='muted'&&audioState!=='unavailable'?'<button type="button" class="story-opening-quiet" data-action="stopOpeningAudio">Выключить музыку</button>':'')+'<button type="button" class="story-opening-quiet" data-action="pauseOpening">Читать самому</button>':('<button type="button" class="story-opening-sound" data-action="replayYardIntro">'+icons.replay+(i===0?' Смотреть со звуком':' Продолжить со звуком')+'</button>'))+
-     openingBack(i)+'<button type="button" class="story-opening-next" data-action="nextOpening">'+(i===0?'Выйти во двор':'Выбрать мяч')+' '+icons.right+'</button></div>'+((playing||audioState==='unavailable')?'<p class="story-audio-status" id="story-audio-status" role="status">'+openingAudioLabel(audioState)+'</p>':'')+'<button type="button" class="story-opening-quiet" data-action="skipYardIntro">Сразу к выбору мяча</button>')+
+     openingBack(i)+(inFlight?'':'<button type="button" class="story-opening-next" data-action="nextOpening">'+(i===0?'Выйти во двор':'Выбрать мяч')+' '+icons.right+'</button>')+'</div>'+((playing||audioState==='unavailable')?'<p class="story-audio-status" id="story-audio-status" role="status">'+openingAudioLabel(audioState)+'</p>':'')+'<button type="button" class="story-opening-quiet" data-action="skipYardIntro">Сразу к выбору мяча</button>')+
    (!playing?'<button type="button" hidden class="story-opening-quiet story-opening-voice" data-action="readOpening" aria-pressed="false">'+(i===0?'Слушать вступление':'Озвучить сцену')+'</button><p class="story-audio-status" id="story-voice-status" role="status" hidden></p>':'')+
    '</div></section>';
  }
