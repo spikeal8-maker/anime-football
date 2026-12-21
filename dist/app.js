@@ -785,10 +785,14 @@ function leagueRivalPreview(f){
 function firstAwayCard(f){
  const q=Story.awayPrep(s,f?.key);if(!q)return '';
  const pending=!!MatchSave.read(s);
+ const hero=pending?null:Squad.matchPlan(s,s.formation,true)?.slots.find(slot=>slot.p?.id==='P09')?.p;
+ const number=x=>Number(x.toFixed(2)).toLocaleString('ru-RU');
+ const preview=id=>{const p=Story.awayPrepImpact(hero,id);return p?
+  ' <small>Силы '+number(p.energy)+' · концентрация '+number(p.focus)+'</small>':'';};
  return '<section class="form-details first-away"><h3>Первый выезд · что делать в дороге?</h3><p class="muted">Влияет только на этот матч и только если герой в стартовом составе.</p>'+
  '<div class="actions" role="group" aria-label="Подготовка к первому выезду">'+Object.entries(Story.awayPrepPlans).map(([id,x])=>
- '<button type="button" data-action="awayPrep:'+id+'" aria-pressed="'+(q===id)+'"'+(pending?' disabled':'')+'>'+x.label+'</button>').join('')+'</div>'+
- '<p class="muted" aria-live="polite">'+Story.awayPrepPlans[q].note+'</p></section>';
+ '<button type="button" data-action="awayPrep:'+id+'" aria-pressed="'+(q===id)+'"'+(pending?' disabled':'')+'>'+x.label+preview(id)+'</button>').join('')+'</div>'+
+ '<p class="muted" aria-live="polite">'+(!pending&&!hero?'Герой не в стартовом составе: подготовка его показатели не изменит. ':'')+Story.awayPrepPlans[q].note+'</p></section>';
 }
 function leaguePage(){const l=League.ensure(s),stage=League.division(l.level),f=League.next(s),can=League.available(s),table=League.standings(l),ours=table.find(x=>x.id==='ray'),dayType=s.day%2===0?'восстановиться в городе':'завершить тренировку в академии';
 const verdict=League.outcome(l),nextStage=verdict&&League.division(verdict.to);
