@@ -2979,7 +2979,14 @@ if(k==='roadAimBack'&&tab==='career'&&Story.roadStage(s)==='solo'&&!MatchSave.re
  root.querySelector('.yard-aim-choices [data-action="roadAim:'+previous+'"]')?.focus({preventScroll:true});return;
 }
 if(k==='replayYardShot'&&tab==='career'&&Story.roadStage(s)==='solo'&&!MatchSave.read(s)){
- if(!roadShotResult||roadAim||yardMotionReduced(Presentation.read(s)))return;
+ if(roadAim||yardMotionReduced(Presentation.read(s)))return;
+ if(!roadShotResult){
+  const saved=Story.savedSoloShot(s);
+  if(!saved?.style)return;
+  roadShotResult=saved;render();
+  root.querySelector('[data-action="replayYardShot"]')?.focus({preventScroll:true});
+  cueYardShot(saved);return;
+ }
  const shot=root.querySelector('.yard-drill [data-shot]:not([data-shot="ready"]) .yard-art');
  if(shot){shot.replaceWith(shot.cloneNode(true));cueYardShot(roadShotResult);}
  return;
