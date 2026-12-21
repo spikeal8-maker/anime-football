@@ -523,6 +523,9 @@
   const start=a.players.find(p=>p.id===a.owner),end=b.players.find(p=>p.id===b.owner);
   const event=b.events?.[a.turn],leg=event?.passFlight;
   const onField=p=>p&&Number.isFinite(p.x)&&p.x>=.5&&p.x<=19.5&&Number.isFinite(p.y)&&p.y>=.5&&p.y<=11.5;
+  const save=event?.saveFlight;
+  if(event?.turn===a.turn+1&&event.action==='shot'&&onField(save?.start)&&onField(save?.end)&&start&&gap(start,save.start)<.08)
+   return onField(save.via)?{start:save.start,via:save.via,end:save.end}:{start:save.start,end:save.end};
   if(event?.turn===a.turn+1&&event.action==='pass'&&onField(leg?.start)&&onField(leg?.end)&&start&&gap(start,leg.start)<.08){
    if(b.turn===a.turn+2&&onField(end)&&gap(leg.end,end)>=.08)
     return {start:leg.start,via:leg.end,end:{x:end.x,y:end.y}};

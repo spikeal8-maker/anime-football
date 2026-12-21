@@ -39,9 +39,11 @@ function fieldShot(z,a,lane){
  if(distance>6||!lanes.includes(lane))return null;
  const op=z.players.filter(p=>p.side!==a.side),keeper=op.find(p=>p.number===1);
  if(!keeper)return null;
- const closed=op.some(p=>p!==keeper&&laneGap(p,a,{x:edge,y})<.78),covered=Math.abs(keeper.y-y)<1;
+ const blocker=op.filter(p=>p!==keeper&&laneGap(p,a,{x:edge,y})<.78)
+  .sort((u,v)=>fDistance(a,u)-fDistance(a,v)||u.id-v.id)[0]??null;
+ const closed=!!blocker,covered=Math.abs(keeper.y-y)<1;
  const chance=fClamp(.86-distance*.055-(closed?.34:0)-(covered?.28:0)+Math.min(.11,Math.abs(keeper.x-edge)*.025),.08,.91);
- return {chance,closed,covered,keeper};
+ return {chance,closed,covered,keeper,blocker};
 }
 function fieldShotPreview(z,seat,activeSeat){
  if(!z.join||z.done||seat!==activeSeat)return null;
@@ -58,7 +60,7 @@ function submitField(z,side,c){
  const a=z.players.find(p=>p.id===c.actor&&p.side===side),owner=z.players.find(p=>p.id===z.owner);
  if(!a||!owner)return false;
  const withBall=a===owner,stat=z.stats?.[side],op=z.players.filter(p=>p.side!==side);
- let goalFlight=null,passCompleted=null,passFlight=null;
+ let goalFlight=null,passCompleted=null,passFlight=null,saveFlight=null;
  if(c.action==='move'){
   const p=fieldMovePoint(z,a,c.direction);
   if(!p)return false;
@@ -79,14 +81,18 @@ function submitField(z,side,c){
  }else if(c.action==='shot'){
   const shot=withBall?fieldShot(z,a,c.lane):null;
   if(!shot)return false;
-  const {chance,closed,keeper}=shot;
+  const {chance,closed,keeper,blocker}=shot;
   if(stat)stat.shots++;
   z.seed=(Math.imul(z.seed,1664525)+1013904223)>>>0;
   if(z.seed/4294967296<chance){
    goalFlight={start:{x:a.x,y:a.y},end:{x:fDir(z,side)===1?19.9:.1,y:{left:4.7,center:6,right:7.3}[c.lane]}};
    z.score[side]++;fieldReset(z,1-side);z.last='Гол: '+fieldTeamName(z,side)+'.';
   }
-  else {z.owner=keeper.id;z.last=closed?'Удар заблокирован. Мяч у вратаря.':'Вратарь поймал удар.';}
+  else {
+   const point=p=>({x:p.x,y:p.y});
+   saveFlight={start:point(a),end:point(keeper),...(blocker?{via:point(blocker)}:{})};
+   z.owner=keeper.id;z.last=closed?'Удар заблокирован. Мяч у вратаря.':'Вратарь поймал удар.';
+  }
  }else if(c.action==='hold'){
   if(!withBall)return false;z.last=fieldPlayerName(z,a)+' сохранил мяч.';
  }else return false;
@@ -94,7 +100,7 @@ function submitField(z,side,c){
  if(z.turn===14){fieldReset(z,1);z.last+=' Перерыв: команды поменялись сторонами.';}
  if(z.turn>=fieldLimit)z.done=true;
  if(Array.isArray(z.events)&&z.events.length===z.turn-1)
-  z.events.push({turn:z.turn,side,action:c.action,line:z.last,...(goalFlight?{goalFlight}:{}),...(passFlight?{passCompleted,passFlight}:{})});
+  z.events.push({turn:z.turn,side,action:c.action,line:z.last,...(goalFlight?{goalFlight}:{}),...(passFlight?{passCompleted,passFlight}:{}),...(saveFlight?{saveFlight}:{})});
  return true;
 }
 
