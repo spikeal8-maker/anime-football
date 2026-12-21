@@ -343,7 +343,7 @@ window.YardPrologue=(()=>{
   return {overlay,backdrop:enabled!==false&&back?'<g class="yard-weather-backdrop">'+back+'</g>':'',label:'<p class="yard-weather-pin"><span aria-hidden="true">'+icon+'</span> '+name+'</p>'};
  }
  const yardKickoffSlots={forward:[313,232],midfield:[242,249]};
- function kickoff(fixture,captain,role,short,setup,weather,effects,friend,ballSource,mayRevise=false,trainingLink=null,captainChoices=null,alias=null,outlet=null,finish=null,personalGoal=null,readTrial=false,canReturnBall=false,roleStake=null,captainBrief=null){
+ function kickoff(fixture,captain,role,short,setup,weather,effects,friend,ballSource,mayRevise=false,trainingLink=null,captainChoices=null,alias=null,outlet=null,finish=null,personalGoal=null,readTrial=false,canReturnBall=false,roleStake=null,captainBrief=null,volume=null){
   const esc=v=>String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
   const chosen=setup?.recruit, midfield=setup?.role==='midfield', [alexX,alexY]=yardKickoffSlots[midfield?'midfield':'forward'];
   const [theoX,theoY]=yardKickoffSlots[midfield?'forward':'midfield'];
@@ -368,13 +368,14 @@ window.YardPrologue=(()=>{
    '<g class="yard-enter-rivals"><g class="yard-rival-lane">'+player(431,234,'#e4836a','yard-enter-rival','',false,'rival-a')+'</g><g class="yard-rival-lane">'+player(480,223,'#be626b','yard-enter-rival','',false,'rival-b')+'</g></g>'+
    '<g transform="translate('+(alexX+13)+' '+(alexY+15)+')"><g class="yard-enter-ball"'+(matchBall?' data-yard-match-ball="'+matchBall+'"':'')+'>'+ballFace+teamTrim+'</g></g>'+
    '<path class="yard-enter-light" d="M105 175 282 258 135 314 75 180Z" fill="#f3c789" opacity=".10"/>';
+  const sound=volume===null||readTrial?'':'<button class="yard-drill-audio" type="button" data-action="yardEffects" aria-label="Звуки игры" aria-pressed="'+(volume>0)+'" title="'+(volume>0?'Выключить звуки игры':'Включить звуки игры')+'">'+svg('<path d="M4 9v6h4l5 4V5L8 9z"/>'+(volume>0?'<path d="M17 9q4 3 0 6m2-9q6 6 0 12"/>':'<path d="m17 10 4 4m0-4-4 4"/>'))+'</button>';
   const sky=yardForecast(weather,effects);
   const paintedSofia=practiceArtSource('sofia')?'<g class="yard-practice-vector">'+reporter(true)+'</g><g class="yard-anime-sprite">'+practiceImage('sofia',-23,-52,46,77)+'</g>':reporter(true);
   const stakes='<g class="yard-kickoff-stakes" aria-hidden="true">'+
    '<g transform="translate(168 153) rotate(-4)" data-yard-story-prop="closure-notice"><path d="M0 0h88v35H0z" fill="#f6d69b" stroke="#694d3b" stroke-width="2"/><path d="M4 2h80v31H4z" fill="none" stroke="#b78a63" stroke-width="1"/><circle cx="5" cy="4" r="2" fill="#b66e61"/><circle cx="83" cy="4" r="2" fill="#b66e61"/><text x="44" y="14" fill="#633b35" text-anchor="middle" font-family="system-ui" font-size="8.5" font-weight="900">ПЛОЩАДКУ</text><text x="44" y="26" fill="#633b35" text-anchor="middle" font-family="system-ui" font-size="8.5" font-weight="900">ХОТЯТ ЗАКРЫТЬ</text></g>'+
    '<g transform="translate(520 275)" data-yard-kickoff-player="sofia"><g class="yard-kickoff-reporter">'+paintedSofia+'<text y="33" text-anchor="middle" fill="#fff1d0" font-size="12" font-weight="800" paint-order="stroke" stroke="#23313b" stroke-width="3">София</text></g></g></g>';
   return '<section class="yard-intro yard-kickoff'+(short?' yard-short':'')+'" aria-labelledby="yard-title"><div class="yard-window"'+ballLook(matchBall)+(Object.hasOwn(yardForecasts,weather)?' data-yard-painted-weather="'+yardForecasts[weather][0]+'"':'')+'>'+art(true,figures,stakes+sky.overlay,false,sky.backdrop,true)+'<div class="yard-scrim"></div>'+sky.label+
-   '<div class="yard-title"><span>Глава 01 · '+esc(fixture.place)+'</span><h2 id="yard-title">'+esc(fixture.title)+'</h2></div>'+
+   '<div class="yard-title"><span>Глава 01 · '+esc(fixture.place)+'</span><h2 id="yard-title">'+esc(fixture.title)+'</h2></div>'+sound+
    '<p class="yard-kickoff-sign">Двор Рэя <span>×</span> '+esc(fixture.rival)+'</p>'+(motion(setup?.captain)?'<p class="yard-reader">'+signals[setup.captain][1]+'</p>':'')+'</div>'+
    '<div class="yard-actions yard-derby-actions"><div class="yard-places"><button type="button" data-action="roadMatch:yard">'+icons.shot+'<b>'+(readTrial?'К третьему ходу':'Сыграть во дворе')+'</b></button></div>'+
    '<div class="yard-derby-context"><p>Площадку хотят закрыть. София пришла узнать, что команда сделает дальше.</p>'+

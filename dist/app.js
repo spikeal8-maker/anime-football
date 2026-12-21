@@ -591,7 +591,7 @@ function career(){
   const y=s.campaign.yardSettings,weather=roadWeather(s.day,roadPlay);
   hud(weather);
   const readIntro=derbyReadPreview?'<p class="pass-route-hint">Пробный эпизод: два первых паса разыграет движок. Третий ход выбираешь ты. Карьера не изменится.</p>':derbyPreview?'<p class="pass-route-hint"><a href="/?intro=1&amp;scene=derby&amp;demo=read-pass">Попробовать один тактический ход</a></p>':'';
-  root.innerHTML=openingFrame(readIntro+YardPrologue.kickoff(roadPlay,Story.yardCaptains[y?.captain]?.name,Story.yardRoles[y?.role]?.name,Presentation.read(s).reduce,y,weather,Presentation.read(s).weatherFX,s.campaign.solo?.invite,Story.yardMatchBall(s),!derbyReadPreview&&Story.canReviseYardRole(s),Story.yardTrainingLink(s),Story.yardCaptainChoices(s),Story.heroAlias(s),Story.yardSupport(s),Story.yardFinishDrill(s),Story.yardRoleGoal(y?.role),derbyReadPreview,!derbyPreview&&Story.borrowedBallReturn(s)==='available',!yardPreview&&!derbyPreview?Story.yardRoleStake(s,y?.role):null,!yardPreview&&!derbyPreview?Story.yardCaptains[y?.captain]?.brief:null));mountPracticeArt();return;
+  root.innerHTML=openingFrame(readIntro+YardPrologue.kickoff(roadPlay,Story.yardCaptains[y?.captain]?.name,Story.yardRoles[y?.role]?.name,Presentation.read(s).reduce,y,weather,Presentation.read(s).weatherFX,s.campaign.solo?.invite,Story.yardMatchBall(s),!derbyReadPreview&&Story.canReviseYardRole(s),Story.yardTrainingLink(s),Story.yardCaptainChoices(s),Story.heroAlias(s),Story.yardSupport(s),Story.yardFinishDrill(s),Story.yardRoleGoal(y?.role),derbyReadPreview,!derbyPreview&&Story.borrowedBallReturn(s)==='available',!yardPreview&&!derbyPreview?Story.yardRoleStake(s,y?.role):null,!yardPreview&&!derbyPreview?Story.yardCaptains[y?.captain]?.brief:null,Presentation.read(s).volume));mountPracticeArt();return;
  }
  const yardResult=s.campaign?.results?.yard;
  if(!waiting&&roadState==='decision'&&Array.isArray(yardResult?.score)&&yardResult.score.length===2&&yardResult.score.every(x=>Number.isSafeInteger(x)&&x>=0)){
@@ -1976,7 +1976,14 @@ function start(first=false,fixture=null,cup=false,road=null){
  }
  const staged=derbyReadPreview&&road?.id==='yard'?stageReadPassDemo(kickoff):null;
  const p=MatchSave.begin(s,staged??kickoff,first?'short':m.communityKey?'community':m.worldKey?'world':cup?'cup':fixture?'league':'friendly');
- if(p){if(staged){readPassStart=structuredClone(staged);readPassPrevious=null;readPassArchive=[];}matchWrite();openMatch(p)}
+ if(p){
+  if(staged){readPassStart=structuredClone(staged);readPassPrevious=null;readPassArchive=[];}
+  const stored=matchWrite();openMatch(p);
+  if(stored&&road?.id==='yard'&&!staged)Presentation.kickoffSound(Presentation.read(s).volume,()=>{
+   const live=MatchSave.read(s);
+   return !document.hidden&&TurnView.active()&&live?.g.m.matchId===p.g.m.matchId&&live.g.round===0&&live.g.phase==='choose';
+  });
+ }
 }
 const drillTexts={aim:'Тап по воротам или стрелки задают прицел. Удерживай удар примерно до двух третей шкалы. Голубая метка показывает, куда ветер снесёт мяч.',keeper:'Дождись удара и выбери зону: кнопкой, стрелкой или свайпом по полю. Свайп влево или вправо — прыжок в сторону, вертикальный — в центр. Ранний прыжок не исправить.',dribble:'Направляйте мяч в подсвеченные ворота: кнопки, ←/→, A/D или 1–3. Чистый проход +100, касание защитника −50.',pass:'Мяч летит 0,4 секунды. Чёрточка показывает, где партнёр будет к приёму; зелёное окно показывает, куда прилетит мяч. «Открыт» под кнопкой означает, что партнёр успеет принять пас.',tackle:'Нажмите «Отбор», когда мяч окажется в зелёной зоне. Ранний или поздний отбор считается ошибкой.'};
 function beginReadPlay(practice,level='normal',seed){const p=psel();d={k:'readplay',id:p.id,game:ReadPlay.create(seed??((s.day*1709+Math.random()*1e8)>>>0),practice,level),done:false,reward:null};renderReadPlay()}
@@ -3011,7 +3018,7 @@ if(['pickFirstBall','pumpFirstBall'].includes(k)&&tab==='career'&&!MatchSave.rea
 }
 if(k==='yardEffects'&&tab==='career'&&!MatchSave.read(s)){
  const stage=Story.roadStage(s),atChoice=stage==='first-ball'&&openingStep===2;
- if(!atChoice&&stage!=='solo')return;
+ if(!atChoice&&stage!=='solo'&&stage!=='yard')return;
  const next=structuredClone(s),old=Presentation.read(s).volume;
  Presentation.setting(next,'volume',old?0:50);
  if(save(next)){stopYardShot();s=next;
