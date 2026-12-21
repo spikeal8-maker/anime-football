@@ -1474,6 +1474,11 @@ function syncFieldStep(g,lookup){
  if(node.textContent!==label)node.textContent=label;
  node.hidden=!label;
 }
+function blockedPassAlternative(g,nearby){
+ if(nearby?.length!==1)return null;
+ const choices=T.receiverChoices(g,null,false,'distance').filter(r=>!nearby.includes(r.id)&&r.best&&!r.best.offside&&!r.best.returnFlag);
+ return choices.find(r=>r.open)??choices[0]??null;
+}
 function ui(){
  if(!R)return;const {g,m,opts}=R,a=T.active(g),o=T.own(g),P=R.panel;const feed=byId('turn-feed');
  syncMatchWeather(g,byId);syncFieldStep(g,byId);syncAttackDirection(R);
@@ -1526,9 +1531,11 @@ function ui(){
   if(R.targetOrder==='goal'&&(m.storyFixture!=='street'||g.restart))R.targetOrder='distance';
   const targets=attacking?T.receiverChoices(g,R.nearby,R.openTargets&&!R.nearby,R.nearby?'distance':R.targetOrder):[];
   const goalOrder=m.storyFixture==='street'&&!g.restart;
-  const list=attacking?targets.map(z=>{
+  const alternative=attacking&&R.picker?blockedPassAlternative(g,R.nearby):null;
+  const passTargets=alternative?[...targets,alternative]:targets;
+  const list=attacking?passTargets.map(z=>{
    const p=F.get(m,z.id),best=z.best;
-   return pk(p,b?.id===p.id,Math.round(z.metres)+' м · '+((best?.offside||best?.returnFlag)?'офсайд при приёме':best?best.label+' '+Math.round(best.p*100)+'%'+((best.blocks??z.route)>0?' · линия перекрыта':''):z.reason==='energy'?'мало энергии':'слишком далеко')+(R.targetOrder==='goal'&&z.goalMetres!==null&&z.goalMetres!==undefined?' · '+Math.ceil(z.goalMetres)+' м до ворот':''),best?'':'disabled');
+   return pk(p,b?.id===p.id,(alternative===z?'Другой адресат · ':'')+Math.round(z.metres)+' м · '+((best?.offside||best?.returnFlag)?'офсайд при приёме':best?best.label+' '+Math.round(best.p*100)+'%'+((best.blocks??z.route)>0?' · линия перекрыта':''):z.reason==='energy'?'мало энергии':'слишком далеко')+(R.targetOrder==='goal'&&z.goalMetres!==null&&z.goalMetres!==undefined?' · '+Math.ceil(z.goalMetres)+' м до ворот':''),best?'':'disabled');
   }).join(''):defendingPlayers(g,R.nearby).map(p=>pk(p,p.id===a.id,Math.round(F.dist(p,o))+' м до мяча · отбор '+Math.round(F.skill(p,'tackle',m.weather,p.spent)))).join('');
   const targetFilters=attacking&&!R.nearby?'<div class="turn-target-filters'+(goalOrder?' turn-target-goal-order':'')+'" role="group" aria-label="Фильтр адресатов"><button data-turn="targetFilter:all" aria-pressed="'+!R.openTargets+'">Все</button><button data-turn="targetFilter:open" aria-pressed="'+R.openTargets+'">Свободная линия</button><button data-turn="targetOrder:chance" aria-pressed="'+(R.targetOrder==='chance')+'">Выше шанс</button>'+(goalOrder?'<button data-turn="targetOrder:goal" aria-pressed="'+(R.targetOrder==='goal')+'">К воротам</button>':'')+'</div>':'';
 
@@ -1634,7 +1641,7 @@ function ui(){
  const scoutHint=districtCue&&opts.districtPassPending?.(g)&&!R.picker?
    (attacking?(a.id==='P09'?'Выбери партнёра и отдай пас.':'Отдай мяч №9: следующий точный пас должен сделать он.'):'Сначала верни мяч команде.'):'';
  P.innerHTML=actionScore(g,clock)+(districtCue?'<p class="district-live-cue" role="status">'+buttonText(districtCue)+(scoutHint?' <small>'+buttonText(scoutHint)+'</small>':'')+'</p>':'')+(yardCue?'<p class="yard-match-cue" role="status">'+buttonText(yardCue)+'</p>':'')+(R.playError?'<p role="alert">Ход не сохранился. Можно повторить действие.</p>':'')+restartDisplay(g.restart)+toolbar+readCue+directions+(restartAims?'<div class="match-restart-aims">'+shotButtons+'</div>':'')+
-  '<div class="turn-live-actions">'+(R.picker?'<section class="turn-picker" aria-label="'+pickText+'"><h3>'+(R.nearby?'Игроки рядом':pickText)+'</h3>'+(R.nearby?'<p class="muted">'+(R.nearby.length===1?'Этому игроку сейчас нельзя отдать пас.':'Точки пересеклись. Выбери игрока по номеру и имени.')+'</p>':'')+targetFilters+'<div class="turn-player-grid">'+(list||'<p class="muted">Открытых адресатов нет. Посмотри все варианты.</p>')+'</div>'+(R.nearby?button('allTargets','Показать всех','quiet'):'')+'</section>': aimedStrike?derbyAimDock(shotAimButtons,command(aimedStrike,0),shotHint,R.aimError):'<div id="match-command-list" class="turn-buttons match-command-grid'+(R.moreActions?' match-variants':'')+'">'+
+  '<div class="turn-live-actions">'+(R.picker?'<section class="turn-picker" aria-label="'+pickText+'"><h3>'+(R.nearby?'Игроки рядом':pickText)+'</h3>'+(R.nearby?'<p class="muted">'+(R.nearby.length===1?'Этому игроку сейчас нельзя отдать пас.'+(alternative?' Можешь выбрать другого здесь.':''):'Точки пересеклись. Выбери игрока по номеру и имени.')+'</p>':'')+targetFilters+'<div class="turn-player-grid">'+(list||'<p class="muted">Открытых адресатов нет. Посмотри все варианты.</p>')+'</div>'+(R.nearby?button('allTargets','Показать всех','quiet'):'')+'</section>': aimedStrike?derbyAimDock(shotAimButtons,command(aimedStrike,0),shotHint,R.aimError):'<div id="match-command-list" class="turn-buttons match-command-grid'+(R.moreActions?' match-variants':'')+'">'+
    R.visibleMoves.map(command).join('')+'</div>')+'</div>'+
   (!aimedStrike&&!variants&&!restartAims&&shotButtons?'<div class="match-aim-strip">'+shotButtons+'</div>':'')+(aimedStrike?'':shotHint)+distanceHint+
   (g.restart||R.picker||R.moreActions||aimedStrike?'':'<p class="match-keys" aria-label="Горячие клавиши"><kbd>Q</kbd> '+(attacking?'адресат':'защитник')+(quick.some(x=>quickShortcut(x)==='E')?' · <kbd>E</kbd> пас':'')+(quick.some(x=>quickShortcut(x)==='R')?' · <kbd>R</kbd> удар':'')+(g.plan?' · <kbd>Пробел</kbd> движение':'')+'</p>')+
