@@ -466,6 +466,21 @@ function districtPlanPicker(road){
  Object.entries(options).map(([id,[name]])=>'<button type="button" aria-pressed="'+(id===plan)+'" data-action="districtPlan:'+id+'">'+name+'</button>').join('')+
  '</div><p role="status">'+options[plan][1]+'</p></fieldset>';
 }
+function renderDistrictChoice(selector,fallback=null,reopen=false){
+ const pane=root.querySelector('.district-match-prep'),top=pane?.scrollTop;
+ render();
+ const next=root.querySelector('.district-match-prep');
+ const box=reopen?root.querySelector('.district-reset'):null;
+ if(box)box.open=true;
+ if(next&&Number.isFinite(top))next.scrollTop=top;
+ const target=root.querySelector(selector)??(fallback?root.querySelector(fallback):null);
+ target?.focus({preventScroll:true});
+ if(next?.contains?.(target)){
+  const bounds=next.getBoundingClientRect(),at=target.getBoundingClientRect();
+  if(at.top<bounds.top)next.scrollTop+=at.top-bounds.top;
+  else if(at.bottom>bounds.bottom)next.scrollTop+=at.bottom-bounds.bottom;
+ }
+}
 function districtStakes(s,road){
  const sample=[[0,0],[1,0],[0,1]],read=score=>Story.districtQualification(s,road,score);
  const draw=read(sample[0]);if(!draw)return '';
@@ -626,8 +641,6 @@ function career(){
   const previous=Story.districtPrevious(s,roadPlay),report=previous&&MatchReport.find(s,previous.matchId);
   const weather=roadWeather(s.day,roadPlay);
   const scout=MatchReport.districtScout(s,roadPlay),scoutPrep=MatchReport.districtCoachPrep(s,roadPlay);
-  hud(weather);
-  const districtScene=YardPrologue.district({...roadPlay,tactics:roadRivalPlan(roadPlay)},points,Presentation.read(s).reduce,weather,Presentation.read(s).weatherFX,Story.districtArrival(s,roadPlay),previous,report?.kind==='district',Tactics.rivals[roadRivalPlan(roadPlay)],groupProgress,scoutPrep?{...scout,prep:scoutPrep.focus}:scout,s.campaign?.yardSettings?.role,Story.heroAlias(s),districtStakes(s,roadPlay)+districtPlanPicker(roadPlay)+auditionPicker(roadPlay));
   const achieved=roadPlay.districtKey==='D-G2'?MatchReport.districtOpenArchive(s):null;
   const missed=Story.openDistrictMiss(s,roadPlay,report);
   const openMiss=missed?'<p class="road-choice-receipt"><b>Открытая тренировка: '+missed.count+'/2 партнёров.</b> '+
@@ -637,7 +650,10 @@ function career(){
   const read=MatchReport.districtOpponentRead(s,roadPlay);
   const signal=read?'<p class="road-choice-receipt"><b>Соперник разобрал первый матч.</b> '+read.count+' из '+read.total+
    (read.kind==='short'?' точных передач были короткими. Теперь он поднимает прессинг.':' точных передач шли на ход или навесом. Теперь он садится глубже.')+'</p>':'';
-  root.innerHTML=(roadPlay.districtKey==='D-G1'?openingFrame(districtScene):districtScene)+ready+openMiss+signal+districtResetCard(roadPlay)+(ready&&!waiting?btn('openDistrictOpenReport','Два паса в протоколе','quiet'):'')+
+  const lastRound=ready+openMiss+signal+districtResetCard(roadPlay)+(ready?btn('openDistrictOpenReport','Два паса в протоколе','quiet'):'');
+  hud(weather);
+  const districtScene=YardPrologue.district({...roadPlay,tactics:roadRivalPlan(roadPlay)},points,Presentation.read(s).reduce,weather,Presentation.read(s).weatherFX,Story.districtArrival(s,roadPlay),previous,report?.kind==='district',Tactics.rivals[roadRivalPlan(roadPlay)],groupProgress,scoutPrep?{...scout,prep:scoutPrep.focus}:scout,s.campaign?.yardSettings?.role,Story.heroAlias(s),districtStakes(s,roadPlay)+districtPlanPicker(roadPlay)+auditionPicker(roadPlay)+lastRound);
+  root.innerHTML=(roadPlay.districtKey==='D-G1'?openingFrame(districtScene):districtScene)+
    '<details class="yard-district-more"><summary>Таблица и результаты</summary>'+districtCard()+'</details>';mountPracticeArt();return;
  }
  if(!waiting&&['city','city-debut'].includes(roadState)){
@@ -3213,17 +3229,17 @@ if(k==='auditionPlan'&&tab==='career'&&!MatchSave.read(s)&&!TurnView.active()){
  const next=structuredClone(s);
  if(!Story.pickAudition(next,Story.roadFixture(next,'street'),v))return;
  if(!save(next)){toast('Не удалось сохранить цель. Прежний выбор остался.');return;}
- s=next;render();root.querySelector('[data-action="auditionPlan:'+v+'"]')?.focus({preventScroll:true});return;
+ s=next;renderDistrictChoice('[data-action="auditionPlan:'+v+'"]');return;
 }
 if(k==='districtPlan'&&tab==='career'&&!MatchSave.read(s)&&!TurnView.active()){
  const next=structuredClone(s),fixture=Story.roadFixture(next,'street');
  if(!Tactics.pickDistrict(next,fixture,v))return;
  if(!save(next)){toast('Не удалось сохранить тактику. План не изменился.');return;}
- s=next;render();root.querySelector('[data-action="districtPlan:'+v+'"]')?.focus({preventScroll:true});return;
+ s=next;renderDistrictChoice('[data-action="districtPlan:'+v+'"]');return;
 }
 if(k==='districtReset'&&tab==='career'&&!MatchSave.read(s)&&!TurnView.active()){
  const next=structuredClone(s),f=Story.roadFixture(next,'street');
- if(Story.pickDistrictReset(next,f,districtResetReport(next),v)){if(save(next)){s=next;render();const details=$('.district-reset');if(details){details.open=true;details.querySelector('summary')?.focus({preventScroll:true});}}
+ if(Story.pickDistrictReset(next,f,districtResetReport(next),v)){if(save(next)){s=next;renderDistrictChoice('[data-action="districtReset:'+v+'"]','.district-reset summary',true);}
  else toast('Решение перед матчем не сохранилось.');}
  return;
 }
