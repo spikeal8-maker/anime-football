@@ -65,11 +65,14 @@
    return [make(direction,at)];
   });
  }
+ function fieldInShotRange(direction,player){
+  if(!['left','right'].includes(direction)||!Number.isFinite(player?.x)||player.x<.5||player.x>19.5)return false;
+  return (direction==='right'?20-player.x:player.x)<=6;
+ }
  function fieldShotRangeSteps(points,direction,carrier){
   if(!carrier||!['left','right'].includes(direction))return [];
-  const distance=x=>direction==='right'?20-x:x;
-  if(!Number.isFinite(carrier.x)||distance(carrier.x)<=6)return [];
-  return movementMarkers(points,(key,at)=>distance(at.x)<=6?key:null).filter(Boolean);
+  if(!Number.isFinite(carrier.x)||fieldInShotRange(direction,carrier))return [];
+  return movementMarkers(points,(key,at)=>fieldInShotRange(direction,at)?key:null).filter(Boolean);
  }
  function fieldTackleRangeSteps(points,actor,opponent){
   if(!actor||!opponent||actor.side===opponent.side||!Number.isFinite(opponent.x)||!Number.isFinite(opponent.y))return [];
@@ -349,7 +352,7 @@
   const ownerLabel=cover?'К защитнику №'+cover.number:'Выбрать №'+owner.number;
   if(ownerChoice.textContent!==ownerLabel)ownerChoice.textContent=ownerLabel;
   const chosen=fresh?0:Number($('target').value);
-  options($('target'),[{id:0,label:'Выбрать'},...passOptions.map(p=>({id:p.id,label:'№'+p.number+' '+p.role}))],chosen);
+  options($('target'),[{id:0,label:'Выбрать'},...passOptions.map(p=>({id:p.id,label:'№'+p.number+' '+p.role+(fieldInShotRange(direction,p)?' · зона удара':'')}))],chosen);
   $('target').disabled=!allowed||!ours||!passOptions.length;
   $('pass').disabled=$('target').disabled||$('target').value==='0';
   $('lane').disabled=$('shot').disabled=!allowed||!ours||fieldLength>6;$('hold').disabled=!allowed||!ours;
@@ -381,13 +384,13 @@
   if(other){
    other.hidden=!free;
    const freeDirection=fieldPassDirection(direction,actor,free);
-   const label=free?'К №'+free.number+' · '+(freeDirection||'свободно'):'';
+   const label=free?'К №'+free.number+' · '+(fieldInShotRange(direction,free)?'зона удара':freeDirection||'свободно'):'';
    if(other.textContent!==label)other.textContent=label;
    other.onclick=free?()=>{if(v?.sideToAct===v?.side&&!$('target').disabled&&$('target').value===String(target)&&selectPass(free.id))$('pass').focus();}:null;
   }
   const selectedPass=receiver&&passDirection?'Пас '+passDirection+' к №'+receiver.number:'';
   const cue=interceptor?(selectedPass?selectedPass+' перекрыт: соперник №'+interceptor.number+'.':'Соперник №'+interceptor.number+' перекрывает пас.'):
-   selectedPass?selectedPass+' · линия свободна.':(aim&&fieldShotCue(v.shotPreview,actor.id,$('lane').value))||(rangeSteps.length?'Золотая точка: шаг на дистанцию удара. Удержи мяч до своего хода.':tackleSteps.length?'Голубая точка: шаг к мячу. Соперник может сменить позицию.':tip);
+   selectedPass?selectedPass+(fieldInShotRange(direction,receiver)?' · свободно, в зону удара.':' · линия свободна.'):(aim&&fieldShotCue(v.shotPreview,actor.id,$('lane').value))||(rangeSteps.length?'Золотая точка: шаг на дистанцию удара. Удержи мяч до своего хода.':tackleSteps.length?'Голубая точка: шаг к мячу. Соперник может сменить позицию.':tip);
   decision.hidden=!cue;
   if(decision.textContent!==cue)decision.textContent=cue;
   draw(actor.id,v.owner,v.players,v.hint,target,allowed&&!target?legalMovement:null,aim,$('lane').value,interceptor,free,v.shotPreview,rangeSteps,tackleSteps);
