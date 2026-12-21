@@ -12,9 +12,12 @@ const cachedScripts=[...shell.matchAll(/<script src="([^"?]+)(?:\?[^"]*)?"><\/sc
  .map(x=>x[1]).filter(name=>!['opening-art.js','yard-art.js'].includes(name));
 if(cachedScripts.at(-1)!=='app.js'||new Set(cachedScripts).size!==cachedScripts.length)
  throw Error('Invalid online engine order');
-const runtime=Buffer.concat(cachedScripts.map(name=>Buffer.concat([fs.readFileSync(path.join('dist',name)),Buffer.from('\n;\n')])));
-const runtimeUrl='/runtime/game-'+createHash('sha256').update(runtime).digest('hex').slice(0,24)+'.js';
-const preload='<link rel="preload" as="script" href="'+runtimeUrl+'">';
+const packScripts=names=>Buffer.concat(names.map(name=>Buffer.concat([fs.readFileSync(path.join('dist',name)),Buffer.from('\n;\n')])));
+const engine=packScripts(cachedScripts.slice(0,-1)),app=packScripts(cachedScripts.slice(-1));
+const versioned=(prefix,bytes)=>'/runtime/'+prefix+'-'+createHash('sha256').update(bytes).digest('hex').slice(0,24)+'.js';
+const runtimeUrl=versioned('game',engine),appUrl=versioned('game-ui',app);
+const onlineScripts=[runtimeUrl,appUrl];
+const preload=onlineScripts.map(url=>'<link rel="preload" as="script" href="'+url+'">').join('');
 const styled=html=>html.replace(/<link rel="stylesheet" href="([^"?]+)(?:\?[^"]*)?">/g,(_,s)=>'<style>\n'+fs.readFileSync(path.join('dist',s),'utf8')+'\n</style>');
 const imageSource=fs.readFileSync('dist/opening-art.js','utf8');
 const openingImages=Object.create(null);
@@ -54,7 +57,7 @@ const derbyOpeningArt={surround:'data:image/webp;base64,'+compactYard.toString('
 const yardArtScript=online=>'window.RisingYardArt='+JSON.stringify(online?yardOnline:yardInline)+';\nwindow.RisingRosterPortraits='+JSON.stringify(rosterPortraits)+';'+(online?'\nwindow.RisingDerbyOpeningArt='+JSON.stringify(derbyOpeningArt)+';':'');
 
 const withScripts=(html,online,detachArt=online)=>html.replace(/<script src="([^"?]+)(?:\?[^"]*)?"><\/script>/g,(_,s)=>online&&cachedScripts.includes(s)?
- (s==='app.js'?'<script defer data-rising-online-runtime src="'+runtimeUrl+'"></script>':''):
+ (s==='app.js'?onlineScripts.map(url=>'<script defer data-rising-online-runtime src="'+url+'"></script>').join(''):''):
  '<script>\n'+(s==='yard-art.js'?yardArtScript(detachArt):detachArt&&s==='opening-art.js'?onlineArt:fs.readFileSync(path.join('dist',s),'utf8')).replace(/<\/script/gi,'<\\/script')+'\n</script>');
 const html=withScripts(styled(shell),false);
 const direct=withScripts(styled(shell),false,true);
@@ -72,7 +75,7 @@ for(const [id,name] of cachedScripts.entries()){
  offlineScriptTemplate=offlineScriptTemplate.replace(script,()=>placeholder);
  offset+=size+Buffer.byteLength('\n;\n');
 }
-if(offset!==runtime.length)throw Error('Recovery source offsets differ from runtime');
+if(offset!==engine.length+app.length)throw Error('Recovery source offsets differ from runtime');
 fs.writeFileSync('dist/index.html',html);
 const online=withScripts(styled(shell.replace('</title>','</title>'+preload)
  .replace('<p class="game-boot-retry" hidden>','<p class="game-boot-retry">')
@@ -110,7 +113,8 @@ const packed=Object.fromEntries(Object.entries(files).map(([url,[name,mime]])=>{
  }
  return [url,[content.toString('base64'),mime]];
 }));
-packed[runtimeUrl]=[runtime.toString('base64'),'text/javascript; charset=utf-8'];
+packed[runtimeUrl]=[engine.toString('base64'),'text/javascript; charset=utf-8'];
+packed[appUrl]=[app.toString('base64'),'text/javascript; charset=utf-8'];
 packed['/index.html']=[Buffer.from(offlineTemplate).toString('base64'),'text/html; charset=utf-8'];
 packed['/']=[Buffer.from(online).toString('base64'),'text/html; charset=utf-8'];
 packed['/play-current']=[Buffer.from(directTemplate).toString('base64'),'text/html; charset=utf-8'];
@@ -122,7 +126,7 @@ fs.copyFileSync('.openai/hosting.json','dist/.openai/hosting.json');
 fs.writeFileSync('dist/server/index.js',fs.readFileSync('worker/field.mjs','utf8')+'\n'+fs.readFileSync('worker/duel.mjs','utf8')+'\nconst assets='+JSON.stringify(packed)+';\n'+`
 const directRanges=${JSON.stringify(directRanges)};
 function directPage(bytes){
- const js=atob(assets['${runtimeUrl}'][0]),decoder=new TextDecoder();
+ const js=atob(assets['${runtimeUrl}'][0])+atob(assets['${appUrl}'][0]),decoder=new TextDecoder();
  return decoder.decode(bytes).replace(/__RISING_DIRECT_([0-9]+)__/g,(_,id)=>{
   const [from,to]=directRanges[id];
   return decoder.decode(Uint8Array.from(js.slice(from,to),ch=>ch.charCodeAt(0))).replace(/<\\/script/gi,'<\\\\/script');

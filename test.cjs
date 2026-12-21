@@ -2040,7 +2040,7 @@ test('Offline worker caches only the game shell, keeps online responses, and doe
   const m=keys.get(k);return {put:async(k,v)=>m.set(k,v),match:async k=>m.get(k)};
  }};
  const stored={ok:true,status:200,headers:{get:()=> 'text/html'},tag:'cached',
-  clone(){return {...this,text:async()=>'<small id="game-release" data-release="01074">'};}};
+  clone(){return {...this,text:async()=>'<small id="game-release" data-release="01075">'};}};
  const online={ok:true,status:200,tag:'online'},unprocessable={ok:false,status:404},outage={ok:false,status:503};
  let incoming=stored,repair=stored;const requests=[];
  const context={URL,AbortController,setTimeout,clearTimeout,caches:cache,self:{location:{origin},clients:{claim:async()=>{}},addEventListener:(k,f)=>events[k]=f},
@@ -3088,13 +3088,13 @@ test('Offline status is reported by the controlling worker for its own cache, no
  const vm=require('node:vm'),source=fs.readFileSync('dist/offline-worker.js','utf8'),origin='https://game.example';
  const handlers={};let wanted=[],answer,available=false;
  vm.runInNewContext(source,{URL,self:{location:{origin},addEventListener:(k,f)=>{handlers[k]=f}},
-  caches:{match:async(url,{cacheName})=>{wanted.push([url,cacheName]);return available?{ok:true,headers:{get:()=>'text/html'},text:async()=>'<small id="game-release" data-release="01074">'}:undefined;}}});
+  caches:{match:async(url,{cacheName})=>{wanted.push([url,cacheName]);return available?{ok:true,headers:{get:()=>'text/html'},text:async()=>'<small id="game-release" data-release="01075">'}:undefined;}}});
  const ask=async(data='offline-copy-status')=>{let work;handlers.message({data,ports:[{postMessage:x=>{answer=x}}],waitUntil:x=>{work=x}});await work;};
  await ask('other');assert.equal(wanted.length,0);
- await ask();assert.equal(answer.cached,false);assert.equal(answer.release,'01074');
+ await ask();assert.equal(answer.cached,false);assert.equal(answer.release,'01075');
  available=true;await ask();assert.equal(answer.cached,true);
- assert.deepEqual(wanted,[[origin+'/','rising-stars-shell-01074'],[origin+'/','rising-stars-shell-01074']]);
- const html=fs.readFileSync('dist/index.html','utf8');assert.match(html,/data-release="01074"/);
+ assert.deepEqual(wanted,[[origin+'/','rising-stars-shell-01075'],[origin+'/','rising-stars-shell-01075']]);
+ const html=fs.readFileSync('dist/index.html','utf8');assert.match(html,/data-release="01075"/);
  assert.match(html,/а не текущая/);
 });
 test('Pass chooser can rank recipients by exact affordable legal chance without making a decision',()=>{
@@ -4494,11 +4494,11 @@ test('A stale HTML release cannot replace the last working offline shell',async(
  vm.runInNewContext(source,{URL,self:{location:{origin},addEventListener:(k,f)=>{handlers[k]=f},clients:{claim(){}}},
   fetch:async()=>page(remote),
   caches:{open:async()=>({put:async(url,response)=>{saved=response;written.push(url)}}),
-   match:async()=>saved?.clone(),keys:async()=>['rising-stars-shell-0760','rising-stars-shell-01074'],delete:async key=>removed.push(key)}});
+   match:async()=>saved?.clone(),keys:async()=>['rising-stars-shell-0760','rising-stars-shell-01075'],delete:async key=>removed.push(key)}});
  const event=(type,data={})=>{let work;handlers[type]({...data,waitUntil:x=>{work=x}});return work;};
  await assert.rejects(event('install'),/release mismatch/);assert.deepEqual(written,[]);assert.deepEqual(removed,[]);
  saved=page('0760');await event('message',{data:'offline-copy-status',ports:[{postMessage:x=>answer=x}]});assert.equal(answer.cached,false);
- remote='01074';await event('install');assert.deepEqual(written,[origin+'/']);await event('activate');assert.deepEqual(removed,['rising-stars-shell-0760']);
+ remote='01075';await event('install');assert.deepEqual(written,[origin+'/']);await event('activate');assert.deepEqual(removed,['rising-stars-shell-0760']);
  await event('message',{data:'offline-copy-status',ports:[{postMessage:x=>answer=x}]});assert.equal(answer.cached,true);
 });
 
@@ -5522,7 +5522,7 @@ test('Hosted duel uses distinct invites, concealed choices, atomic turns, reload
  const DB={prepare(text){return {bind(...args){const stmt=sql.prepare(text);return {first:async()=>stmt.get(...args),run:async()=>({meta:{changes:Number(stmt.run(...args).changes)}})};}};}};
  const origin='https://game.example';
  const call=(path,method='GET',token=null,body,from=origin)=>worker.fetch(new Request(origin+path,{method,headers:{...(method==='POST'?{Origin:from}:{}),...(token?{Authorization:'Bearer '+token}:{})},body:body===undefined?undefined:JSON.stringify(body)}),{DB});
- const home=await call('/');assert.match(await home.text(),/data-release="01074"/);
+ const home=await call('/');assert.match(await home.text(),/data-release="01075"/);
  assert.equal((await call('/offline-worker.js')).status,200);assert.equal((await call('/duel-client.js')).status,200);
  assert.equal((await call('/api/duel','POST',null,undefined,'https://other.invalid')).status,403);
  const created=await call('/api/duel','POST');assert.equal(created.status,201);const {id,host,guest}=await created.json(),root='/api/duel/'+id;
@@ -7489,10 +7489,12 @@ test('Online app is preloaded as an immutable hash while the offline copy remain
  assert.equal(manifest.headers.get('Cache-Control'),'no-store');
  assert.equal(releaseText,/<small id="game-release" data-release="([0-9]{4,6})">/.exec(online)[1]+'\n');
  assert(releaseText.length<=7);
- const runtime=Buffer.concat(orderedOnlineScripts().map(name=>Buffer.concat([fs.readFileSync('dist/'+name),Buffer.from('\n;\n')])));
- const expected='/runtime/game-'+createHash('sha256').update(runtime).digest('hex').slice(0,24)+'.js';
- assert(online.includes('<link rel="preload" as="script" href="'+expected+'">'));
- assert(online.includes('<script defer data-rising-online-runtime src="'+expected+'"></script>'));
+ const [engineBytes,appBytes]=onlineRuntimeBytes();
+ const urls=onlineRuntimeUrls(engineBytes,appBytes);
+ for(const url of urls){
+  assert(online.includes('<link rel="preload" as="script" href="'+url+'">'));
+  assert(online.includes('<script defer data-rising-online-runtime src="'+url+'"></script>'));
+ }
  assert(online.includes("link.href='/play-current'+location.search"));
  assert.match(online,/<p class="game-boot-retry"><a href="\/play-current" data-standalone-retry/);
  assert.match(off,/<p class="game-boot-retry" hidden>/);
@@ -7513,8 +7515,10 @@ test('Online app is preloaded as an immutable hash while the offline copy remain
  assert.doesNotMatch(off,/>Открыть резервную версию<\/a>/);
  assert(off.includes('requestAnimationFrame(frame);'));assert(!off.includes('<script defer data-rising-online-runtime'));
  assert(Buffer.byteLength(off)-Buffer.byteLength(online)>280000);
- const asset=await get(expected);assert.equal(asset.status,200);assert.match(asset.headers.get('Cache-Control'),/immutable/);
- assert.deepEqual(Buffer.from(await asset.arrayBuffer()),runtime);
+ for(const [i,url] of urls.entries()){
+  const asset=await get(url);assert.equal(asset.status,200);assert.match(asset.headers.get('Cache-Control'),/immutable/);
+  assert.deepEqual(Buffer.from(await asset.arrayBuffer()),[engineBytes,appBytes][i]);
+ }
  assert.equal((await get('/runtime/missing.js')).status,404);
  const handlers={}, stored=[];
  let fetched=online,asked;const origin='https://game.example';
@@ -7760,31 +7764,41 @@ function orderedOnlineScripts(){
  const src=fs.readFileSync('shell.html','utf8');
  return [...src.matchAll(/<script src="([^"?]+)/g)].map(x=>x[1]).filter(x=>!['opening-art.js','yard-art.js'].includes(x));
 }
-test('Public boot renders without blocking game modules and loads the ordered engine with one immutable request',async()=>{
- const {createHash}=require('node:crypto');
+function onlineRuntimeBytes(){
+ const names=orderedOnlineScripts(),join=names=>Buffer.concat(names.map(name=>Buffer.concat([fs.readFileSync('dist/'+name),Buffer.from('\n;\n')])));
+ return [join(names.slice(0,-1)),join(names.slice(-1))];
+}
+function onlineRuntimeUrls(engine,app){
+ const {createHash}=require('node:crypto'),hash=b=>createHash('sha256').update(b).digest('hex').slice(0,24);
+ return ['/runtime/game-'+hash(engine)+'.js','/runtime/game-ui-'+hash(app)+'.js'];
+}
+test('Public boot preloads stable engine separately from changing UI while both remain ordered',async()=>{
  const {default:worker}=await import('data:text/javascript;base64,'+fs.readFileSync('dist/server/index.js').toString('base64'));
  const get=x=>worker.fetch(new Request('https://game.example'+x),{});
  const online=await (await get('/')).text(),offline=await (await get('/index.html')).text(),names=orderedOnlineScripts();
  assert(Buffer.byteLength(offline)-Buffer.byteLength(online)>440000);
  const seen=[...online.matchAll(/<script defer data-rising-online-runtime src="([^"]+)"><\/script>/g)].map(x=>x[1]);
- const body=Buffer.concat(names.map(name=>Buffer.concat([fs.readFileSync('dist/'+name),Buffer.from('\n;\n')])));
- const hash=createHash('sha256').update(body).digest('hex').slice(0,24);
- assert.deepEqual(seen,['/runtime/game-'+hash+'.js']);
- assert(online.includes('<link rel="preload" as="script" href="'+seen[0]+'">'));
- const res=await get(seen[0]);assert.match(res.headers.get('cache-control'),/immutable/);assert.deepEqual(Buffer.from(await res.arrayBuffer()),body);
+ const [engine,app]=onlineRuntimeBytes();
+ assert.deepEqual(seen,onlineRuntimeUrls(engine,app));
+ const edited=onlineRuntimeUrls(engine,Buffer.concat([app,Buffer.from('/* change only the UI */')]));
+ assert.equal(edited[0],seen[0]);assert.notEqual(edited[1],seen[1]);
+ for(const [i,url] of seen.entries()){
+  assert(online.includes('<link rel="preload" as="script" href="'+url+'">'));
+  const res=await get(url);assert.match(res.headers.get('cache-control'),/immutable/);assert.deepEqual(Buffer.from(await res.arrayBuffer()),[engine,app][i]);
+ }
  assert(names.length>35);assert.deepEqual(names.slice(0,2),['roster.js','core.js']);assert.equal(names.at(-1),'app.js');
  assert(names.indexOf('turn.js')<names.indexOf('turnview.js'));
  assert(Buffer.byteLength(online)<365000,'boot document size: '+Buffer.byteLength(online));
  assert.doesNotMatch(online,/function effectiveParts|window\.YardPrologue=|window\.TurnView=/);
  assert(online.indexOf('window.RisingYardArt=')<online.indexOf('data-rising-online-runtime src='));
- require('node:vm').compileFunction(body.toString('utf8'));
+ for(const b of [engine,app])require('node:vm').compileFunction(b.toString('utf8'));
  const direct=await(await get('/play-current')).text();assert.match(direct,/window\.YardPrologue=\(\(\)=>/);
  const vm=require('node:vm'),nodes=new Map(),node=id=>{if(!nodes.has(id))nodes.set(id,{innerHTML:'',children:[],addEventListener(){},querySelector(){return null},focus(){}});return nodes.get(id)};
  const noStorage={getItem(){throw Error('preview must not read storage')},setItem(){throw Error('preview must not change storage')}};
  const context=vm.createContext({document:{querySelector:node,addEventListener(){}},location:{search:'?intro=1&scene=opening',pathname:'/'},sessionStorage:noStorage,localStorage:noStorage,structuredClone,addEventListener(){},requestAnimationFrame(){},clearTimeout(){},setTimeout(){}});
  context.window=context;
  for(const part of online.matchAll(/<script>([\s\S]*?)<\/script>/g))vm.runInContext(part[1],context);
- vm.runInContext(body.toString('utf8'),context);
+ for(const b of [engine,app])vm.runInContext(b.toString('utf8'),context);
  assert.match(node('#root').innerHTML,/Вечер во дворе/);
  vm.runInContext("act('skipYardIntro');act('pickFirstBall:buy');act('leaveYardRoute');act('roadAim:left');act('roadKick:ground')",context);
  assert.match(node('#root').innerHTML,/Попадания: 1 из 3/);
@@ -10244,14 +10258,14 @@ test('Checking a release only links to a confirmed newer shell and never mutates
  const root=fs.readFileSync('dist/app.js','utf8'),start=root.indexOf('function releaseFromManifest(');
  const source=root.slice(start,root.indexOf('let installOffer=',start));
  const nodes=Object.fromEntries(['game-update-status','game-update-check','game-update-link','game-release'].map(id=>['#'+id,{isConnected:true,dataset:{release:'0760'}}]));
- let release='01074',fail=false;
+ let release='01075',fail=false;
  const ctx={AbortController,setTimeout,clearTimeout,URL,window:{location:{href:'https://game.example/?intro=1'}},$:key=>nodes[key],
   fetch:async (url,options)=>{assert.equal(url,'/game-release.txt');assert.equal(options.cache,'no-store');assert.equal(options.credentials,'omit');assert.equal(options.redirect,'error');if(fail)throw Error();return new Response(release+'\n',{headers:{'content-type':'text/plain'}});}};
  const run=require('node:vm').runInNewContext(source+';checkGameRelease',ctx);
  await run();assert.equal(nodes['#game-update-link'].href,'/play-current?intro=1');assert.equal(nodes['#game-update-link'].hidden,false);
  ctx.window.location.href='https://game.example/play-current?intro=1&scene=opening';await run();assert.equal(nodes['#game-update-link'].href,'/play-current?intro=1&scene=opening');
  release='0760';await run();assert.equal(nodes['#game-update-link'].hidden,true);assert.match(nodes['#game-update-status'].textContent,/последняя/);
- for(const invalid of ['0759','<small id="game-release" data-release="9999">','10000000','01074 extra']){
+ for(const invalid of ['0759','<small id="game-release" data-release="9999">','10000000','01075 extra']){
   release=invalid;await run();assert.equal(nodes['#game-update-link'].hidden,true);assert.match(nodes['#game-update-status'].textContent,/не изменились/);
  }
  fail=true;await run();assert.equal(nodes['#game-update-link'].hidden,true);assert.match(nodes['#game-update-status'].textContent,/не изменились/);
@@ -10270,7 +10284,7 @@ test('Loading the latest game keeps logic inline and fetches art separately, whi
  assert.equal(direct.status,200);assert.equal(direct.headers.get('cache-control'),'no-store');
  const on=await direct.text(),off=await canonical.text();
  const withoutSmallPortraits=h=>h.replace(/window\.RisingRosterPortraits=\{[^\n]+\};/,'').replace(/window\.RisingDerbyOpeningArt=\{[^\n]+\};\n/,'');
- assert.doesNotMatch(withoutSmallPortraits(on),/data:image\/webp;base64,Ukl/);assert.match(on,/data-release="01074"/);
+ assert.doesNotMatch(withoutSmallPortraits(on),/data:image\/webp;base64,Ukl/);assert.match(on,/data-release="01075"/);
  assert(Buffer.byteLength(off)-Buffer.byteLength(on)>240000);
  const firstMatch=JSON.parse(on.match(/window\.RisingDerbyOpeningArt=(\{[^\n]+\});/)[1]);
  assert.deepEqual(Object.keys(firstMatch),['surround','yard-turf-compact']);
@@ -12345,12 +12359,12 @@ test('Data saver skips first automatic offline download, but the player can requ
 });
 
 test('Explicit offline repair rebuilds only the exact active release for a non-preview tab',async()=>{
- const vm=require('node:vm'),handlers={},origin='https://game.example',html='<small id="game-release" data-release="01074">';
+ const vm=require('node:vm'),handlers={},origin='https://game.example',html='<small id="game-release" data-release="01075">';
  let downloaded=0,cache=null;
  vm.runInNewContext(fs.readFileSync('dist/offline-worker.js','utf8'),{URL,self:{location:{origin},addEventListener:(k,f)=>{handlers[k]=f}},
   fetch:async url=>{assert.equal(url,origin+'/index.html');downloaded++;return new Response(html,{headers:{'content-type':'text/html'}})},
   caches:{match:async()=>cache?.clone(),open:async()=>({put:async(url,r)=>{assert.equal(url,origin+'/');cache=r.clone();}})}});
- const repair=(url,release='01074')=>{let work;const replies=[];
+ const repair=(url,release='01075')=>{let work;const replies=[];
   handlers.message({data:{kind:'offline-copy-install',release},source:{url},ports:[{postMessage:r=>replies.push(r.cached)}],waitUntil:p=>{work=p}});
   return Promise.resolve(work).then(()=>replies);
  };
