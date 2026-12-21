@@ -1555,6 +1555,14 @@ function syncPossession(host,g,disabled){
   else mark.removeAttribute('aria-label');
  }
 }
+function yardRoleCallout(g,personal,replay){
+ if(g?.m?.storyFixture!=='yard'||g.readPassDemo||g.phase!=='choose'||!personal?.done||
+  !Number.isSafeInteger(personal.event)||typeof personal.label!=='string')return '';
+ const last=g.timeline?.at(-1),now=last?.event===personal.event;
+ return '<div class="yard-goal-credit"><p role="status"><b>Личная задача выполнена</b> · '+buttonText(personal.label)+
+  (now&&Number.isSafeInteger(last.minute)?' · '+last.minute+'′':'')+'</p>'+
+  (now&&replay?button('reviewSlow','Посмотреть эпизод','turn-pick'):'')+'</div>';
+}
 function previousReadPassText(g,record){
  if(g.readPassDemo!==true||g.round!==2||!record||record.matchId!==g.m.matchId||
     typeof record.label!=='string'||typeof record.result!=='string'||![0,1].includes(record.owner))return '';
@@ -1781,7 +1789,7 @@ function ui(){
    (attacking?(a.id==='P09'?'Выбери партнёра и отдай пас.':'Отдай мяч №9: следующий точный пас должен сделать он.'):'Сначала верни мяч команде.'):'';
  P.innerHTML=actionScore(g,clock)+(districtCue?'<p class="district-live-cue" role="status">'+buttonText(districtCue)+(scoutHint?' <small>'+buttonText(scoutHint)+'</small>':'')+'</p>':'')+(yardCue?'<p class="yard-match-cue" role="status">'+buttonText(yardCue)+'</p>':'')+(R.playError?'<p role="alert">Ход не сохранился. Можно повторить действие.</p>':'')+restartDisplay(g.restart)+toolbar+directions+(restartAims?'<div class="match-restart-aims">'+shotButtons+'</div>':'')+
   '<div class="turn-live-actions">'+(R.picker?'<section class="turn-picker" aria-label="'+pickText+'"><h3>'+(R.nearby?'Игроки рядом':pickText)+'</h3>'+(R.nearby?'<p class="muted">'+(R.nearby.length===1?'Этому игроку сейчас нельзя отдать пас.'+(alternative?' Можешь выбрать другого здесь.':''):'Точки пересеклись. Выбери игрока по номеру и имени.')+'</p>':'')+targetFilters+'<div class="turn-player-grid">'+(list||'<p class="muted">Открытых адресатов нет. Посмотри все варианты.</p>')+'</div>'+(R.nearby?button('allTargets','Показать всех','quiet'):'')+'</section>': aimedStrike?derbyAimDock(shotAimButtons,command(aimedStrike,0),shotHint,R.aimError):'<div id="match-command-list" class="turn-buttons match-command-grid'+(R.moreActions?' match-variants':'')+'">'+
-   R.visibleMoves.map(command).join('')+'</div>')+'</div>'+readCue+(!R.picker&&!aimedStrike?readPassExtras(g):'')+
+   R.visibleMoves.map(command).join('')+'</div>')+'</div>'+readCue+(!R.picker&&!aimedStrike?yardRoleCallout(g,personal,R.previousReplay)+readPassExtras(g):'')+
   (!aimedStrike&&!variants&&!restartAims&&shotButtons?'<div class="match-aim-strip">'+shotButtons+'</div>':'')+(aimedStrike?'':shotHint)+distanceHint+
   (g.restart||R.picker||R.moreActions||aimedStrike?'':'<p class="match-keys" aria-label="Горячие клавиши"><kbd>Q</kbd> '+(attacking?'адресат':'защитник')+(quick.some(x=>quickShortcut(x)==='E')?' · <kbd>E</kbd> '+(quick.some(x=>passKeyReady(g,x))?'пас':'выбрать адресата'):'')+(quick.some(x=>quickShortcut(x)==='R')?' · <kbd>R</kbd> удар':'')+(g.plan?' · <kbd>Пробел</kbd> движение':'')+'</p>')+
 
