@@ -1116,6 +1116,7 @@ body:has(#root>.game-boot)>#tabs{display:none}
 
 
 .yard-net-receipt{margin:4px 0;color:#cee6b5;font-size:.87em}
+.yard-net-choice{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:.32rem 0;border-block-start:1px solid #587065}.yard-net-choice p{flex:1 1 11rem;margin:0;font-size:.83rem;color:#d6e5d7}.yard-places .yard-route-stands{color:#c1fad7}
 .yard-net-repair-knot{transform-box:fill-box;transform-origin:center}
 .yard-net-repair-knot[data-net-fresh=yes]{animation:yard-knot-tighten .65s ease-out both}
 @keyframes yard-knot-tighten{0%{transform:translateY(10px) scale(1.4,1.95);opacity:.15}55%{transform:translateY(-2px) scale(.9,.85);opacity:1}100%{transform:none;opacity:1}}
