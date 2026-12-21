@@ -725,21 +725,24 @@ function yardRoleReward(s,report){
   !Number.isFinite(q.before)||q.before<0||q.before>100||q.after!==Math.min(100,q.before+1))return null;
  return {label:q.skill==='shot'?'Удар':'Пас',before:q.before,after:q.after,minute:q.minute};
 }
-function yardRecruitPreview(s,id){
+function yardRecruitPreview(s,id,weather=null){
  if((roadStage(s)!=='yard-recruit'&&!canReviseYardRole(s))||s.campaign.yardSettings?.recruitRules!==1||!Object.hasOwn(yardRecruits,id))return null;
  const choice=yardRecruits[id],p=s.p.find(x=>x.id===choice.player);
  if(!p)return null;
  const local=F.profile(choice.local);
  const keeper=p.role==='GK'?p:local,defender=p.role==='DF'?p:local;
  const save=keeper.skills?.save,tackle=defender.skills?.tackle;
- return [keeper.ovr,defender.ovr,save,tackle].every(v=>Number.isFinite(v)&&v>=0&&v<=100)?
-  {keeper:keeper.ovr,defender:defender.ovr,keeperName:keeper.name,defenderName:defender.name,save,tackle}:null;
+ if(![keeper.ovr,defender.ovr,save,tackle].every(v=>Number.isFinite(v)&&v>=0&&v<=100))return null;
+ const adjusted=typeof weather==='string'&&Object.hasOwn(F.weather,weather)?
+  {save:Math.round(F.skill(keeper,'save',weather,0)),tackle:Math.round(F.skill(defender,'tackle',weather,0))}:null;
+ return {keeper:keeper.ovr,defender:defender.ovr,keeperName:keeper.name,defenderName:defender.name,save,tackle,
+  ...(adjusted&&Number.isFinite(adjusted.save)&&Number.isFinite(adjusted.tackle)?{adjusted}:{})};
 }
-function yardRecruitSwap(s){
+function yardRecruitSwap(s,weather=null){
  if(!canReviseYardRole(s))return null;
  const z=s.campaign.yardSettings;
  if(z.recruitRules!==1||!Object.hasOwn(yardRecruits,z.recruit??''))return null;
- const id=z.recruit==='kai'?'dan':'kai',stats=yardRecruitPreview(s,id),current=yardRecruitPreview(s,z.recruit);
+ const id=z.recruit==='kai'?'dan':'kai',stats=yardRecruitPreview(s,id,weather),current=yardRecruitPreview(s,z.recruit,weather);
  return stats&&current?{id,name:yardRecruits[id].name,stats,current,needsCaptain:z.captain===z.recruit}:null;
 }
 function reviseYardRecruit(s,id){

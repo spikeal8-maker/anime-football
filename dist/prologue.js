@@ -392,7 +392,9 @@ window.YardPrologue=(()=>{
    (mayRevise&&['kai','dan'].includes(recruitSwap?.id)?'<details class="yard-revise-captain yard-revise-recruit"><summary>Изменить состав</summary>'+
     '<p class="yard-recruit-line"><b>Сейчас:</b> '+esc(recruitSwap.current.keeperName)+' в воротах, '+esc(recruitSwap.current.defenderName)+' в защите.</p>'+
     '<p class="yard-recruit-line"><b>После замены:</b> '+esc(recruitSwap.stats.keeperName)+' в воротах, '+esc(recruitSwap.stats.defenderName)+' в защите.</p>'+
-    '<p>Сейв '+recruitSwap.current.save+' → '+recruitSwap.stats.save+' · отбор '+recruitSwap.current.tackle+' → '+recruitSwap.stats.tackle+'</p>'+
+    '<p>Базовые навыки: сейв '+recruitSwap.current.save+' → '+recruitSwap.stats.save+' · отбор '+recruitSwap.current.tackle+' → '+recruitSwap.stats.tackle+'</p>'+
+    (recruitSwap.current.adjusted&&recruitSwap.stats.adjusted?'<p class="yard-recruit-line" data-yard-weather-lineup>На эту погоду и форму: сейв '+recruitSwap.current.adjusted.save+' → '+recruitSwap.stats.adjusted.save+
+     ' · отбор '+recruitSwap.current.adjusted.tackle+' → '+recruitSwap.stats.adjusted.tackle+'. Без подсказки капитана.</p>':'')+
     (recruitSwap.needsCaptain?'<p>После замены нужно выбрать капитана заново. Твоя позиция сохранится.</p>':'<p>Капитан и твоя позиция сохранятся.</p>')+
     '<div class="yard-places"><button type="button" data-action="reviseYardRecruit:'+recruitSwap.id+'">'+icons.borrow+'<b>'+esc(recruitSwap.name)+'</b></button></div></details>':'')+
    (mayRevise&&captainChoices?'<details class="yard-revise-captain"><summary>Сменить капитана</summary><div class="yard-places">'+
