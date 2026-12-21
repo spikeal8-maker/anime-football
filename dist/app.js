@@ -609,7 +609,7 @@ function career(){
   const leoOutlet=derbyOutletFriend==='leo';
   hud(weather);
   const readIntro=derbyOutletPreview?'<p class="pass-route-hint">На тренировке ты отдал '+(leoOutlet?'Лео':'Рену')+' под удар. В дерби он может открыться под короткий пас. Выбери «Удержать» или сыграй по-своему. Обычная карьера не изменится. <a href="/?intro=1&amp;scene=derby&amp;demo=outlet'+(leoOutlet?'':'&amp;friend=leo')+'">Связка с '+(leoOutlet?'Реном':'Лео')+'</a></p>':derbyReadPreview?'<p class="pass-route-hint">Пробный эпизод: два первых паса разыграет движок. Третий ход выбираешь ты. Карьера не изменится.</p>':derbyPreview?'<p class="pass-route-hint"><a href="/?intro=1&amp;scene=derby&amp;demo=read-pass">Попробовать один тактический ход</a> · <a href="/?intro=1&amp;scene=derby&amp;demo=outlet">Сыграть связку с Реном</a> · <a href="/?intro=1&amp;scene=derby&amp;demo=outlet&amp;friend=leo">Сыграть связку с Лео</a></p>':'';
-  root.innerHTML=openingFrame(readIntro+YardPrologue.kickoff(roadPlay,Story.yardCaptains[y?.captain]?.name,Story.yardRoles[y?.role]?.name,Presentation.read(s).reduce,y,weather,Presentation.read(s).weatherFX,s.campaign.solo?.invite,Story.yardMatchBall(s),!derbyReadPreview&&Story.canReviseYardRole(s),Story.yardTrainingLink(s),Story.yardCaptainChoices(s),Story.heroAlias(s),Story.yardSupport(s),Story.yardFinishDrill(s),Story.yardRoleGoal(y?.role),derbyReadPreview,!derbyPreview&&Story.borrowedBallReturn(s)==='available',!yardPreview&&!derbyPreview?Story.yardRoleStake(s,y?.role):null,!yardPreview&&!derbyPreview?Story.yardCaptains[y?.captain]?.brief:null,Presentation.read(s).volume));mountPracticeArt();return;
+  root.innerHTML=openingFrame(readIntro+YardPrologue.kickoff(roadPlay,Story.yardCaptains[y?.captain]?.name,Story.yardRoles[y?.role]?.name,Presentation.read(s).reduce,y,weather,Presentation.read(s).weatherFX,s.campaign.solo?.invite,Story.yardMatchBall(s),!derbyReadPreview&&Story.canReviseYardRole(s),Story.yardTrainingLink(s),Story.yardCaptainChoices(s),Story.heroAlias(s),Story.yardSupport(s),Story.yardFinishDrill(s),Story.yardRoleGoal(y?.role),derbyReadPreview,!derbyPreview&&Story.borrowedBallReturn(s)==='available',!yardPreview&&!derbyPreview?Story.yardRoleStake(s,y?.role):null,!yardPreview&&!derbyPreview?Story.yardCaptains[y?.captain]?.brief:null,Presentation.read(s).volume,!derbyReadPreview?Story.yardRecruitSwap(s):null));mountPracticeArt();return;
  }
  const yardResult=s.campaign?.results?.yard;
  if(!waiting&&roadState==='decision'&&Array.isArray(yardResult?.score)&&yardResult.score.length===2&&yardResult.score.every(x=>Number.isSafeInteger(x)&&x>=0)){
@@ -3136,6 +3136,14 @@ if(k==='giveBackYardBall'&&tab==='career'&&!MatchSave.read(s)){
  if(Story.giveBackBall(next)){
   if(save(next)){s=next;const after=next.campaign.firstBall.returnedAfterMatch===true,kickoff=Story.roadStage(s)==='yard';pairMotion=after||kickoff?null:{returned:true};render();$(next.campaign.firstBall.returnedBeforeCup===true?'.yard-district [data-action="roadMatch:street"]':after?'.yard-aftermath [data-action^="roadChoice:"]':kickoff?'.yard-kickoff [data-action="roadMatch:yard"]':'.yard-lineup #yard-title')?.focus({preventScroll:true});}
   else toast('Возврат не сохранился. Попробуй ещё раз.');
+ }
+ return;
+}
+if(k==='reviseYardRecruit'&&tab==='career'&&!derbyReadPreview&&!MatchSave.read(s)&&!TurnView.active()){
+ const next=structuredClone(s);
+ if(Story.reviseYardRecruit(next,v)){
+  if(save(next)){s=next;pairMotion={recruit:v};render();$('.yard-lineup #yard-title, [data-action="roadMatch:yard"]')?.focus({preventScroll:true});}
+  else toast('Состав не изменился: не удалось сохранить замену.');
  }
  return;
 }

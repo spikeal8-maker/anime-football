@@ -343,7 +343,7 @@ window.YardPrologue=(()=>{
   return {overlay,backdrop:enabled!==false&&back?'<g class="yard-weather-backdrop">'+back+'</g>':'',label:'<p class="yard-weather-pin"><span aria-hidden="true">'+icon+'</span> '+name+'</p>'};
  }
  const yardKickoffSlots={forward:[313,232],midfield:[242,249]};
- function kickoff(fixture,captain,role,short,setup,weather,effects,friend,ballSource,mayRevise=false,trainingLink=null,captainChoices=null,alias=null,outlet=null,finish=null,personalGoal=null,readTrial=false,canReturnBall=false,roleStake=null,captainBrief=null,volume=null){
+ function kickoff(fixture,captain,role,short,setup,weather,effects,friend,ballSource,mayRevise=false,trainingLink=null,captainChoices=null,alias=null,outlet=null,finish=null,personalGoal=null,readTrial=false,canReturnBall=false,roleStake=null,captainBrief=null,volume=null,recruitSwap=null){
   const esc=v=>String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
   const chosen=setup?.recruit, midfield=setup?.role==='midfield', [alexX,alexY]=yardKickoffSlots[midfield?'midfield':'forward'];
   const [theoX,theoY]=yardKickoffSlots[midfield?'forward':'midfield'];
@@ -389,6 +389,10 @@ window.YardPrologue=(()=>{
    (finish?.name?'<p class="yard-kickoff-plan"><b>'+esc(finish.name)+':</b> «Если примешь мой пас рядом с воротами, можешь сразу пробить, как на тренировке».</p>':'')+
    (outlet?.name?'<p class="yard-kickoff-plan"><b>'+esc(outlet.name)+':</b> «Если удержишь мяч, подойду ближе под короткий пас».</p>':'')+
    (mayRevise?'<button type="button" class="quiet yard-revise-role" data-action="reviseYardRole">Изменить '+(alias?'свою позицию':'позицию Алекса')+'</button>':'')+
+   (mayRevise&&['kai','dan'].includes(recruitSwap?.id)?'<details class="yard-revise-captain yard-revise-recruit"><summary>Изменить состав</summary>'+
+    '<p>Сейв '+recruitSwap.current.save+' → '+recruitSwap.stats.save+' · отбор '+recruitSwap.current.tackle+' → '+recruitSwap.stats.tackle+'</p>'+
+    (recruitSwap.needsCaptain?'<p>После замены нужно выбрать капитана заново. Твоя позиция сохранится.</p>':'<p>Капитан и твоя позиция сохранятся.</p>')+
+    '<div class="yard-places"><button type="button" data-action="reviseYardRecruit:'+recruitSwap.id+'">'+icons.borrow+'<b>'+esc(recruitSwap.name)+'</b></button></div></details>':'')+
    (mayRevise&&captainChoices?'<details class="yard-revise-captain"><summary>Сменить капитана</summary><div class="yard-places">'+
     Object.entries(captainChoices).filter(([id])=>['dan','kai','ren'].includes(id)&&id!==setup?.captain).map(([id,p])=>'<button type="button" data-action="reviseYardCaptain:'+id+'">'+icons.hold+'<b>'+esc(p.name)+'</b></button>').join('')+'</div></details>':'')+
    '</div></div></section>';
