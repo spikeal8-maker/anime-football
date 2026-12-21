@@ -177,11 +177,15 @@ function passKeyReady(g,move){
 }
 function active(){return !!R}
 function clear(){if(obs)obs.disconnect();obs=null;cancelAnimationFrame(frameId);stopAmbient();Presentation.stopWeather();R=null}
-function pairStatusText(chemistry){
+function pairStatusText(chemistry,combo=null){
  const level=chemistry?.reliability;
  if(!Number.isInteger(level)||level<0||level>6)return null;
- return {label:'Сыгранность пары '+level+'/6',detail:chemistry.ready?
-  '«Двойной резонанс»: расход указан отдельно для каждого.':chemistry.reason};
+ const forecast=chemistry.ready&&combo?.id==='resonance'&&!combo.tired&&!combo.offside&&!combo.returnFlag&&
+  [combo.p,combo.p1,combo.p2].every(n=>Number.isFinite(n)&&n>=0&&n<=1)&&Math.abs(combo.p-combo.p1*combo.p2)<1e-8;
+ const pct=p=>Math.round(p*100)+'%';
+ return {label:'Сыгранность пары '+level+'/6',detail:forecast?
+  '«Двойной резонанс»: первый пас '+pct(combo.p1)+', обратный при точном первом '+pct(combo.p2)+'. Оба вместе: '+pct(combo.p)+'.':
+  chemistry.ready?'«Двойной резонанс»: расход указан отдельно для каждого.':chemistry.reason};
 }
 function matchFieldStatus(g){
  if(g.phase!=='choose'||(g.restart&&g.restart.kind!=='kickoff'))return null;
@@ -1792,7 +1796,8 @@ function ui(){
   const mindTags=R.profile?F.playingStates(a,m.weather,a.spent).map(x=>'<small class="turn-condition"><b>'+x.label+':</b> '+x.reason+'</small>').join(''):'';
   const profile=R.profile?'<div class="turn-profile"><div>'+Manga.face(a,'home')+'</div><div><b>'+a.name+'</b><small>'+a.trait+' · форма '+Math.round(a.form*100)+'% · энергия '+fatigue+'</small><small>Пас '+Math.round(F.skill(a,'pass',m.weather,a.spent))+' · отбор '+Math.round(F.skill(a,'tackle',m.weather,a.spent))+' · удар '+Math.round(F.skill(a,'shot',m.weather,a.spent))+'</small><small>'+sig+'</small>'+kickoffWeatherNote(a,m.weather)+goalNote+mindTags+status+'</div></div>':'';
   const energyLabel=x=>{const c=T.actionEnergy(g,x);return c.recovery?' · +'+fmtEnergy(c.recovery)+' энергии': ' · −'+fmtEnergy(c.actor)+(c.partner===null?'':' / −'+fmtEnergy(c.partner))+' энергии'};
-  const pairStatus=b&&g.target===b.id&&a.role!=='GK'&&b.role!=='GK'?pairStatusText(r.chemistry):null;
+   const combo=act.find(x=>x.id==='resonance'&&x.to===g.target);
+  const pairStatus=b&&g.target===b.id&&a.role!=='GK'&&b.role!=='GK'?pairStatusText(r.chemistry,combo):null;
   const pairHint=pairStatus?'<p class="pair-hint"><b>'+buttonText(pairStatus.label)+'</b> · '+buttonText(pairStatus.detail)+'</p>':'';
  const guide=T.passingGuide(g),receive=passReceiveGuide(g,R.targetOrder,R.openTargets),lane=T.directPassLane(g),gust=T.windPreview(g,act),fog=T.fogView(g);
  const pad=!g.restart&&!R.picker&&R.movePad?'<div class="turn-dpad" role="group" aria-label="Подвинуть точку движения">'+[['up','↑','Вверх'],['left','←','Влево'],['down','↓','Вниз'],['right','→','Вправо']].map(([key,arrow,name])=>button('nudge:'+key,arrow,'turn-pick',false,name)).join('')+'</div>':'';
