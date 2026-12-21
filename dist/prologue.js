@@ -745,9 +745,15 @@ window.YardPrologue=(()=>{
   const savedLane=!last&&!hasAim&&resumedShot&&Object.hasOwn(pos,resumedShot.lane)?resumedShot.lane:null;
   const savedNote=savedLane?'Последний удар: '+labels[savedLane]+(resumedShot.hit?' · попадание':' · мимо'):'';
   const outcomes={keeper:'Сосед поймал мяч.',barrier:'Мяч упёрся в барьер.',high:'Мяч прошёл над перекладиной.',wide:'Ветер снёс мяч мимо ворот.',goal:'Гол!'};
-  const tacticalNote=outcomes[last?.reason??resumedShot?.reason]??'';
+  const shot=last??resumedShot;
+  const tacticalNote=outcomes[shot?.reason]??'';
+  const adjustment=!hasAim&&tactics&&tacticalNote?(
+   shot.reason==='high'&&tactics.read&&!shot.read?'Вратарь закрыл тот угол. Посмотри, куда он сместился.':
+   shot.reason==='wide'?'Низовой удар не сносит ветром.':
+   shot.reason==='barrier'?'Барьер можно перебросить верхом.':''):'';
+  const routeCue=drift&&hasAim?'Низом: '+labels[aim]+' · Верхом: '+(predicted?labels[predicted]:'мимо ворот'):'';
   const instruction=tactics?(hasAim?'Теперь выбери тип удара':tacticalNote||(tactics.read?'Сосед сместился. Выбери другую линию.':'Прочитай ворота и выбери направление')):finished?'Тренировка завершена':wrongAim?'Это не отмеченная зона':hasAim?'Теперь нажми «Удар»':lastLane&&!last.hit?'Мимо. Попробуй ещё раз':'Нажми на отмеченную зону ворот';
-  const cue=tactics?(hasAim?'Прицел: '+labels[aim]+(drift?' · верхом: '+(predicted?labels[predicted]:'мимо ворот'):''):(tactics.read?'Сосед переместился: ':'Сосед закрыл ')+labels[tactics.keeper]+' · барьер: '+labels[tactics.barrier]):finished?'Три попадания':hasAim?'Прицел: '+labels[aim]+(wrongAim?' · Цель: '+labels[target]:''):lastLane&&!last.hit?'Удар: '+labels[lastLane]+' · Цель: '+labels[target]:(lastLane?'Попадание! · Следующая цель: ':'Цель: ')+labels[target];
+  const cue=tactics?(hasAim?(routeCue||'Прицел: '+labels[aim]):adjustment||(tactics.read?'Сосед переместился: ':'Сосед закрыл ')+labels[tactics.keeper]+' · барьер: '+labels[tactics.barrier]):finished?'Три попадания':hasAim?'Прицел: '+labels[aim]+(wrongAim?' · Цель: '+labels[target]:''):lastLane&&!last.hit?'Удар: '+labels[lastLane]+' · Цель: '+labels[target]:(lastLane?'Попадание! · Следующая цель: ':'Цель: ')+labels[target];
   const firstBallLabels={borrow:'Одолженный мяч',repair:'Починенный мяч',buy:'Купленный мяч'};
   const ballTag=goals===0&&!hasAim&&!lastLane&&!finished&&Object.hasOwn(firstBallLabels,ballId)?
    '<p class="yard-first-ball-tag">'+icons[ballId]+'<span>'+firstBallLabels[ballId]+'</span></p>':'';
@@ -758,7 +764,7 @@ window.YardPrologue=(()=>{
   const netHit=lastLane&&last.hit?' data-yard-hit="'+landing+'"':'';
   const kickContact=lastLane&&!short?'<g transform="translate(230 313)" aria-hidden="true"><g class="yard-kick-contact"><path d="M-8 0q-13 1-21 5m22-2q-7 3-11 7m15-5-6 8" fill="none" stroke="#9e946c" stroke-opacity=".60" stroke-width="1.05" stroke-linecap="round"/><circle cx="-12" cy="4" r="1.5" fill="#a79c71"/><circle cx="-23" cy="7" r="1.1" fill="#a79c71"/></g></g>':'';
   const reaction=lastLane&&!finished&&!short?' data-yard-shot-reaction="'+(last.hit?'nod':'reset')+'"':'';
-  const path=!lastLane&&Object.hasOwn(pos,aim)&&!finished?'<path class="yard-aim-guide" aria-hidden="true" d="M230 306Q'+(Math.round((230+pos[aim])/2))+' 250 '+pos[aim]+' 210" stroke="#ffe1a4" stroke-width="1.6" stroke-dasharray="4 5" fill="none"/>':'';
+  const path=!lastLane&&Object.hasOwn(pos,aim)&&!finished?'<path class="yard-aim-guide" aria-hidden="true" d="M230 306Q'+(Math.round((230+pos[aim])/2))+' 250 '+pos[aim]+' 210" stroke="#ffe1a4" stroke-width="1.6" '+(drift?'data-yard-ground-preview="'+aim+'"':'stroke-dasharray="4 5"')+' fill="none"/>':'';
   const endpoint=predicted?pos[predicted]:drift<0?155:499;
   const draftArc=drift&&hasAim?'<g aria-hidden="true" data-yard-wind-preview="'+(predicted??'wide')+'"><path d="M230 306 Q'+pos[aim]+' 171 '+endpoint+
    ' 216" fill="none" stroke="#b5e9ff" stroke-width="1.8" stroke-dasharray="7 4"/><circle cx="'+endpoint+'" cy="216" r="4" fill="#b5e9ff"/></g>':'';
