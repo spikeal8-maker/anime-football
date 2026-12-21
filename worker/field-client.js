@@ -208,6 +208,9 @@
  function describeMode(){
   $('mode-note').textContent=$('mode').value==='coop'?'Одна команда, 14 раундов. Твой ход и ответ ИИ — один раунд; затем играет товарищ.':'Две команды, 28 ходов. Хозяин и гость ходят по очереди.';
  }
+ function roomBadge(id){
+  return /^[a-f0-9]{24}$/.test(id??'')?'Матч '+id.slice(-6).toUpperCase():'';
+ }
  function fieldLobbyState(seat,v,terminal){
   if(!seat||terminal||v?.joined===true)return null;
   if(seat.guest)return {heading:'Подключаем к матчу',steps:'Поле откроется, когда сервер подтвердит место.'};
@@ -228,6 +231,9 @@
   const hasLink=!!(seat?.guestToken&&!v?.joined&&!terminal&&!seat.guest);
   const canRenew=!!(seat?.accounts&&v?.accounts&&v.side===0&&!v.joined&&!terminal&&!hasLink);
   $('invite').hidden=!(hasLink||canRenew);
+  const matchBadge=$('field-room-badge'),waitingBadge=$('field-wait-room'),label=roomBadge(seat?.id);
+  if(matchBadge)matchBadge.textContent=label;
+  if(waitingBadge)waitingBadge.textContent=label;
   if($('invite-link'))$('invite-link').hidden=!hasLink;
   if($('invite-restore'))$('invite-restore').hidden=!canRenew;
   if($('reinvite'))$('reinvite').disabled=inviteBusy;
@@ -509,7 +515,7 @@
    $('account-list').replaceChildren(...rooms.map(x=>{
     const li=document.createElement('li'),b=document.createElement('button');
     const state=x.done?'Завершён':!x.joined?'Ждём друга':x.yourTurn?'Твой ход':x.coop?'Ход товарища':'Ход соперника';
-    b.textContent=state+' · '+(x.coop?'Вместе против ИИ':'Друг против друга')+' · '+x.score.join(' : ')+(x.joined&&!x.done?(x.coop?' · раунд ':' · ход ')+displayedTurn(x.turn,x.coop):'');
+    b.textContent=roomBadge(x.id)+' · '+state+' · '+(x.coop?'Вместе против ИИ':'Друг против друга')+' · '+x.score.join(' : ')+(x.joined&&!x.done?(x.coop?' · раунд ':' · ход ')+displayedTurn(x.turn,x.coop):'');
     b.classList.toggle('room-your-turn',x.yourTurn===true);
     b.onclick=()=>openRoom(x);li.append(b);return li;
    }));
