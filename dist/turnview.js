@@ -1646,9 +1646,9 @@ function outletDemoExtras(g){
  if(!R?.opts?.retryOutlet||R.manual||R.review||g.phase!=='choose'||![0,1].includes(g.round))return '';
  const last=R.opts.previousOutlet;
  const describe=(prefix,v)=>typeof v?.label==='string'&&typeof v.result==='string'&&[0,1].includes(v.owner)?
-  '<p>'+buttonText(prefix+v.label+' · '+v.result+' · мяч '+(v.owner===0?'у нас':'у соперника'))+'</p>':'';
+  '<p>'+buttonText(prefix+v.label+' · '+v.result+' · мяч'+((typeof v.ownerName==='string'&&v.ownerName.trim())?': '+v.ownerName:(v.owner===0?' у нас':' у соперника'))+practiceScore(v.score))+'</p>':'';
  const prior=last?.matchId===g.m.matchId?describe('Прошлый ход: ',last):'';
- const current=g.round===1&&prior?describe('Текущий ход: ',{...g.timeline?.at(-1)?.our,owner:T.own(g)?.team}):'';
+ const current=g.round===1&&prior?describe('Текущий ход: ',{...g.timeline?.at(-1)?.our,owner:T.own(g)?.team,ownerName:T.own(g)?.name,score:g.m.score}):'';
  const retry=g.round===1?button('retryOutlet','Сравнить другой первый ход','quiet'):'';
  return retry||prior?'<div class="read-pass-tools">'+retry+(prior?'<div class="read-pass-result" role="status" aria-label="Сравнение первого хода">'+prior+current+'</div>':'')+'</div>':'';
 }

@@ -1927,7 +1927,7 @@ function retryOutletDemo(p,g){
     outletDemoStart.m.matchId!==g.m.matchId||MatchSave.read(s)!==p||p.settled||p.g!==g)return false;
  const last=g.timeline?.at(-1)?.our,owner=Tactical.own(g);
  if(typeof last?.label!=='string'||typeof last.result!=='string'||!owner)return false;
- const receipt={label:last.label,result:last.result,owner:owner.team,score:[...g.m.score],matchId:g.m.matchId};
+ const receipt={label:last.label,result:last.result,owner:owner.team,ownerName:owner.name,score:[...g.m.score],matchId:g.m.matchId};
  if(!MatchSave.update(s,structuredClone(outletDemoStart)))return false;
  if(!matchWrite()){p.g=g;return false;}
  outletDemoPrevious=receipt;openMatch(p);$('#turn-canvas')?.focus({preventScroll:true});return true;
