@@ -695,3 +695,5 @@ body.in-turn>#tabs{display:none}
 .report-shape-body{display:flex;align-items:center;flex-wrap:wrap;gap:.4rem .8rem}.report-shape-body>div{flex:1 1 12rem}.report-shape-field{max-width:100%;height:auto}.report-shape-field :is(rect,circle,path,line){stroke:#b5d4a9;fill:none;stroke-width:1}.report-shape-field rect{fill:#1d433c}.report-shape-field line,.report-shape-field .shape-old{stroke:#ffd992;stroke-width:1.6}.report-shape-field .shape-new{fill:#ffd992;stroke:#263a31}.report-shape-field text{fill:#e6f3de;font-size:8px}
 
 .mentor-targets{display:block;margin-top:.25rem;font-weight:400;line-height:1.35;white-space:normal}
+
+.match-angle-options .aim-main-risk{display:block;flex-basis:100%;font-size:.66rem;color:var(--muted);line-height:1.1;white-space:nowrap}.match-angle-options .turn-pick:has(.aim-main-risk){flex-wrap:wrap;justify-content:center;column-gap:.24rem;row-gap:.1rem;padding-inline:.22rem}

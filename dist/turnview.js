@@ -123,12 +123,13 @@ function defendingPlayers(g,nearby=null){
   .sort((a,b)=>F.dist(a,ball)-F.dist(b,ball)||a.number-b.number);
 }
 function shotAimPanel(g,options){
- const names={near:'Ближний',center:'Центр',far:'Дальний'};
+ const names={near:'Ближний',center:'Центр',far:'Дальний'},risksRu={miss:'мимо',block:'блок',save:'сейв'};
  const choices=T.shotAimChoices(g,options);
- return choices.length?'<div class="match-aims match-angle-options" role="group" aria-label="Куда пробить">'+choices.map(({id,selected,chance,blockers})=>{
+ return choices.length?'<div class="match-aims match-angle-options" role="group" aria-label="Куда пробить">'+choices.map(({id,selected,chance,blockers,risks,mainRisk})=>{
   const odds=Math.round(chance*100)+'%',name=names[id];
-  const description=name+' · шанс гола '+odds+(blockers?' · защитников на линии: '+blockers:' · линия свободна');
-  return '<button class="turn-pick" type="button" data-turn="shotAim:'+id+'" aria-pressed="'+selected+'" aria-label="'+description+'" title="'+description+'"><span>'+name+'</span><b>'+odds+'</b></button>';
+  const breakdown=Object.entries(risks).map(([key,p])=>risksRu[key]+' '+Math.round(p*100)+'%').join(', ');
+  const description=name+' · шанс гола '+odds+' · '+breakdown+(blockers?' · защитников на линии: '+blockers:' · линия свободна');
+  return '<button class="turn-pick" type="button" data-turn="shotAim:'+id+'" aria-pressed="'+selected+'" aria-label="'+description+'" title="'+description+'"><span>'+name+'</span><b>'+odds+'</b><small class="aim-main-risk">Риск: '+risksRu[mainRisk]+'</small></button>';
  }).join('')+'</div>':'';
 }
 function derbyAimDock(angles,strike,hint,error){
