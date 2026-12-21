@@ -268,25 +268,24 @@ function receivers(g){
  const a=active(g);return side(g.m,0).filter(p=>p.id!==a.id).map(b=>passing(g,a,b)).sort((a,b)=>a.metres-b.metres)
 }
 function receiverChoices(g,nearby=null,openOnly=false,order='distance'){
+ const carrier=order==='goal'?active(g):null,goal=carrier?{x:attackX(g.m,carrier),y:34}:null;
  const result=receivers(g).filter(r=>!nearby||nearby.includes(r.id)).map(r=>{
   const choices=r.options.filter(o=>!o.combo&&canAffordAction(g,o));
   const usable=choices.filter(o=>!o.offside&&!o.returnFlag);
   const direct=usable.filter(o=>(o.blocks??r.route)===0),shown=openOnly?direct:usable;
   const preferred=shown.find(o=>o.id==='pass')??shown.find(o=>o.id==='loft')??shown[0]??choices[0];
-  const best=order==='chance'?shown.reduce((top,op)=>!top||op.p>top.p?op:top,null)??preferred:preferred;
+  const b=goal?get(g.m,r.id):null;
+  const gap=op=>dist(op.landing??b,goal);
+  const advanced=b?shown.reduce((top,op)=>!top||gap(op)<gap(top)-1e-8||Math.abs(gap(op)-gap(top))<=1e-8&&op.p>top.p?op:top,null):null;
+  const best=order==='chance'?shown.reduce((top,op)=>!top||op.p>top.p?op:top,null)??preferred:advanced??preferred;
   const open=direct.length>0;
-  return {...r,best,open,reason:best?null:r.options.length?'energy':'range'};
+  return {...r,best,open,reason:best?null:r.options.length?'energy':'range',...(order==='goal'?{goalMetres:advanced?gap(advanced):null}:{})};
  }).filter(r=>!openOnly||r.open);
  if(order==='chance'){
   const odds=r=>r.best&&!r.best.offside&&!r.best.returnFlag?r.best.p:-1;
   result.sort((a,b)=>odds(b)-odds(a)||a.metres-b.metres);
  }
  if(order==='goal'){
-  const goal={x:attackX(g.m,active(g)),y:34};
-  for(const r of result){
-   const op=r.best,b=get(g.m,r.id);
-   r.goalMetres=op&&!op.offside&&!op.returnFlag&&b?dist(op.landing??b,goal):null;
-  }
   result.sort((a,b)=>(a.goalMetres??Infinity)-(b.goalMetres??Infinity)||a.metres-b.metres);
  }
  return result;
