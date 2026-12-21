@@ -605,6 +605,9 @@
    $('signin').hidden=signedIn;
    $('lobby-signout').hidden=!signedIn;
    const rooms=signedIn?d.rooms.filter(x=>/^[a-f0-9]{24}$/.test(x?.id??'')&&Array.isArray(x.score)&&x.score.length===2&&x.score.every(Number.isSafeInteger)):[];
+   // Keep server order among rooms at the same stage, but never bury a playable turn below completed matches.
+   const priority=x=>x.done?3:!x.joined?2:x.yourTurn===true?0:1;
+   rooms.sort((a,b)=>priority(a)-priority(b));
    const turns=rooms.filter(x=>x.joined===true&&x.done===false&&x.yourTurn===true);
    const openRoom=x=>{if(!current())return;seat={id:x.id,accounts:true};terminal=false;v=null;keep();render();void refresh();};
    $('account-rooms').hidden=!rooms.length;
