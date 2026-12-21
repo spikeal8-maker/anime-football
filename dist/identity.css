@@ -2281,3 +2281,9 @@ body:has(#root>.story-opening):not(:has(#yard-mobile-nav[aria-expanded=true]))>#
 .story-opening-frame:has(.story-opening-pass[data-opening-drawn=yes]) .opening-dark-lamp{visibility:hidden}
 
 #turn-sponsor-progress:not([hidden]){display:block;color:#e5daa6;font-size:.66rem;line-height:1.1;margin-top:3px}
+
+/* Only the incoming pass gates aiming; the explicit skip stays reachable. */
+.opening-incoming-label{display:none}
+.story-opening:has([data-opening-handoff="incoming"]) .opening-incoming-label{display:block;color:#e6c27b}
+.story-opening:has([data-opening-handoff="incoming"]) .opening-return-controls{display:none}
+.story-opening:has([data-opening-handoff="incoming"]) .opening-pass-targets{display:none}

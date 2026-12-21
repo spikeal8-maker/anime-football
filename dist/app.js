@@ -193,16 +193,34 @@ function revealOpeningReturn(token){
  const target=skipHadFocus?'skipYardIntro':token.id==='partner'?'nextOpening':'openingBallReturn:partner';
  $('[data-action="'+target+'"]')?.focus?.({preventScroll:true});
 }
+function openingIncoming(canvas,prefs,eligible){
+ if(!canvas?.dataset||!eligible||prefs.lite||yardMotionReduced(prefs)||canvas.dataset.mounted)return null;
+ canvas.dataset.openingHandoff='incoming';
+ let wait;
+ const done=fallback=>{
+  if(canvas.dataset.openingHandoff!=='incoming')return;
+  clearTimeout(wait);
+  if(fallback===true&&canvas.isConnected){
+   YardPrologue.pauseOpeningPass?.(canvas);
+   canvas.dataset.mounted='fallback';delete canvas.dataset.openingDrawn;
+  }
+  canvas.dataset.openingHandoff='ready';
+ };
+ wait=setTimeout(()=>done(true),2800);
+ return done;
+}
 function playOpeningPass(){
  if(openingStep===1&&YardPrologue.mountOpeningPass){
   const prefs=Presentation.read(s);
   const saved=Story.openingBallReturn(s),returned=saved?.lines?.[saved.selected],play=animatedOpeningReturn===saved?.selected&&returned;
-  const token=openingReturnFeedback;
-  const mounted=YardPrologue.mountOpeningPass(root.querySelector('[data-opening-pass]'),prefs.lite||yardMotionReduced(prefs)||!!returned&&!play,kind=>{
+  const token=openingReturnFeedback,canvas=root.querySelector('[data-opening-pass]');
+  const incoming=openingIncoming(canvas,prefs,!returned&&!openingPlaying);
+  const mounted=YardPrologue.mountOpeningPass(canvas,prefs.lite||yardMotionReduced(prefs)||!!returned&&!play,kind=>{
    if(openingStep!==1||document.hidden)return;
    if(play)Presentation.play(kind==='trap'?'ballHandoff':'touch',prefs.volume,()=>openingStep===1&&!document.hidden);
    else if(openingNarrator?.reading()||openingPlaying&&openingAudioState==='playing')openingMusic.openingContact?.(kind);
-  },play?returned:null,play&&token?()=>revealOpeningReturn(token):null);
+  },play?returned:null,play&&token?()=>revealOpeningReturn(token):incoming);
+  if(mounted!==true)incoming?.();
   animatedOpeningReturn=null;
   if(play&&token&&mounted!==true)revealOpeningReturn(token);
  }
@@ -3468,6 +3486,7 @@ if(k==='replayDistrictWarmup'&&tab==='career'&&Story.roadStage(s)==='street'&&!M
  demo.replaceWith(demo.cloneNode(true));return;
 }
 if(k==='openingBallReturn'&&tab==='career'&&openingStep===1&&!openingPlaying&&!openingReturnFeedback&&!TurnView.active()&&!MatchSave.read(s)){
+ if(root.querySelector('[data-opening-pass]')?.dataset.openingHandoff==='incoming')return;
  const next=structuredClone(s);
  if(Story.playOpeningBallReturn(next,v)){
   if(save(next)){

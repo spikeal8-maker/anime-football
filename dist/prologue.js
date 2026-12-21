@@ -172,7 +172,7 @@ window.YardPrologue=(()=>{
  function openingPassFrame(sec){
   const t=Math.max(0,Math.min(2.2,Number(sec)||0)),shift=Math.max(0,Math.min(1,(t-.66)/.91));
   const travel=1-(1-shift)**1.55,settle=1-(1-Math.max(0,Math.min(1,(t-1.57)/.31)))**2;
-  return {red:t>=1.09?4:t>=.62?1:0,teal:t>=1.88?5:t>=1.47?3:2,
+  return {red:t>=1.09?4:t>=.62?1:0,teal:t>=1.88?5:t>=1.47?3:2,trap:Math.max(0,1-(t-1.57)/.26)*(t>=1.57?1:0),
    ball:{x:411+(601-411)*travel+3*settle,y:377+9*travel+11*settle,angle:14.1*travel+.84*settle},done:t>=2.2};
  }
  function openingPassCue(previous,now){
@@ -275,6 +275,10 @@ window.YardPrologue=(()=>{
       c.beginPath();c.ellipse(x+(1-f.dust)*6,y,size,size*.53,0,0,Math.PI*2);c.fill();
      }
     }
+    if(!returned&&f.trap>0){
+     c.strokeStyle='rgba(239,217,154,'+(.65*f.trap)+')';c.lineWidth=2;
+     c.beginPath();c.ellipse(b.x,b.y+11,16+12*(1-f.trap),4+3*(1-f.trap),0,0,Math.PI*2);c.stroke();
+    }
     c.fillStyle='#22271e7a';c.beginPath();c.ellipse(b.x+3,b.y+9,13,4,0,0,Math.PI*2);c.fill();
     c.save();c.translate(b.x,b.y);c.scale(1,.94);c.rotate(b.angle);
     c.beginPath();c.arc(0,0,13.5,0,Math.PI*2);c.fillStyle='#ded0a7';c.fill();c.lineWidth=1.35;c.strokeStyle='#534b3e';c.stroke();
@@ -350,6 +354,7 @@ window.YardPrologue=(()=>{
   const replay=playable&&!playing?'<button type="button" hidden class="story-opening-replay" data-action="replayOpeningPass" aria-label="Повторить передачу" title="Повторить передачу">'+icons.replay+'</button>':'';
   const play=returnPass?.selected&&returnPass?.lines?.[returnPass.selected];
   const inFlight=i===1&&!!play&&returnInFlight;
+  const incomingLabel=i===1&&!play&&!playing?'<p class="opening-incoming-label" role="status">К тебе катится мяч…</p>':'';
   const returnControls=inFlight?'<p role="status" data-opening-in-flight tabindex="-1">Мяч катится…</p>':i===1&&!playing&&returnPass?'<div class="opening-return-controls" aria-label="Вернуть мяч">'+
    '<p role="status">'+(play?(play.received?'Игрок принял пас: «Спасибо! Скажи в лавке, что ты с нашего двора. Там отдадут мяч за 25 вместо 35».':'Мяч ушёл к бровке, не к игроку. Можно попробовать ещё раз или пойти за своим мячом.'):'Мяч у тебя. Нажми на игрока на поле или выбери передачу ниже.')+'</p>'+
    (!play?.received?'<div class="story-opening-controls">'+Object.entries(returnPass.lines).filter(([id])=>id!==returnPass.selected).map(([id,line])=>
@@ -361,7 +366,7 @@ window.YardPrologue=(()=>{
    '<div class="story-opening-copy"><div class="story-opening-line"><span>'+beat[0]+'</span><span aria-label="Сцена '+(i+1)+' из 3">'+(i+1)+' / 3</span></div>'+
    '<h1 id="opening-title" tabindex="-1">'+beat[1]+'</h1><p>'+escapeText(openingBeatLine(i,name))+'</p>'+(i===0&&!playing?homeTouchBoard(home,homeMotion):'')+(ready&&home?.last?.hit?'<p class="home-touch-bridge">Дома получилось. Теперь нужен настоящий мяч, чтобы сыграть с другом.</p>':'')+
    (beat[4]?'<p class="story-opening-dialogue"><strong>'+beat[3]+'</strong><span>«'+beat[4]+'»</span></p>':'')+
-   returnControls+(i===1&&!playing&&!inFlight?reply:'')+(ready?nameField(name,'opening',draft)+openingBallOptions(coins,choices)+'<div class="story-opening-controls"><button type="button" class="story-opening-sound" data-action="yardEffects" aria-pressed="'+(volume>0)+'">Звуки тренировки <span aria-hidden="true">· '+(volume>0?'вкл.':'выкл.')+'</span></button>'+openingBack(i)+'<button type="button" class="story-opening-quiet" data-action="restartOpening">Повторить вступление</button></div>':
+   incomingLabel+returnControls+(i===1&&!playing&&!inFlight?reply:'')+(ready?nameField(name,'opening',draft)+openingBallOptions(coins,choices)+'<div class="story-opening-controls"><button type="button" class="story-opening-sound" data-action="yardEffects" aria-pressed="'+(volume>0)+'">Звуки тренировки <span aria-hidden="true">· '+(volume>0?'вкл.':'выкл.')+'</span></button>'+openingBack(i)+'<button type="button" class="story-opening-quiet" data-action="restartOpening">Повторить вступление</button></div>':
      '<div class="story-opening-controls">'+(playing?(audioState!=='muted'&&audioState!=='unavailable'?'<button type="button" class="story-opening-quiet" data-action="stopOpeningAudio">Выключить музыку</button>':'')+'<button type="button" class="story-opening-quiet" data-action="pauseOpening">Читать самому</button>':('<button type="button" class="story-opening-sound" data-action="replayYardIntro">'+icons.replay+(i===0?' Смотреть со звуком':' Продолжить со звуком')+'</button>'))+
      openingBack(i)+(inFlight?'':'<button type="button" class="story-opening-next" data-action="nextOpening">'+(i===0?'Выйти во двор':'Выбрать мяч')+' '+icons.right+'</button>')+'</div>'+((playing||audioState==='unavailable')?'<p class="story-audio-status" id="story-audio-status" role="status">'+openingAudioLabel(audioState)+'</p>':'')+'<button type="button" class="story-opening-quiet" data-action="skipYardIntro">Сразу к выбору мяча</button>')+
    (!playing?'<button type="button" hidden class="story-opening-quiet story-opening-voice" data-action="readOpening" aria-pressed="false">'+(i===0?'Слушать вступление':'Озвучить сцену')+'</button><p class="story-audio-status" id="story-voice-status" role="status" hidden></p>':'')+
