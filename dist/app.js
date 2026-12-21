@@ -5,6 +5,7 @@ const yardTrainingPreview=yardPreview&&/(?:^|[?&])scene=training(?:&|$)/.test(lo
 const derbyPreview=yardPreview&&/(?:^|[?&])scene=derby(?:&|$)/.test(location.search);
 const derbyReadPreview=derbyPreview&&/(?:^|[?&])demo=read-pass(?:&|$)/.test(location.search);
 const derbyOutletPreview=derbyPreview&&/(?:^|[?&])demo=outlet(?:&|$)/.test(location.search);
+const derbyOutletFriend=derbyOutletPreview&&/(?:^|[?&])friend=leo(?:&|$)/.test(location.search)?'leo':'ren';
 let openingPreviewSave=null,readPassStart=null,readPassPrevious=null,readPassArchive=[],outletDemoStart=null,outletDemoPrevious=null;
 const trialDerbyScores=new Map();
 const temporaryOpeningStore={getItem:()=>openingPreviewSave,setItem:(key,raw)=>{openingPreviewSave=raw;}};
@@ -19,8 +20,9 @@ function freshCareer(derbyRole='forward'){
   return Story.pickFirstBall(trial,'borrow')&&Story.roadStage(trial)==='solo'?trial:newStory();
  }
  if(!derbyPreview)return trial;
+ const friend=derbyOutletFriend,steps=friend==='leo'?['lead','left']:['feet','right'];
  if(!Story.pickFirstBall(trial,'borrow')||!Story.soloTargets.every(lane=>Story.soloShot(trial,lane).hit)||
-  !Story.inviteRoad(trial,'ren')||!Story.pairChoice(trial,'feet')?.ok||!Story.pairChoice(trial,'right')?.ok||
+  !Story.inviteRoad(trial,friend)||!steps.every(step=>Story.pairChoice(trial,step)?.ok)||
   !Story.pairChoice(trial,derbyOutletPreview?'layoff':'shot')?.done||!Story.pickYard(trial,'recruit','kai')||!Story.pickYard(trial,'captain','ren')||
   !Story.pickYard(trial,'role',derbyRole==='midfield'?'midfield':'forward')||Story.roadStage(trial)!=='yard')return newStory();
  return trial;
@@ -604,8 +606,9 @@ function career(){
  if(!waiting&&['yard-recruit','yard-captain','yard-role'].includes(roadState)){root.innerHTML=openingFrame(yardHuddle(roadState));mountPracticeArt();return;}
  if(!waiting&&roadState==='yard'&&roadPlay){
   const y=s.campaign.yardSettings,weather=roadWeather(s.day,roadPlay);
+  const leoOutlet=derbyOutletFriend==='leo';
   hud(weather);
-  const readIntro=derbyOutletPreview?'<p class="pass-route-hint">На тренировке ты отдал Рену под удар. В дерби он может открыться под короткий пас. Выбери «Удержать» или сыграй по-своему. Обычная карьера не изменится.</p>':derbyReadPreview?'<p class="pass-route-hint">Пробный эпизод: два первых паса разыграет движок. Третий ход выбираешь ты. Карьера не изменится.</p>':derbyPreview?'<p class="pass-route-hint"><a href="/?intro=1&amp;scene=derby&amp;demo=read-pass">Попробовать один тактический ход</a> · <a href="/?intro=1&amp;scene=derby&amp;demo=outlet">Сыграть связку с Реном</a></p>':'';
+  const readIntro=derbyOutletPreview?'<p class="pass-route-hint">На тренировке ты отдал '+(leoOutlet?'Лео':'Рену')+' под удар. В дерби он может открыться под короткий пас. Выбери «Удержать» или сыграй по-своему. Обычная карьера не изменится. <a href="/?intro=1&amp;scene=derby&amp;demo=outlet'+(leoOutlet?'':'&amp;friend=leo')+'">Связка с '+(leoOutlet?'Реном':'Лео')+'</a></p>':derbyReadPreview?'<p class="pass-route-hint">Пробный эпизод: два первых паса разыграет движок. Третий ход выбираешь ты. Карьера не изменится.</p>':derbyPreview?'<p class="pass-route-hint"><a href="/?intro=1&amp;scene=derby&amp;demo=read-pass">Попробовать один тактический ход</a> · <a href="/?intro=1&amp;scene=derby&amp;demo=outlet">Сыграть связку с Реном</a> · <a href="/?intro=1&amp;scene=derby&amp;demo=outlet&amp;friend=leo">Сыграть связку с Лео</a></p>':'';
   root.innerHTML=openingFrame(readIntro+YardPrologue.kickoff(roadPlay,Story.yardCaptains[y?.captain]?.name,Story.yardRoles[y?.role]?.name,Presentation.read(s).reduce,y,weather,Presentation.read(s).weatherFX,s.campaign.solo?.invite,Story.yardMatchBall(s),!derbyReadPreview&&Story.canReviseYardRole(s),Story.yardTrainingLink(s),Story.yardCaptainChoices(s),Story.heroAlias(s),Story.yardSupport(s),Story.yardFinishDrill(s),Story.yardRoleGoal(y?.role),derbyReadPreview,!derbyPreview&&Story.borrowedBallReturn(s)==='available',!yardPreview&&!derbyPreview?Story.yardRoleStake(s,y?.role):null,!yardPreview&&!derbyPreview?Story.yardCaptains[y?.captain]?.brief:null,Presentation.read(s).volume));mountPracticeArt();return;
  }
  const yardResult=s.campaign?.results?.yard;
@@ -1987,12 +1990,13 @@ function stageReadPassDemo(kickoff){
  return null;
 }
 function stageYardOutletDemo(kickoff){
- if(kickoff?.m.storyFixture!=='yard'||kickoff.round!==0||kickoff.yardOutlet!=='P10'||kickoff.restart)return null;
+ if(kickoff?.m.storyFixture!=='yard'||kickoff.round!==0||!['P10','P06'].includes(kickoff.yardOutlet)||kickoff.restart)return null;
+ const partner=kickoff.yardOutlet;
  for(let seed=1;seed<=32;seed++){
   const g=structuredClone(kickoff);g.target=null;g.m.seed=Math.imul(seed,2654435761)>>>0;
-  if(!Tactical.opts(g).some(x=>x.id==='hold'&&x.yardHoldOutlet==='P10'))continue;
+  if(!Tactical.opts(g).some(x=>x.id==='hold'&&x.yardHoldOutlet===partner))continue;
   const receipt=Tactical.commit(structuredClone(g),g.serial,'hold');
-  if(receipt?.yardOutletMove==='P10')return g;
+  if(receipt?.yardOutletMove===partner)return g;
  }
  return null;
 }
