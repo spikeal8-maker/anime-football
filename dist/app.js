@@ -1,16 +1,22 @@
 'use strict';
 const yardPreview=typeof location!=='undefined'&&typeof location.search==='string'&&/(?:^|[?&])intro=1(?:&|$)/.test(location.search);
 const openingPreview=yardPreview&&/(?:^|[?&])scene=opening(?:&|$)/.test(location.search);
+const yardTrainingPreview=yardPreview&&/(?:^|[?&])scene=training(?:&|$)/.test(location.search);
 const derbyPreview=yardPreview&&/(?:^|[?&])scene=derby(?:&|$)/.test(location.search);
 const derbyReadPreview=derbyPreview&&/(?:^|[?&])demo=read-pass(?:&|$)/.test(location.search);
 let openingPreviewSave=null,readPassStart=null,readPassPrevious=null,readPassArchive=[];
 const trialDerbyScores=new Map();
 const temporaryOpeningStore={getItem:()=>openingPreviewSave,setItem:(key,raw)=>{openingPreviewSave=raw;}};
-const careerStorage=()=>openingPreview||derbyPreview?temporaryOpeningStore:yardPreview?sessionStorage:localStorage;
+const careerStorage=()=>openingPreview||derbyPreview||yardTrainingPreview?temporaryOpeningStore:yardPreview?sessionStorage:localStorage;
 const F=Football,$=s=>document.querySelector(s),root=$('#root'),tabs=$('#tabs'),rows=ROSTER,key=yardPreview?'rising-stars-prologue-preview-v1':'rising-stars-v1',palette=['#f3c679','#82dccc','#caa5fb','#f39e82','#9fc5ff'];
 let s,tab='career',d=null,msgId,scene=null,movePin='home',lineSlot=null,offerId=null,marketRole='all',academyTab='training',candidate=null,trialReview=-1,chapterId=null,baseQuote=null,reportId=null;
 function freshCareer(derbyRole='forward'){
  const newStory=()=>Story.beginRoad(F.newCareer(rows)),trial=newStory();
+ if(yardTrainingPreview){
+  const windy=/(?:^|[?&])weather=wind(?:&|$)/.test(location.search);
+  if(windy)trial.day=Array.from({length:60},(_,i)=>i+1).find(day=>F.forecastWeather(day)==='ветер')??trial.day;
+  return Story.pickFirstBall(trial,'borrow')&&Story.roadStage(trial)==='solo'?trial:newStory();
+ }
  if(!derbyPreview)return trial;
  if(!Story.pickFirstBall(trial,'borrow')||!Story.soloTargets.every(lane=>Story.soloShot(trial,lane).hit)||
   !Story.inviteRoad(trial,'ren')||!Story.pairChoice(trial,'feet')?.ok||!Story.pairChoice(trial,'right')?.ok||
@@ -22,7 +28,7 @@ let careerRaw=null;
 try{careerRaw=careerStorage().getItem(key)??null;const q=JSON.parse(careerRaw);if(q?.v===1&&q.p?.length===11)s=q}catch(_){}s??=freshCareer();Story.prepareRoadIntro(s);
 if(yardPreview){
  const back=$('#yard-preview-return');
- if(back){back.href=location.pathname==='/play-current'?'/play-current':'/';if(derbyPreview)back.textContent='Пробное дерби · к своей карьере';back.hidden=false;}
+ if(back){back.href=location.pathname==='/play-current'?'/play-current':'/';if(derbyPreview)back.textContent='Пробное дерби · к своей карьере';if(yardTrainingPreview)back.textContent='Пробная тренировка · к своей карьере';back.hidden=false;}
  const online=tabs.querySelector('[data-tab="duel"]');if(online)online.hidden=true;
 }
 const rk={GK:'ВР',DF:'ЗЩ',MF:'ПЗ',FW:'НП'},sn={shot:'Удар',pass:'Пас',dribble:'Дриблинг',tackle:'Отбор',hold:'Контроль',save:'Сейв',pace:'Скорость',endurance:'Выносливость',composure:'Самообладание',focus:'Концентрация'};
@@ -259,6 +265,10 @@ function clearPreparedCareer(){
 }
 let resetIntent=false,resetMessage='';
 function careerResetPanel(){
+ if(yardTrainingPreview){
+  if(!resetIntent)return '<div class="career-reset"><h2>Повторить пробную тренировку</h2><p>Обычная карьера не изменится.</p>'+btn('previewReset','Начать заново','quiet')+'</div>';
+  return '<div class="career-reset"><h2>Начать пробную тренировку заново?</h2><label><input id="career-reset-accept" type="checkbox"> Сбросить только пробную тренировку</label><div class="row">'+btn('cancelReset','Отмена','quiet')+'<button class="career-reset-confirm" data-action="confirmReset" disabled>Начать сначала</button></div><p role="status">'+resetMessage+'</p></div>';
+ }
  if(derbyPreview){
   if(!resetIntent)return '<div class="career-reset"><h2>Повторить пробное дерби</h2><p>Твоя обычная карьера не изменится.</p>'+btn('previewReset','Начать с выхода на поле','quiet')+'</div>';
   return '<div class="career-reset"><h2>Начать пробное дерби заново?</h2><label><input id="career-reset-accept" type="checkbox"> Сбросить только пробный матч</label><div class="row">'+btn('cancelReset','Отмена','quiet')+'<button class="career-reset-confirm" data-action="confirmReset" disabled>Начать сначала</button></div><p role="status">'+resetMessage+'</p></div>';
@@ -285,7 +295,7 @@ function settingsPage(){
  const sound='<section class="panel settings-group settings-sound" aria-labelledby="settings-sound-title"><div class="settings-sound-head"><h2 id="settings-sound-title">Звук</h2><button class="quiet" data-action="soundPreview"'+(p.volume?'':' disabled')+'>Проверить звук</button></div><div class="settings-fields"><label>Эффекты матча<select id="game-volume">'+options(Presentation.values,p.volume,'Выключены')+'</select></label><label>Музыка<select id="game-music">'+options(GameMusic.values,p.music,'Выключена')+'</select></label></div><span id="sound-status" role="status"></span></section>';
  const game='<section class="panel settings-group settings-play" aria-labelledby="settings-play-title"><h2 id="settings-play-title">Матч и тренировки</h2><div class="settings-switches">'+control('reducePresentation',p.reduce,'Короткие повторы')+control('litePresentation',p.lite,'Облегчённая графика')+control('contrastPresentation',p.contrast,'Контрастное поле')+control('weatherPresentation',p.weatherFX,'Эффекты погоды')+'</div><label class="settings-practice">Темп бесплатной пробы <select id="practice-tempo">'+options(Presentation.practiceTempos,p.practiceTempo,'100%')+'</select></label><details class="settings-help"><summary>Что меняют эти параметры</summary><p>Короткие повторы убирают вставки. Лёгкая графика скрывает трибуны и декор, сохраняя поле и игроков. Контраст различает команды по форме маркеров. Эффекты погоды меняют только картинку, не физику. Темп зачёта всегда 100%.</p></details></section>';
  const identity=!MatchSave.read(s)?'<section class="panel settings-group settings-play" aria-label="Твой футболист">'+YardPrologue.nameField(Story.heroAlias(s),'settings')+'</section>':'';
- const archive='<section class="panel settings-group settings-archive" aria-labelledby="settings-archive-title"><h2 id="settings-archive-title" tabindex="-1">Карьера и офлайн</h2><div class="game-settings"><div><h2>Игра без интернета</h2><p id="offline-status" role="status">Проверяю локальную копию…</p><div class="game-update-row"><button id="offline-install" type="button" data-action="installOfflineCopy" class="quiet" hidden>Загрузить офлайн-копию</button><button id="game-update-check" type="button" data-action="checkGameRelease" class="quiet">Проверить обновление</button><a id="game-update-link" hidden>Открыть новую версию</a></div><p id="game-update-status" role="status"></p><p class="muted">Очистка данных сайта удалит сохранение и офлайн-копию.</p>'+(!yardPreview?'<a class="settings-prologue-link" href="/?intro=1&amp;scene=opening">Посмотреть пролог с начала</a> · <a class="settings-prologue-link" href="/?intro=1&amp;scene=derby">Сыграть пробное дерби</a><p class="muted">Пробный матч начинается заново при перезагрузке. Карьера не изменится.</p>':'')+'<details class="settings-help"><summary>Установить ярлык</summary><p id="install-instructions" role="status"></p><button id="install-game" data-action="installGame" class="quiet" hidden>Добавить игру</button><p class="muted">Ярлык не переносит прогресс в другой браузер.</p></details></div>' +careerLocationPanel(yardPreview)+(!yardPreview?careerBackupPanel():'')+careerResetPanel()+'</div></section>';
+ const archive='<section class="panel settings-group settings-archive" aria-labelledby="settings-archive-title"><h2 id="settings-archive-title" tabindex="-1">Карьера и офлайн</h2><div class="game-settings"><div><h2>Игра без интернета</h2><p id="offline-status" role="status">Проверяю локальную копию…</p><div class="game-update-row"><button id="offline-install" type="button" data-action="installOfflineCopy" class="quiet" hidden>Загрузить офлайн-копию</button><button id="game-update-check" type="button" data-action="checkGameRelease" class="quiet">Проверить обновление</button><a id="game-update-link" hidden>Открыть новую версию</a></div><p id="game-update-status" role="status"></p><p class="muted">Очистка данных сайта удалит сохранение и офлайн-копию.</p>'+(!yardPreview?'<a class="settings-prologue-link" href="/?intro=1&amp;scene=opening">Посмотреть пролог с начала</a> · <a class="settings-prologue-link" href="/?intro=1&amp;scene=derby">Сыграть пробное дерби</a> · <a class="settings-prologue-link" href="/?intro=1&amp;scene=training">Опробовать тренировку</a><p class="muted">Пробные сцены начинаются заново при перезагрузке. Карьера не изменится.</p>':'')+'<details class="settings-help"><summary>Установить ярлык</summary><p id="install-instructions" role="status"></p><button id="install-game" data-action="installGame" class="quiet" hidden>Добавить игру</button><p class="muted">Ярлык не переносит прогресс в другой браузер.</p></details></div>' +careerLocationPanel(yardPreview)+(!yardPreview?careerBackupPanel():'')+careerResetPanel()+'</div></section>';
  root.innerHTML='<div class="settings-heading"><h1>Настройки игры</h1>'+btn('settingsArchive','Карьера и офлайн','quiet')+'</div><div class="settings-layout">'+sound+game+identity+'</div><p class="muted settings-autosave">Звук, графика и темп сохраняются сразу в этом браузере.</p>'+archive;
  installStatus();refreshOfflineStatus();
 }
@@ -2586,7 +2596,7 @@ if(tab==='settings'&&!TurnView.active()&&['previewReset','cancelReset','confirmR
  if(!save(fresh)){resetMessage='Браузер не смог записать сброс. Прохождение не удалено.';settingsPage();$('#career-reset-accept')?.focus?.();return;}
  if(derbyPreview)trialDerbyScores.clear();
  s=fresh;worldCareerPage=0;seasonBookPage=0;seasonBookHighlight=null;roadAim=null;roadShotResult=null;resetIntent=false;resetMessage='';d=null;scene=null;movePin='home';routeTo=null;lineSlot=null;reportId=nationalDebutReportId=null;chapterId=null;candidate=null;trialReview=-1;carQuote=null;stadiumQuote=null;
- stopOpening();openingStep=0;openingNameDraft=null;nav('career');toast(derbyPreview?'Пробное дерби начато заново.':yardPreview?'Просмотр пролога начат заново.':'Новое прохождение начато.');return;
+ stopOpening();openingStep=0;openingNameDraft=null;nav('career');toast(yardTrainingPreview?'Пробная тренировка начата заново.':derbyPreview?'Пробное дерби начато заново.':yardPreview?'Просмотр пролога начат заново.':'Новое прохождение начато.');return;
 }
 if(tab==='settings'&&k==='backupExport'){prepareCareerExport();return;}
 if(tab==='settings'&&['backupPreview','backupCreate','backupSwap','backupCancel'].includes(k)){
