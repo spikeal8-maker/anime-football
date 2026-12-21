@@ -959,7 +959,8 @@ window.YardPrologue=(()=>{
   };
   const prospects=recruitPitch('dan',91,251,'#81b882','Дан')+recruitPitch('kai',555,242,'#e9b655','Кай');
   const shortRecruit=id=>id==='kai'?'Ворота: Кай · Защита: Саша':'Защита: Дан · Ворота: Никита';
-  const ratings=id=>{const r=recruitPreview?.[id];return r?'<small class="yard-recruit-ratings">Рейтинг: вратарь '+r.keeper+' · защитник '+r.defender+'</small>':'';};
+  const ratings=id=>{const r=recruitPreview?.[id];return r&&[r.save,r.tackle].every(v=>Number.isFinite(v)&&v>=0&&v<=100)?
+   '<small class="yard-recruit-ratings">Сейв '+r.save+' · отбор '+r.tackle+' <span>из 100</span></small>':'';};
   const recruitIcon=id=>{
    const data=window.RisingRosterPortraits?.[id],src=typeof data==='string'&&/^data:image\/webp;base64,[A-Za-z0-9+/=]{400,6000}$/.test(data)?data:practiceArtSource(id);
    return src?'<span class="yard-friend-portrait yard-recruit-portrait" aria-hidden="true">'+icons.borrow+'<img src="'+src+'" alt="" width="80" height="84" data-recruit-portrait="'+id+'"></span>':icons.borrow;

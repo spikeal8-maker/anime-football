@@ -731,7 +731,9 @@ function yardRecruitPreview(s,id){
  if(!p)return null;
  const local=F.profile(choice.local);
  const keeper=p.role==='GK'?p:local,defender=p.role==='DF'?p:local;
- return Number.isFinite(keeper.ovr)&&Number.isFinite(defender.ovr)?{keeper:keeper.ovr,defender:defender.ovr}:null;
+ const save=keeper.skills?.save,tackle=defender.skills?.tackle;
+ return [keeper.ovr,defender.ovr,save,tackle].every(v=>Number.isFinite(v)&&v>=0&&v<=100)?
+  {keeper:keeper.ovr,defender:defender.ovr,save,tackle}:null;
 }
 function yardCaptainChoices(s){
  const recruit=s.campaign?.yardSettings?.recruit;
