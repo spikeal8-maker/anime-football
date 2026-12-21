@@ -803,9 +803,17 @@ function firstAwayCard(f){
  '<button type="button" data-action="awayPrep:'+id+'" aria-pressed="'+(q===id)+'"'+(pending?' disabled':'')+'>'+x.label+preview(id)+'</button>').join('')+'</div>'+
  '<p class="muted" aria-live="polite">'+(!pending&&!hero?'Герой не в стартовом составе: подготовка его показатели не изменит. ':'')+Story.awayPrepPlans[q].note+'</p></section>';
 }
+function leagueSeasonReview(row,verdict){
+ const labels={up:'Место в первой двойке даёт повышение.',down:'Место в последней двойке означает вылет.',champion:'Первое место в высшей лиге приносит чемпионство.',stay:'Команда остаётся в этом дивизионе.'};
+ if(!row||!verdict||row.rank!==verdict.rank||!Object.hasOwn(labels,verdict.movement)||
+  !['pts','w','d','l','gf','ga'].every(key=>Number.isSafeInteger(row[key])&&row[key]>=0))return '';
+ const groups=[['Очки',row.pts],['Победы / ничьи / поражения',[row.w,row.d,row.l].join(' / ')],['Забито / пропущено',row.gf+' / '+row.ga]];
+ return '<p class="season-verdict-reason">'+labels[verdict.movement]+'</p><dl class="season-review-stats" aria-label="Как команда сыграла сезон">'+
+  groups.map(([label,value])=>'<div><dt>'+label+'</dt><dd>'+value+'</dd></div>').join('')+'</dl>';
+}
 function leaguePage(){const l=League.ensure(s),stage=League.division(l.level),f=League.next(s),can=League.available(s),table=League.standings(l),ours=table.find(x=>x.id==='ray'),dayType=s.day%2===0?'восстановиться в городе':'завершить тренировку в академии';
 const verdict=League.outcome(l),nextStage=verdict&&League.division(verdict.to);
-const result=verdict?'<div class="season-summary">'+YardPrologue.seasonClose(l.number,verdict.movement,movementText[verdict.movement],Presentation.read(s).reduce)+'<p>'+ours.rank+'-е место · награда <b>'+l.award+' ◈</b></p><p>Следующий сезон: <b>'+nextStage.name+'</b>. Состав и игровой бюджет сохраняются.</p>'+worldCard(l)+(WorldFinal.next(s)?'':btn('rollSeason','Начать сезон '+(l.number+1),'primary'))+'</div>':'';
+const result=verdict?'<div class="season-summary">'+YardPrologue.seasonClose(l.number,verdict.movement,movementText[verdict.movement],Presentation.read(s).reduce)+'<p>'+ours.rank+'-е место · награда <b>'+l.award+' ◈</b></p>'+leagueSeasonReview(ours,verdict)+'<p>Следующий сезон: <b>'+nextStage.name+'</b>. Состав и игровой бюджет сохраняются.</p>'+worldCard(l)+(WorldFinal.next(s)?'':btn('rollSeason','Начать сезон '+(l.number+1),'primary'))+'</div>':'';
 const ladder='<div class="league-ladder" aria-label="Ступени карьеры">'+League.ladder.map(x=>'<div class="league-step '+(x.level===l.level?'here':'')+'"'+(x.level===l.level?' aria-current="step"':'')+'><span>'+ (x.level===l.level?'Текущая лига':x.level<l.level?'Нижняя лига':x.level===l.level+1?'Следующая ступень':'Высшая ступень')+'</span><b>'+x.name+'</b></div>').join('')+'</div>';
 const zone=t=>t.rank<=2&&l.level<3?'Повышение':t.rank>=7&&l.level>0?'Вылет':'';
 const fbox=f?'<div class="fixture-card"><div class="eyebrow">'+(can?'Матч доступен':'Подготовка')+' · тур '+f.round+' из 14</div><h2>'+f.opponent.name+'</h2><p class="fixture-brief">'+(f.place??(f.home==='ray'?'Дома':'В гостях'))+' · день '+f.day+' · '+F.weather[f.weather].icon+' '+cap(f.weather)+'</p><div class="actions fixture-actions">'+(can?(Squad.matchPlan(s,s.formation,true)?btn('leagueMatch','Играть матч лиги','primary'):''):btn('advance','Следующий день','primary'))+btn('goteam','Состав','quiet')+'</div>'+

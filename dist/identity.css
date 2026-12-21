@@ -2002,3 +2002,6 @@ body:has(#root>.story-opening):not(:has(#yard-mobile-nav[aria-expanded=true]))>#
 
 .yard-technique-progress{display:flex;flex-wrap:wrap;gap:.12rem .55rem;margin:.24rem 0 0;color:#e5e9d8;font-size:.81rem;line-height:1.28}
 .yard-technique-progress span{color:#c4d2bc}
+
+.season-verdict-reason{font-size:.9rem;color:var(--muted)}
+.season-review-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8.6rem),1fr));gap:.3rem;margin:.5rem 0}.season-review-stats>div{min-width:0;padding:.3rem .48rem;border:1px solid var(--line);border-radius:8px}.season-review-stats dt{color:var(--muted);font-size:.72rem;line-height:1.16}.season-review-stats dd{margin:.14rem 0 0;font-weight:800;font-variant-numeric:tabular-nums}
