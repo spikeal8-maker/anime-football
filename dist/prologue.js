@@ -359,7 +359,7 @@ window.YardPrologue=(()=>{
   return {overlay,backdrop:enabled!==false&&back?'<g class="yard-weather-backdrop">'+back+'</g>':'',label:'<p class="yard-weather-pin"><span aria-hidden="true">'+icon+'</span> '+name+'</p>'};
  }
  const yardKickoffSlots={forward:[313,232],midfield:[242,249]};
- function kickoff(fixture,captain,role,short,setup,weather,effects,friend,ballSource,mayRevise=false,trainingLink=null,captainChoices=null,alias=null,outlet=null,finish=null,personalGoal=null,readTrial=false,canReturnBall=false,roleStake=null,captainBrief=null,volume=null,recruitSwap=null){
+ function kickoff(fixture,captain,role,short,setup,weather,effects,friend,ballSource,mayRevise=false,trainingLink=null,captainChoices=null,alias=null,outlet=null,finish=null,personalGoal=null,readTrial=false,canReturnBall=false,roleStake=null,captainBrief=null,volume=null,recruitSwap=null,pathCard=''){
   const esc=v=>String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
   const late=fixture.kickoffLight==='night';
   const chosen=setup?.recruit, midfield=setup?.role==='midfield', [alexX,alexY]=yardKickoffSlots[midfield?'midfield':'forward'];
@@ -396,7 +396,7 @@ window.YardPrologue=(()=>{
    '<p class="yard-kickoff-sign">Двор Рэя <span>×</span> '+esc(fixture.rival)+'</p>'+(motion(setup?.captain)?'<p class="yard-reader">'+signals[setup.captain][1]+'</p>':'')+'</div>'+
    '<div class="yard-actions yard-derby-actions"><div class="yard-places"><button type="button" data-action="roadMatch:yard">'+icons.shot+'<b>'+(readTrial?'К третьему ходу':'Сыграть во дворе')+'</b></button></div>'+
    '<div class="yard-derby-context" role="region" aria-label="Подготовка к дерби" tabindex="0"><p>Площадку хотят закрыть. София пришла узнать, что команда сделает дальше.</p>'+
-   (matchBall?'<p class="yard-kickoff-plan">'+ballOrigins[matchBall]+(ballPlay[matchBall]?' '+ballPlay[matchBall]:'')+'</p>':'')+
+   (matchBall?'<p class="yard-kickoff-plan">'+ballOrigins[matchBall]+(ballPlay[matchBall]?' '+ballPlay[matchBall]:'')+'</p>':'')+pathCard+
    (canReturnBall&&!readTrial&&matchBall==='borrow'?'<div class="yard-kickoff-plan"><p>Если вернуть мяч сейчас, на дерби команда принесёт свой. Состав и твоя роль останутся прежними.</p><button class="quiet" type="button" data-action="giveBackYardBall">Вернуть мяч перед матчем</button></div>':'')+
    (captain&&role?'<p class="yard-kickoff-plan"><b>'+esc(captain)+'</b> капитан. '+esc(role)+(alias?'. Ты начнёшь с мячом.':'. Алекс начнёт с мячом.')+(captainBrief?' Первые четыре хода: '+esc(captainBrief)+'.':'')+'</p>':'')+
    (trainingLink&&trainingLink.id===friend&&Number.isInteger(trainingLink.level)&&trainingLink.level>=0&&trainingLink.level<=6&&['ren','leo'].includes(friend)?
