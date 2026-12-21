@@ -1292,6 +1292,8 @@ body:has(#root>[data-opening-frame]):not(:has(#yard-mobile-nav[aria-expanded=tru
 /* Name the live pieces while the player is learning the derby controls. */
 #match-field-status:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.2rem .65rem;padding:.25rem .4rem;background:#152e29;color:#fff0d6;border:1px solid #587065;border-radius:6px;font-size:clamp(10px,2.65vw,13px);line-height:1.13;position:relative}
 #match-field-status span{white-space:normal;min-width:0}
+#match-field-status .key-opened{color:#c1fad7}
+#match-field-status .key-opened::before{content:'⟨⟩';font-weight:750;margin-inline-end:.28em}
 #match-field-status i{display:inline-block;width:.56rem;height:.56rem;margin-inline-end:2px;flex-shrink:0}
 #match-field-status:not([hidden])+.field-key{display:none}
 

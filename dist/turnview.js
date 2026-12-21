@@ -188,8 +188,10 @@ function matchFieldStatus(g){
  const active=T.active(g),ball=T.own(g);
  if(active?.team!==0||active.sentOff||!ball)return null;
  const target=ball.team===0&&g.target?F.get(g.m,g.target):null;
+ const lane=ball.team===0&&!g.target&&g.yardOutletUsed?T.yardOpenedReceiver(g):null;
+ const opened=lane&&F.get(g.m,lane.id);
  return {active:active.name,ball:ball.team===0?(active.id===ball.id?'Мяч у тебя':'Мяч: '+ball.name):'Мяч у соперника: '+ball.name,
-  target:target?.team===0&&target.id!==ball.id&&!target.sentOff?target.name:null};
+  target:target?.team===0&&target.id!==ball.id&&!target.sentOff?target.name:null,...(opened?{opened:opened.name}:{})};
 }
 function restartDisplay(restart){
  const info=T.restartInfo(restart);
@@ -1731,7 +1733,7 @@ function ui(){
  const fieldStatus=byId('match-field-status'),s=!(R.manual||R.review)?matchFieldStatus(g):null;
  if(fieldStatus){
   fieldStatus.hidden=!s;
-  const line=s?'<span><i class="key-active" aria-hidden="true"></i> Ты: <b>'+buttonText(s.active)+'</b></span><span><i class="key-ball" aria-hidden="true"></i> '+buttonText(s.ball)+'</span>'+(s.target?'<span><i class="key-target" aria-hidden="true"></i> Пас: <b>'+buttonText(s.target)+'</b></span>':''):'';
+  const line=s?'<span><i class="key-active" aria-hidden="true"></i> Ты: <b>'+buttonText(s.active)+'</b></span><span><i class="key-ball" aria-hidden="true"></i> '+buttonText(s.ball)+'</span>'+(s.target?'<span><i class="key-target" aria-hidden="true"></i> Пас: <b>'+buttonText(s.target)+'</b></span>':s.opened?'<span class="key-opened">Открылся: <b>'+buttonText(s.opened)+'</b></span>':''):'';
   if(fieldStatus.innerHTML!==line)fieldStatus.innerHTML=line;
  }
  syncSeriesStage(R.host,g,R.manual||R.review,opts.presentation?.reduce||opts.presentation?.lite,opts.presentation);
