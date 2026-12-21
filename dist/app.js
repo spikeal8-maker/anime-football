@@ -1150,6 +1150,11 @@ function formationReportCard(q){
  return '<aside class="fixture-weather-guide report-shape"><b>45′ · '+Squad.form[q.from].name+' → '+Squad.form[q.to].name+'</b><div class="report-shape-body">'+field+
   '<div><p>'+name+(q.to==='442'?' перешёл в полузащиту.':' перешёл в атаку.')+'</p><p>Точные передачи этого игрока с игры: '+q.passes[0]+' в первом тайме, '+q.passes[1]+' во втором.</p><small>Это статистика таймов, а не оценка пользы перестроения.</small></div></div></aside>';
 }
+function reportSubstitutionForecast(q){
+ const names={save:'Сейв',tackle:'Отбор',pass:'Пас',shot:'Удар'};
+ if(!q||!Object.hasOwn(names,q.skill)||![q.stay,q.replace].every(n=>Number.isFinite(n)&&n>=0&&n<=100))return '';
+ return ' · '+names[q.skill]+' при решении: '+Math.round(q.stay)+' → '+Math.round(q.replace);
+}
 function awayPreparationCard(r){
  const q=r.kind==='league'?MatchReport.awayPreparation(r.awayPreparation):null;
  if(!q)return '';
@@ -1201,7 +1206,7 @@ function reportsPage(){
  (r.titleMorale?'<p><b>Победа в финале:</b> вышедшим на поле до +20 настроения и до +15 уверенности. Штраф за промах в серии сохраняется.</p>':'')+
  (r.xpAwards?.length?'<details class="form-details match-xp"><summary>Опыт за матч · '+r.xpAwards.length+' игроков</summary><ul>'+r.xpAwards.map(x=>{const labels=Cinema.unlockedLabels(x);return '<li><b>'+e(x.name)+'</b> · +'+x.gain+' опыта'+(x.after>x.before?' · уровень '+x.before+' → '+x.after:'')+(labels.length?'<br><b>Открыто:</b> '+labels.map(e).join(', '):'')+'</li>';}).join('')+'</ul></details>':'')+
  (r.benchMorale?.length?'<p>Не вышли на поле: '+r.benchMorale.map(x=>e(x.name)+' · мотивация −'+Math.round(x.loss*10)/10).join(' · ')+'</p>':'')+
- (r.substitutions.length?'<p>Замены: '+r.substitutions.map(x=>e(x.out)+' → '+e(x.in)).join(' · ')+'</p>':'')+
+ (r.substitutions.length?'<p>Замены: '+r.substitutions.map(x=>e(x.out)+' → '+e(x.in)+reportSubstitutionForecast(x.forecast)).join(' · ')+'</p>':'')+
  (r.turns.length?'<h3 id="report-turns-title" tabindex="-1">Ходы и счёт</h3><ol class="report-turns">'+r.turns.map(x=>'<li'+(bypassMoment?.event===x.event?' data-yard-bypass-turn':'')+(yardRoleMoment===x.event?' data-yard-role-moment'+(point?.event===x.event||firstYardGoal?.event===x.event||yardRolePass?.event===x.event?'':' tabindex="-1"'):'')+(firstYardGoal?.event===x.event?' data-yard-first-goal'+(point?.event===x.event?'':' tabindex="-1"'):'')+(yardRolePass?.event===x.event?' data-yard-role-pass'+(point?.event===x.event?'':' tabindex="-1"'):'')+(point?.event===x.event?' id="report-lesson-turn" tabindex="-1"':firstAction!==null&&firstAction===x.event?' id="report-recruit-turn" tabindex="-1"':scoutEvent!==null&&scoutEvent===x.event?' id="report-district-pass" tabindex="-1"':openEvents.has(x.event)?' id="report-open-district-'+x.event+'" tabindex="-1"':shift?.event===x.event?' id="report-district-half" tabindex="-1"':audition?.event===x.event?' id="report-audition-turn" tabindex="-1"':'')+' class="'+(x.goal?'report-goal':'')+'"><div class="row spread"><strong>'+x.minute+'′ · '+e(x.actor)+(yardRoleMoment===x.event?' · Личная задача выполнена':scoutEvent!==null&&scoutEvent===x.event?' · Пас, который отметил тренер':openEvents.has(x.event)?' · Пас: '+e(openEvents.get(x.event).name):audition?.event===x.event?' · Тренер отметил эпизод':'')+'</strong><span class="tag">'+(x.goal?'Гол · ':'')+x.score.join(' : ')+'</span></div><div class="report-events"><div><small>Наш ход</small>'+event(x.our)+linkGain(x)+'</div><div><small>Ответ соперника</small>'+event(x.reply)+'</div></div>'+goalDiagram(x)+yardReadDiagram(r,x)+(MatchReport.yardBypassMap(r,x)?districtPassDiagram(x,MatchReport.yardBypassMap(r,x)):scoutEvent!==null&&scoutEvent===x.event||openEvents.has(x.event)||audition?.event===x.event&&audition.key==='link'||r.yardRole==='MF'&&yardRoleMoment===x.event||yardRolePass?.event===x.event?districtPassDiagram(x):'')+'</li>').join('')+'</ol>':'')+
  (r.series?.length?'<h3 id="report-series-title" tabindex="-1">Серия пенальти</h3>'+penaltyLog(MatchReport.seriesRows(r.series,r.penalties)):'')+'</section>';
 }

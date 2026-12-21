@@ -2073,6 +2073,14 @@ function applyBreak(change,after=null,focus=null,errorKey='breakError'){
  after?.();ui();paint();syncAmbient();
  if(focus)(focus==='#turn-panel'?R.panel:R.panel.querySelector(focus))?.focus?.({preventScroll:true});
 }
+function substituteWithForecast(g,outId,inId){
+ const out=g.m.players.find(p=>p.id===outId&&p.team===0),incoming=out&&Squad.changes(g,out.id).find(p=>p.id===inId);
+ if(!out||!incoming)return false;
+ const stay=T.halftimeRoleSkill(g,out,out.role),replace=T.halftimeRoleSkill(g,incoming,out.role,true);
+ if(!Squad.substitute(g,outId,inId))return false;
+ if(stay&&replace&&stay.key===replace.key)g.m.subs.at(-1).forecast={skill:stay.key,stay:stay.value,replace:replace.value};
+ return true;
+}
 function action(value){
  const locked=arguments[1]===true;
  if(!R)return;const {g,m}=R;
@@ -2143,7 +2151,7 @@ function action(value){
   if(name==='halfShape'){applyBreak(q=>Squad.chooseHalfShape(q,out),null,out==='keep'?'.half-shape summary':'[data-turn="halfShape:'+out+'"]');return;}
   if(name==='plan'){applyBreak(q=>Tactics.swap(q,out),null,'[data-turn="plan:'+out+'"]');return;}
   if(name==='subout'&&Squad.changes(g,out).length){R.subOut=out;ui();R.panel.querySelector('.turn-picker h3')?.focus({preventScroll:true});if(R.panel.querySelector('.half-options'))R.panel.querySelector('.half-options').scrollTop=0;return}
-  if(name==='subin'&&R.subOut===out){applyBreak(q=>Squad.substitute(q,out,into),()=>{R.subOut=null},'[data-turn="half"]');return;}
+  if(name==='subin'&&R.subOut===out){applyBreak(q=>substituteWithForecast(q,out,into),()=>{R.subOut=null},'[data-turn="half"]');return;}
   if(name==='subback'){const selected=R.subOut;R.subOut=null;ui();R.panel.querySelector('[data-turn="subout:'+selected+'"]')?.focus();return}
  }
 
