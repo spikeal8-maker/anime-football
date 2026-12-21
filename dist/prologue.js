@@ -252,7 +252,23 @@ window.YardPrologue=(()=>{
     '<span class="story-ball-option"><span class="story-ball-price"><b>'+place[0]+'</b><small>'+price+'</small></span><span class="story-ball-detail" id="first-ball-note-'+id+'">'+note+(funded?effect:'')+'</span></span></button>';
   }).join('')+'</div><p class="story-first-ball-hint">Любой мяч открывает одну и ту же тренировку.</p>';
  }
- function opening(coins,choices,step,playing,audioState,volume=0,name=null,draft=null){
+ function homeTouchBoard(home,animate){
+  if(!home)return '';
+  const {last,positions}=home,land=last?.x??120,dx=land-120;
+  const res=!last?'Цель между тапками. Выбери, куда ударить.':last.hit?'Попал между тапками! Теперь можно выйти во двор.':(last.aim==='left'?'Носок ушёл левее.':'Носок ушёл правее.')+' Попробуй направить его между тапками.';
+  const ball='<g transform="translate(120 70)"><circle class="home-touch-sock" cx="0" cy="0" r="6.7" style="--home-end-x:'+dx+'px;--home-end-y:'+(last?-47:0)+'px" fill="#fbdfad" stroke="#fff1d2" stroke-width="1.5"/></g>';
+  return '<section class="home-touch" aria-label="Первый удар дома"'+(last?' data-home-touch-result="'+(last.hit?'hit':last.aim)+'"':'')+(last&&animate?' data-home-touch-animate':'')+'>'+
+   '<div class="home-touch-top"><b>Первый удар дома</b><span>Без монет и расхода сил</span></div>'+
+   '<svg class="home-touch-map" viewBox="0 0 240 86" aria-hidden="true"><rect x="2" y="2" width="236" height="82" rx="10" fill="#253b32" stroke="#748a6b"/>'+
+   '<path d="M18 13h204M18 36h204M18 59h204M18 78h204" stroke="#78937e" opacity=".15"/>'+
+   '<path d="M96 14q-10 3-10 12v6l14-2v-11zm48 0q10 3 10 12v6l-14-2v-11z" fill="#95b8a0" stroke="#c7debd"/>'+
+   '<path d="M101 23h38" stroke="#fce2a6" stroke-width="2" stroke-dasharray="3 3"/>'+
+   (last?'<path d="M120 70L'+land+' 23" stroke="'+(last.hit?'#bae0a1':'#d98d72')+'" stroke-width="2" stroke-dasharray="4 4"/>':'')+ball+'</svg>'+
+   '<p class="home-touch-feedback" role="status">'+res+'</p>'+
+   (last?.hit?'':'<div class="home-touch-actions" role="group" aria-label="Направление удара">'+Object.keys(positions).map(id=>
+    '<button type="button" data-action="homeTouch:'+id+'">'+({left:'Влево',middle:'По центру',right:'Вправо'})[id]+'</button>').join('')+'</div>')+'</section>';
+ }
+ function opening(coins,choices,step,playing,audioState,volume=0,name=null,draft=null,home=null,homeMotion=false){
   const i=Math.max(0,Math.min(2,step|0)),beat=openingBeats[i],ready=i===2;
   const sideline=i>0&&openingSource(window.RisingOpeningSideline);
   const choice=ready&&openingSource(window.RisingOpeningChoice);
@@ -268,7 +284,7 @@ window.YardPrologue=(()=>{
   return '<section class="story-opening" data-opening-frame data-opening-step="'+i+'" aria-labelledby="opening-title">'+
    '<div class="story-opening-frame">'+backdrop+picture+motion+'<div class="story-opening-scrim" aria-hidden="true"></div><div class="story-opening-kicker" aria-hidden="true"><span>RISING STARS</span><b>ГЛАВА 01 / ДВОР</b></div>'+replay+'</div>'+
    '<div class="story-opening-copy"><div class="story-opening-line"><span>'+beat[0]+'</span><span aria-label="Сцена '+(i+1)+' из 3">'+(i+1)+' / 3</span></div>'+
-   '<h1 id="opening-title" tabindex="-1">'+beat[1]+'</h1><p>'+escapeText(openingBeatLine(i,name))+'</p>'+
+   '<h1 id="opening-title" tabindex="-1">'+beat[1]+'</h1><p>'+escapeText(openingBeatLine(i,name))+'</p>'+(i===0&&!playing?homeTouchBoard(home,homeMotion):'')+(ready&&home?.last?.hit?'<p class="home-touch-bridge">Дома получилось. Теперь нужен настоящий мяч, чтобы сыграть с другом.</p>':'')+
    (beat[4]?'<p class="story-opening-dialogue"><strong>'+beat[3]+'</strong><span>«'+beat[4]+'»</span></p>':'')+
    (ready?nameField(name,'opening',draft)+openingBallOptions(coins,choices)+'<div class="story-opening-controls"><button type="button" class="story-opening-sound" data-action="yardEffects" aria-pressed="'+(volume>0)+'">Звуки тренировки <span aria-hidden="true">· '+(volume>0?'вкл.':'выкл.')+'</span></button>'+openingBack(i)+'<button type="button" class="story-opening-quiet" data-action="restartOpening">Повторить вступление</button></div>':
      '<div class="story-opening-controls">'+(playing?(audioState!=='muted'&&audioState!=='unavailable'?'<button type="button" class="story-opening-quiet" data-action="stopOpeningAudio">Выключить музыку</button>':'')+'<button type="button" class="story-opening-quiet" data-action="pauseOpening">Читать самому</button>':('<button type="button" class="story-opening-sound" data-action="replayYardIntro">'+icons.replay+(i===0?' Смотреть со звуком':' Продолжить со звуком')+'</button>'))+

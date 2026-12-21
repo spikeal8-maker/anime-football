@@ -160,8 +160,8 @@ function preserveOpeningFrame(markup,step,host,doc){
  }
  return true;
 }
-function showOpening(focus=false,preserveFrame=false){
- const markup=YardPrologue.opening(s.coins,Story.firstBalls,openingStep,openingPlaying,openingAudioState,Presentation.read(s).volume,Story.heroAlias(s),openingNameDraft);
+function showOpening(focus=false,preserveFrame=false,homeMotion=false){
+ const markup=YardPrologue.opening(s.coins,Story.firstBalls,openingStep,openingPlaying,openingAudioState,Presentation.read(s).volume,Story.heroAlias(s),openingNameDraft,Story.homeTouch(s),homeMotion);
  if(!preserveFrame||!preserveOpeningFrame(markup,openingStep,root,document)){root.innerHTML=markup;warmOpeningArt();playOpeningPass();}
  updateOpeningVoice();
  if(focus)$('#opening-title')?.focus?.({preventScroll:true});
@@ -345,7 +345,7 @@ function openingRoadMarker(stage){
 }
 const openingFrame=markup=>openingRoadMarker(Story.roadStage(s))+(markup.includes('class="story-opening"')?markup:Story.heroCopy(s,markup)).replace(' aria-labelledby="yard-title"',' data-opening-frame aria-labelledby="yard-title"');
 function firstBallScene(stage){
- if(stage==='first-ball')return YardPrologue.opening(s.coins,Story.firstBalls,openingStep,openingPlaying,openingAudioState,Presentation.read(s).volume,Story.heroAlias(s),openingNameDraft)+
+ if(stage==='first-ball')return YardPrologue.opening(s.coins,Story.firstBalls,openingStep,openingPlaying,openingAudioState,Presentation.read(s).volume,Story.heroAlias(s),openingNameDraft,Story.homeTouch(s))+
   (!yardPreview&&openingStep===0?'<p class="try-derby"><a href="/?intro=1&amp;scene=yard-duo">Сыграть пробный матч 2×2</a><small>Шесть ходов за время на поле. Карьера не изменится.</small></p>':'');
  const entry=yardBallArrival==='repair';yardBallArrival=null;
  return YardPrologue.workshop(false,Presentation.read(s).reduce,entry,Story.heroAlias(s));
@@ -3095,6 +3095,16 @@ if(k==='replayDistrictWarmup'&&tab==='career'&&Story.roadStage(s)==='street'&&!M
  const demo=root.querySelector('.yard-district:not(.yard-short) [data-district-demo]');
  if(!demo||Presentation.read(s).reduce||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
  demo.replaceWith(demo.cloneNode(true));return;
+}
+if(k==='homeTouch'&&tab==='career'&&openingStep===0&&!TurnView.active()&&!MatchSave.read(s)){
+ const next=structuredClone(s);
+ if(Story.playHomeTouch(next,v)){
+  if(save(next)){
+   stopOpening();s=next;showOpening(false,true,!yardMotionReduced(Presentation.read(s)));
+   (Story.homeTouch(s)?.last?.hit?$('[data-action="nextOpening"]'):$('[data-action="homeTouch:'+v+'"]'))?.focus({preventScroll:true});
+  }else toast('Удар не сохранился. Попробуй ещё раз.');
+ }
+ return;
 }
 if(['replayYardIntro','stopOpeningAudio','pauseOpening','restartOpening','nextOpening','previousOpening','skipYardIntro','readOpening','replayOpeningPass'].includes(k)&&tab==='career'&&Story.roadStage(s)==='first-ball'&&!MatchSave.read(s)){
  if(k==='replayOpeningPass'){

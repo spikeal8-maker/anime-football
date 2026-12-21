@@ -2218,3 +2218,16 @@ body:has(#root>.story-opening):not(:has(#yard-mobile-nav[aria-expanded=true]))>#
 /* Only the illustrated background is dimmed. Keep labels and players readable. */
 [data-yard-late] .yard-anime-court { filter: brightness(.57) saturate(.75) hue-rotate(14deg); }
 [data-yard-late] .yard-scrim { background: linear-gradient(180deg,#091127d9 0%,#15406b2e 43%,transparent 65%,#101526ba 100%); }
+
+.home-touch{display:grid;gap:6px;padding:10px;border:1px solid #75897780;border-radius:10px;background:#1d2d26}
+.home-touch-top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 10px;align-items:baseline}
+.home-touch-top b{font-size:14px;color:#fff0c8}.home-touch-top span{font-size:11px;color:#bfcdad}
+.home-touch-map{display:block;width:100%;height:clamp(54px,9vw,79px)}
+.story-opening-copy .home-touch-feedback,.story-opening-copy .home-touch-bridge{font-size:13px}
+.home-touch-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.story-opening .home-touch-actions button{min-height:44px;padding:4px;border:1px solid #859877;border-radius:7px;background:#314637;color:#fff3d5;font-size:12px;line-height:1.15}
+.story-opening .home-touch-actions button:hover{background:#45604a}
+.home-touch-sock{transform:translate(var(--home-end-x),var(--home-end-y))}
+[data-home-touch-animate] .home-touch-sock{animation:home-touch-roll .38s cubic-bezier(.16,.77,.38,1) both}
+@keyframes home-touch-roll{from{transform:translate(0,0)}to{transform:translate(var(--home-end-x),var(--home-end-y))}}
+@media(prefers-reduced-motion:reduce){[data-home-touch-animate] .home-touch-sock{animation:none}}
