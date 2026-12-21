@@ -582,7 +582,7 @@ function career(){
   const y=s.campaign.yardSettings,weather=roadWeather(s.day,roadPlay);
   hud(weather);
   const readIntro=derbyReadPreview?'<p class="pass-route-hint">Пробный эпизод: два первых паса разыграет движок. Третий ход выбираешь ты. Карьера не изменится.</p>':derbyPreview?'<p class="pass-route-hint"><a href="/play-current?intro=1&amp;scene=derby&amp;demo=read-pass">Попробовать один тактический ход</a></p>':'';
-  root.innerHTML=openingFrame(readIntro+YardPrologue.kickoff(roadPlay,Story.yardCaptains[y?.captain]?.name,Story.yardRoles[y?.role]?.name,Presentation.read(s).reduce,y,weather,Presentation.read(s).weatherFX,s.campaign.solo?.invite,Story.yardMatchBall(s),!derbyReadPreview&&Story.canReviseYardRole(s),Story.yardTrainingLink(s),Story.yardCaptainChoices(s),Story.heroAlias(s),Story.yardSupport(s),Story.yardFinishDrill(s),Story.yardRoleGoal(y?.role),derbyReadPreview));mountPracticeArt();return;
+  root.innerHTML=openingFrame(readIntro+YardPrologue.kickoff(roadPlay,Story.yardCaptains[y?.captain]?.name,Story.yardRoles[y?.role]?.name,Presentation.read(s).reduce,y,weather,Presentation.read(s).weatherFX,s.campaign.solo?.invite,Story.yardMatchBall(s),!derbyReadPreview&&Story.canReviseYardRole(s),Story.yardTrainingLink(s),Story.yardCaptainChoices(s),Story.heroAlias(s),Story.yardSupport(s),Story.yardFinishDrill(s),Story.yardRoleGoal(y?.role),derbyReadPreview,!derbyPreview&&Story.borrowedBallReturn(s)==='available'));mountPracticeArt();return;
  }
  const yardResult=s.campaign?.results?.yard;
  if(!waiting&&roadState==='decision'&&Array.isArray(yardResult?.score)&&yardResult.score.length===2&&yardResult.score.every(x=>Number.isSafeInteger(x)&&x>=0)){
@@ -2982,7 +2982,7 @@ if(k==='roadInvite'&&tab==='career'&&!MatchSave.read(s)){
 if(k==='giveBackYardBall'&&tab==='career'&&!MatchSave.read(s)){
  const next=structuredClone(s);
  if(Story.giveBackBall(next)){
-  if(save(next)){s=next;const after=next.campaign.firstBall.returnedAfterMatch===true;pairMotion=after?null:{returned:true};render();$(next.campaign.firstBall.returnedBeforeCup===true?'.yard-district [data-action="roadMatch:street"]':after?'.yard-aftermath [data-action^="roadChoice:"]':'.yard-lineup #yard-title')?.focus({preventScroll:true});}
+  if(save(next)){s=next;const after=next.campaign.firstBall.returnedAfterMatch===true,kickoff=Story.roadStage(s)==='yard';pairMotion=after||kickoff?null:{returned:true};render();$(next.campaign.firstBall.returnedBeforeCup===true?'.yard-district [data-action="roadMatch:street"]':after?'.yard-aftermath [data-action^="roadChoice:"]':kickoff?'.yard-kickoff [data-action="roadMatch:yard"]':'.yard-lineup #yard-title')?.focus({preventScroll:true});}
   else toast('Возврат не сохранился. Попробуй ещё раз.');
  }
  return;

@@ -336,7 +336,7 @@ window.YardPrologue=(()=>{
   return {overlay,backdrop:enabled!==false&&back?'<g class="yard-weather-backdrop">'+back+'</g>':'',label:'<p class="yard-weather-pin"><span aria-hidden="true">'+icon+'</span> '+name+'</p>'};
  }
  const yardKickoffSlots={forward:[313,232],midfield:[242,249]};
- function kickoff(fixture,captain,role,short,setup,weather,effects,friend,ballSource,mayRevise=false,trainingLink=null,captainChoices=null,alias=null,outlet=null,finish=null,personalGoal=null,readTrial=false){
+ function kickoff(fixture,captain,role,short,setup,weather,effects,friend,ballSource,mayRevise=false,trainingLink=null,captainChoices=null,alias=null,outlet=null,finish=null,personalGoal=null,readTrial=false,canReturnBall=false){
   const esc=v=>String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
   const chosen=setup?.recruit, midfield=setup?.role==='midfield', [alexX,alexY]=yardKickoffSlots[midfield?'midfield':'forward'];
   const [theoX,theoY]=yardKickoffSlots[midfield?'forward':'midfield'];
@@ -372,6 +372,7 @@ window.YardPrologue=(()=>{
    '<div class="yard-actions yard-derby-actions"><div class="yard-places"><button type="button" data-action="roadMatch:yard">'+icons.shot+'<b>'+(readTrial?'К третьему ходу':'Сыграть во дворе')+'</b></button></div>'+
    '<div class="yard-derby-context"><p>Площадку хотят закрыть. София пришла узнать, что команда сделает дальше.</p>'+
    (matchBall?'<p class="yard-kickoff-plan">'+ballOrigins[matchBall]+(ballPlay[matchBall]?' '+ballPlay[matchBall]:'')+'</p>':'')+
+   (canReturnBall&&!readTrial&&matchBall==='borrow'?'<div class="yard-kickoff-plan"><p>Если вернуть мяч сейчас, на дерби команда принесёт свой. Состав и твоя роль останутся прежними.</p><button class="quiet" type="button" data-action="giveBackYardBall">Вернуть мяч перед матчем</button></div>':'')+
    (captain&&role?'<p class="yard-kickoff-plan"><b>'+esc(captain)+'</b> капитан. '+esc(role)+(alias?'. Ты начнёшь с мячом.':'. Алекс начнёт с мячом.')+'</p>':'')+
    (trainingLink&&trainingLink.id===friend&&Number.isInteger(trainingLink.level)&&trainingLink.level>=0&&trainingLink.level<=6&&['ren','leo'].includes(friend)?
     '<p class="yard-kickoff-plan"><b>'+esc(alias||'Алекс')+' и '+(friend==='ren'?'Рен':'Лео')+': '+trainingLink.level+'/6</b> · сыгранность после дворовой тренировки.</p>':'')+

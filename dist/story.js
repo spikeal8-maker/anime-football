@@ -169,7 +169,7 @@ function borrowedBallReturn(s){
  if(s.pendingMatch)return null;
  const stage=roadStage(s),score=c.results?.yard?.score;
  if((stage==='decision'||stage==='street'&&districtNext(s)?.districtKey==='D-G1')&&districtScore(score))return 'available';
- return ['yard-recruit','yard-captain','yard-role'].includes(stage)?'available':null;
+ return ['yard-recruit','yard-captain','yard-role','yard'].includes(stage)?'available':null;
 }
 function yardMatchBall(s){
  const b=s.campaign?.firstBall;
