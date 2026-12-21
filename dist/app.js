@@ -667,7 +667,7 @@ function career(){
   const alternateRole=s.campaign.yardSettings?.role;
   const trialNext=derbyPreview?'<section class="panel derby-role-trial"><b>Сравни две роли в одном дерби</b><p>Тот же состав и поле. Другие стартовая позиция, задача и командный рисунок. Обычная карьера не изменится.</p>'+derbyComparison(report)+
    btn('replayOtherYardRole',alternateRole==='midfield'?'Попробовать нападающего':'Попробовать полузащитника','quiet')+'</section>':'';
-  root.innerHTML=openingFrame(YardPrologue.aftermath(yardResult,Story.routes,Presentation.read(s).reduce,Story.yardDebrief(s),!!report,s.campaign.solo?.invite,Story.yardNet(s),yardNetMotion===s,MatchReport.yardLearning(report),report?.weather,Presentation.read(s).weatherFX,{open:Story.roadRoutePreview(s,'open'),trial:Story.roadRoutePreview(s,'trial')},Story.heroAlias(s),Story.districtOpeningPreview(s),s.campaign.firstBall?.returnedAfterMatch===true?'returned-after':Story.borrowedBallReturn(s),Story.yardLinkGrowth(s),MatchReport.yardFirstGoal(report),MatchReport.yardRolePass(report),Story.yardRoleReview(report),MatchReport.yardBypassMoment(report),Story.yardRoleReward(s,report),MatchReport.yardOpeningMoment(report))+trialNext);yardNetMotion=null;mountPracticeArt();return;
+  root.innerHTML=openingFrame(YardPrologue.aftermath(yardResult,Story.routes,Presentation.read(s).reduce,Story.yardDebrief(s),!!report,s.campaign.solo?.invite,Story.yardNet(s),yardNetMotion===s,MatchReport.yardLearning(report),report?.weather,Presentation.read(s).weatherFX,{open:Story.roadRoutePreview(s,'open'),trial:Story.roadRoutePreview(s,'trial')},Story.heroAlias(s),Story.districtOpeningPreview(s),s.campaign.firstBall?.returnedAfterMatch===true?'returned-after':Story.borrowedBallReturn(s),Story.yardLinkGrowth(s),MatchReport.yardFirstGoal(report),MatchReport.yardRolePass(report),Story.yardRoleReview(report),MatchReport.yardBypassMoment(report),Story.yardRoleReward(s,report),MatchReport.yardOpeningMoment(report),Story.yardGround(s))+trialNext);yardNetMotion=null;mountPracticeArt();return;
  }
  if(!waiting&&roadState==='street'&&roadPlay?.districtKey){
   const standings=Story.districtTable(s),teamAt=standings.findIndex(q=>q.id==='ray');
@@ -3365,6 +3365,14 @@ if(k==='roadCity'&&tab==='career'&&!MatchSave.read(s)){
  const next=structuredClone(s);
  if(Story.cityDecision(next,v)){if(save(next)){s=next;render();$('.yard-city .yard-places button')?.focus({preventScroll:true});}else toast('Не удалось сохранить решение клуба.');}
  return
+}
+if(k==='yardGround'&&tab==='career'&&!TurnView.active()&&!MatchSave.read(s)){
+ const next=structuredClone(s);
+ if(Story.pickYardGround(next,v)){
+  if(save(next)){s=next;render();$('.yard-ground [role="status"]')?.focus({preventScroll:true});}
+  else toast('Не удалось сохранить выбор площадки.');
+ }
+ return;
 }
 if(k==='tieYardNet'&&tab==='career'&&!MatchSave.read(s)){
  const next=structuredClone(s);
