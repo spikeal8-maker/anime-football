@@ -136,7 +136,12 @@
    return Number.isInteger(pct)&&pct>=8&&pct<=91&&[0,1,2,3].includes(cover)?[{id,pct,covered:cover!==0}]:[];
   });
  }
- function draw(x,owner,field,hint,target,steps,aim,lane,interceptor,free,preview,rangeSteps,tackleSteps){
+ function fieldDefenceGuide(actor,owner,allowed,take){
+  if(!allowed||!actor||!owner||actor.side===owner.side||
+     ![actor.x,actor.y,owner.x,owner.y].every(Number.isFinite))return null;
+  return {line:'M'+actor.x+' '+actor.y+'L'+owner.x+' '+owner.y,cx:owner.x,cy:owner.y,inRange:take===true};
+ }
+ function draw(x,owner,field,hint,target,steps,aim,lane,interceptor,free,preview,rangeSteps,tackleSteps,defence=null){
 
 
   const elements=field.map(p=>{
@@ -160,6 +165,14 @@
    if(hint.type==='pass'&&ball){
     const l=document.createElementNS(NS,'path');l.setAttribute('d','M'+ball.x+' '+ball.y+'L'+receiver.x+' '+receiver.y);l.classList.add('hint-mark');elements.unshift(l);
    }
+  }
+  if(defence){
+   const line=document.createElementNS(NS,'path'),mark=document.createElementNS(NS,'circle');
+   line.setAttribute('d',defence.line);mark.setAttribute('cx',defence.cx);mark.setAttribute('cy',defence.cy);mark.setAttribute('r','.68');
+   for(const el of [line,mark]){
+    el.classList.add('defence-guide');el.setAttribute('data-range',defence.inRange?'ready':'far');el.setAttribute('aria-hidden','true');
+   }
+   elements.unshift(line);elements.push(mark);
   }
   const destination=target&&field.find(p=>p.id===target);
   if(destination&&ball){
@@ -506,7 +519,7 @@
    selectedPass?selectedPass+(fieldInShotRange(direction,receiver)?' · свободно, в зону удара.':' · линия свободна.'):(aim&&fieldShotCue(v.shotPreview,actor.id,$('lane').value))||(rangeSteps.length?'Золотая точка: шаг на дистанцию удара. Удержи мяч до своего хода.':tackleSteps.length?'Голубая точка: шаг к мячу. Соперник может сменить позицию.':tip);
   decision.hidden=!cue;
   if(decision.textContent!==cue)decision.textContent=cue;
-  draw(actor.id,v.owner,v.players,v.hint,target,allowed&&!target?legalMovement:null,aim,$('lane').value,interceptor,free,v.shotPreview,rangeSteps,tackleSteps);
+  draw(actor.id,v.owner,v.players,v.hint,target,allowed&&!target?legalMovement:null,aim,$('lane').value,interceptor,free,v.shotPreview,rangeSteps,tackleSteps,fieldDefenceGuide(actor,owner,allowed,!$('take').disabled));
  }
  const fieldRequestDeadline=7000;
  async function fieldJSON(path,init){
