@@ -697,3 +697,5 @@ body.in-turn>#tabs{display:none}
 .mentor-targets{display:block;margin-top:.25rem;font-weight:400;line-height:1.35;white-space:normal}
 
 .match-angle-options .aim-main-risk{display:block;flex-basis:100%;font-size:.66rem;color:var(--muted);line-height:1.1;white-space:nowrap}.match-angle-options .turn-pick:has(.aim-main-risk){flex-wrap:wrap;justify-content:center;column-gap:.24rem;row-gap:.1rem;padding-inline:.22rem}
+
+.derby-compare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem;margin:.45rem 0}.derby-compare>div{border:1px solid var(--line);border-radius:.45rem;padding:.38rem;overflow-wrap:anywhere}.derby-compare small{display:block;color:var(--muted);line-height:1.3}
