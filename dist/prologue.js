@@ -657,7 +657,7 @@ window.YardPrologue=(()=>{
   const art=yardReturnArt(alias,after);
   return art?'<details class="yard-return-memory"><summary>Сцена возврата мяча</summary>'+art+'</details>':'';
  }
- function aftermath(result,routes,short,debrief,report,friend,net,netMotion,lesson,weather,effects,routePreview,heroAlias,nextDistrict,loan=null,growth=null,firstGoal=null,rolePass=null,roleReview=null,bypass=null,roleReward=null){
+ function aftermath(result,routes,short,debrief,report,friend,net,netMotion,lesson,weather,effects,routePreview,heroAlias,nextDistrict,loan=null,growth=null,firstGoal=null,rolePass=null,roleReview=null,bypass=null,roleReward=null,opening=null){
   const sky=yardForecast(weather,effects);
   const effectsLabel={bond:'Связь с командой',mot:'Мотивация',conf:'Уверенность',focus:'Концентрация',energy:'Силы'};
   const name=friend==='leo'?'Лео':friend==='ren'?'Рен':'Товарищ';
@@ -685,6 +685,8 @@ window.YardPrologue=(()=>{
   const knot=net?.done?'<g class="yard-net-repair-knot"'+(netMotion&&!short?' data-net-fresh="yes"':'')+' stroke="#fbdb93" fill="none" stroke-linecap="round"><path d="M276 182q19 7 31 14m-20-15-4 11m13-9-4 13" stroke-width="2.4"/><circle cx="289" cy="189" r="6" stroke-width="1.1"/></g>':'';
   const highlight=report&&firstGoal?'<button class="yard-episode quiet" type="button" data-action="openYardGoal">'+icons.shot+'<span><b>Первый гол двора</b><small>'+firstGoal.minute+'′ · '+escapeText(firstGoal.scorer)+'</small></span></button>':'';
   const bypassProof=report&&Number.isSafeInteger(bypass?.event)&&Number.isSafeInteger(bypass?.minute)?'<button class="yard-episode quiet" type="button" data-action="openYardBypass"><b>Пас мимо защитника</b><small>'+bypass.minute+'′ · посмотреть схему</small></button>':'';
+  const openingProof=report&&Number.isSafeInteger(opening?.event)&&Number.isSafeInteger(opening?.minute)?
+   '<button class="yard-episode quiet" type="button" data-action="openYardOpening">'+icons.replay+'<span><b>Открывание без мяча</b><small>'+opening.minute+'′ · '+escapeText(opening.name)+'</small></span></button>':'';
   const roleProof=bypassProof|| (report&&rolePass?'<button class="yard-episode quiet" type="button" data-action="openYardRolePass">'+icons.lead+'<span><b>Точный пас с игры</b><small>'+rolePass.minute+'′ · '+escapeText(rolePass.receiver)+'</small></span></button>':'');
   const review=report&&Number.isSafeInteger(lesson?.event)&&Number.isSafeInteger(lesson?.minute)
    ?'<button class="yard-episode quiet" type="button" data-action="openYardReview">'+icons.replay+'<span><b>Разобрать эпизод</b><small>'+lesson.minute+'′ · '+lesson.title+'</small></span></button>':'';
@@ -735,7 +737,7 @@ window.YardPrologue=(()=>{
    '<p class="yard-reader">'+name+((painted||interview)?' остаётся рядом, пока София подводит итог.':win?(alias?' даёт пять игроку «'+alias+'».':' даёт Алексу пять.'):draw?(alias?' пожимает руку игроку «'+alias+'».':' пожимает Алексу руку.'):(alias?' кладёт руку на плечо игроку «'+alias+'».':' кладёт руку Алексу на плечо.'))+'</p></div>'+
    '<div class="yard-actions">'+(interview?voice:'')+conversation+roleResult+skillCredit+'<p class="yard-next-goal"><b>Зачем играть дальше?</b> Дерби показало, что двор ещё играет. Чтобы площадка не опустела, выбери, кто поможет собрать следующую встречу: ребята или тренер.</p>'+upNext+'<div class="yard-places">'+
    route('open','Открыть тренировки','borrow')+route('trial','Позвать тренера','right')+'</div>'+
-   (growth&&Number.isInteger(growth.minute)?'<p class="yard-match-chemistry"><b>Связка с '+escapeText(growth.friend)+' · '+growth.minute+'′</b><br>Точный пас в дерби: '+(growth.after===growth.before?'сыгранность уже '+growth.after+' из 6.':'сыгранность '+growth.before+' → '+growth.after+' из 6. Она сохранится к кубку.')+'</p>':'')+highlight+roleProof+review+netAction+ballReturn+(report?'<button class="yard-give-back quiet" type="button" data-action="openYardReport">'+icons.hold+'Протокол матча</button>':'')+'</div></section>';
+   (growth&&Number.isInteger(growth.minute)?'<p class="yard-match-chemistry"><b>Связка с '+escapeText(growth.friend)+' · '+growth.minute+'′</b><br>Точный пас в дерби: '+(growth.after===growth.before?'сыгранность уже '+growth.after+' из 6.':'сыгранность '+growth.before+' → '+growth.after+' из 6. Она сохранится к кубку.')+'</p>':'')+highlight+roleProof+openingProof+review+netAction+ballReturn+(report?'<button class="yard-give-back quiet" type="button" data-action="openYardReport">'+icons.hold+'Протокол матча</button>':'')+'</div></section>';
  }
  function handoff(){
   return '<g class="yard-ball-handoff"><g class="yard-neighbor" transform="translate(301 284) scale(-1.54 1.54)">'+player(0,0,'#bc855f','yard-neighbor-offer')+'</g>'+
