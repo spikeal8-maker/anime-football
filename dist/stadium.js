@@ -6,11 +6,20 @@
   {name:'Большая Аврора',seats:4600,price:4400,gates:180}
  ];
  const level=s=>Number.isInteger(s.stadiumLevel)&&levels[s.stadiumLevel]?s.stadiumLevel:0;
+ function guestSeason(s){
+  const l=s.league,c=s.campaign,r=c?.results?.street,k=c?.district?.knockout?.at(-1);
+  const loss=score=>Array.isArray(score)&&score.length===2&&score.every(n=>Number.isSafeInteger(n)&&n>=0)&&score[0]<score[1];
+  return l?.version===1&&l.number===1&&l.level===0&&c?.district?.state==='done'&&c.district.finish==='trial'&&
+   r?.key==='D-TRY'&&r.guestSeason===1&&r.qualification==='trial'&&r.outcome==='loss'&&typeof r.matchId==='string'&&r.matchId.length>0&&
+   k?.key===r.key&&k.matchId===r.matchId&&k.outcome==='loss'&&k.penalties==null&&r.penalties==null&&loss(k.score)&&loss(r.score)&&r.score.every((v,i)=>v===k.score[i]);
+ }
+ const guestFixture=(s,f)=>guestSeason(s)&&f?.home==='ray'&&typeof f.key==='string'&&/^L1-R(?:[1-9]|1[0-4])$/.test(f.key);
  function upgradeQuote(s,fixtures){
   const current=level(s),next=levels[current+1];
   if(!next)return null;
   const homes=new Set(fixtures.filter(f=>f?.home==='ray'&&typeof f.key==='string').map(f=>f.key)).size;
-  const delta=next.gates-levels[current].gates;
+  const rate=n=>guestSeason(s)?Math.floor(n/2):n;
+  const delta=rate(next.gates)-rate(levels[current].gates);
   return {current,level:current+1,price:next.price,balance:s.coins-next.price,delta,homes,
    extraThisSeason:delta*homes,homeGamesToCover:Math.ceil(next.price/delta),support:current+2};
  }
@@ -20,7 +29,7 @@
   F.postCoins(s,-n.price,n.name,'base');s.stadiumLevel=expected+1;return n;
  }
  function snapshot(s,f){
-  return f?.home==='ray'?{fixture:f.key,level:level(s)}:null;
+  return f?.home==='ray'?{fixture:f.key,level:level(s),...(guestFixture(s,f)?{guestShare:50}:{})}:null;
  }
  const lights=Object.freeze({
   day:Object.freeze({label:'15:00',sky:['#273d58','#152b3c'],shine:'#e0f6ff26',edge:'#10212b36'}),
@@ -47,8 +56,10 @@
  function settle(s,m,f){
   const t=m.stadium,k=f?.key,n=levels[t?.level];
   if(!k||f.home!=='ray'||t?.fixture!==k||!n||m.phase!=='FINISHED'||(m.fixture??m.cupKey)!==k||(s.gateHistory||[]).some(x=>x.key===k))return 0;
-  s.gateHistory??=[];s.gateHistory.push({key:k,coins:n.gates,seats:n.seats});
-  F.postCoins(s,n.gates,'Выручка трибун','match');m.gateIncome=n.gates;return n.gates;
+  const guest=t.guestShare===50&&guestFixture(s,f)&&m.fixture===k,coins=guest?Math.floor(n.gates/2):n.gates;
+  if(F.postCoins(s,coins,guest?'Выручка трибун · гостевой сезон':'Выручка трибун','match')!==coins)return 0;
+  s.gateHistory??=[];s.gateHistory.push({key:k,coins,seats:n.seats,...(guest?{guestShare:50}:{})});
+  m.gateIncome=coins;return coins;
  }
- return {levels,level,upgradeQuote,improve,snapshot,fixtureLight,kickoffMinute,lightProfile,crowdSupport,standProfile,settle};
+ return {levels,level,guestSeason,upgradeQuote,improve,snapshot,fixtureLight,kickoffMinute,lightProfile,crowdSupport,standProfile,settle};
 });

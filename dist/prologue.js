@@ -542,7 +542,7 @@ window.YardPrologue=(()=>{
    rows.map(x=>{const diff=x.gf-x.ga;return '<tr'+(x.id==='ray'?' class="ours"':'')+'><td>'+(x.p?x.rank:'—')+'</td><th scope="row">'+name(x.name)+'</th><td>'+x.p+'</td><td>'+x.gf+':'+x.ga+'</td><td>'+(diff>0?'+':'')+diff+'</td><td>'+x.pts+'</td></tr>';}).join('')+'</tbody></table>'+
    '<p>При равных очках выше команда с лучшей разницей голов, затем с большим числом забитых голов.</p>';
  }
- function cityEntry(routes,coins,chosen,fixture,canPlay,finish,short,finalResult,report,effects,receipt,preview,readiness,roleAtKickoff,roleControls="",heroAlias='',opposition=null){
+ function cityEntry(routes,coins,chosen,fixture,canPlay,finish,short,finalResult,report,effects,receipt,preview,readiness,roleAtKickoff,roleControls="",heroAlias='',opposition=null,guest=false){
   const esc=v=>String(v??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
   const named=typeof heroAlias==='string'&&heroAlias.trim();
   const accepted=(chosen==='repair'||chosen==='borrow')&&Object.hasOwn(routes,chosen),school=chosen==='borrow';
@@ -580,7 +580,7 @@ window.YardPrologue=(()=>{
    paintedKey?'<g class="academy-handoff-legacy">'+legacyFigures+'</g>'+practiceImage(paintedKey,0,0,640,352):legacyFigures;
   const budget=accepted&&receipt?.route===chosen&&Number.isSafeInteger(receipt.cost)&&receipt.cost>=0
    ?'<p class="city-gear-receipt">'+(receipt.cost?'Потрачено: '+receipt.cost+' ◈':'Без расходов')+' · В кассе: '+esc(coins)+' ◈</p>':'';
-  const info=accepted?routes[chosen].text:trialWelcome?(named?named+', тренер передал тебе заявку':'Тренер передал Алексу заявку')+': команда выходит в городскую лигу. Теперь нужны сетки и мячи.':harborFinish?(finish==='champion'?'Двор взял Кубок. Следующая проверка для команды — первый тур городской лиги.':'Кубок ушёл сопернику, но команда дошла до финала и получила место в городской лиге.'):'Город принял заявку. Осталось собрать сетки и мячи для первого тура.';
+  const info=accepted?routes[chosen].text:guest?'Тренер не принял команду на общих условиях после просмотра. Город всё равно приглашает на гостевой сезон. Подбери инвентарь и выходи играть.':trialWelcome?(named?named+', тренер передал тебе заявку':'Тренер передал Алексу заявку')+': команда выходит в городскую лигу. Теперь нужны сетки и мячи.':harborFinish?(finish==='champion'?'Двор взял Кубок. Следующая проверка для команды — первый тур городской лиги.':'Кубок ушёл сопернику, но команда дошла до финала и получила место в городской лиге.'):'Город принял заявку. Осталось собрать сетки и мячи для первого тура.';
   const where=fixture?(fixture.place??fixture.venue):'';
   const needsRoster=accepted&&canPlay&&fixture&&!!readiness;
   const recovery=needsRoster&&Number.isSafeInteger(readiness.recovery)&&readiness.recovery>0?readiness.recovery:null;
@@ -609,9 +609,9 @@ window.YardPrologue=(()=>{
   const schedule=needsRoster?'<p class="city-gear-schedule" role="status">Нет 11 доступных игроков. '+(recovery?'Состав восстановится к дню '+recovery+'. Тур останется в календаре.':'Проверь состав или найди замену.')+'</p>':
    beforeMatch?'<p class="city-gear-schedule">Первый тур в игровой день '+esc(fixture.day)+'.</p>':'';
   return '<section class="yard-intro yard-kickoff yard-city'+(short?' yard-short':'')+'" aria-labelledby="yard-title"><div class="yard-window" data-city-entry="'+(accepted?chosen:'pending')+'"'+(warmup?' data-city-warmup="center" data-district-warmup-art="waiting"':scene?' data-city-illustration="'+scene+'"':'')+'>'+art(true,figures,sky.overlay,false,sky.backdrop)+'<div class="yard-scrim"></div>'+sky.label+
-   '<div class="yard-title"><span>'+esc(accepted?'Городская лига · тур '+(fixture?.round??1):outcome)+'</span><h2 id="yard-title">'+(accepted?'Первый городской тур':'У ворот городской лиги')+'</h2></div>'+
+   '<div class="yard-title"><span>'+esc(guest?(accepted?'Гостевой сезон · тур '+(fixture?.round??1):'Приглашение на гостевой сезон'):accepted?'Городская лига · тур '+(fixture?.round??1):outcome)+'</span><h2 id="yard-title">'+(accepted?'Первый городской тур':'У ворот городской лиги')+'</h2></div>'+
    '<p class="yard-kickoff-sign">'+(accepted&&fixture?'Атлетик Рэй <span>×</span> '+esc(fixture.opponent.name)+(where?' · '+esc(where):''):'Бюджет клуба: '+esc(coins)+' ◈')+'</p></div>'+
-   '<div class="yard-actions"><p>'+esc(info)+'</p>'+budget+(actualEffects?'<p class="city-gear-effects">'+esc(actualEffects==='Характеристики не изменятся'?'Характеристики не изменились':actualEffects)+'</p>':'') +schedule+roleNote+debutGoal+(warmup?'<p class="city-warmup-note"><b>Разминка «Метро»:</b> '+esc(opposition.tip)+'</p>':'')+roleControls+'<div class="yard-places">'+controls+'</div>'+recap+'</div></section>';
+   '<div class="yard-actions"><p>'+esc(info)+'</p>'+(guest?'<p class="road-choice-receipt" data-city-guest-season>В первом сезоне клуб получает половину выручки с домашних матчей лиги. Очки и матчевые премии без изменений. Повторять просмотр не надо.</p>':'')+budget+(actualEffects?'<p class="city-gear-effects">'+esc(actualEffects==='Характеристики не изменятся'?'Характеристики не изменились':actualEffects)+'</p>':'') +schedule+roleNote+debutGoal+(warmup?'<p class="city-warmup-note"><b>Разминка «Метро»:</b> '+esc(opposition.tip)+'</p>':'')+roleControls+'<div class="yard-places">'+controls+'</div>'+recap+'</div></section>';
  }
  function cityCoachBrief(plan,goal,match,practice){
   if(!plan||!goal||plan.role!==goal.role||!['pass','aim','tackle','keeper'].includes(plan.exercise))return '';

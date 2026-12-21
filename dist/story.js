@@ -1006,8 +1006,9 @@ function recordDistrict(s,m){
   if(a.state==='semi')a.state=won?'final':'trial';
   else{
    a.finish=a.state==='trial'?'trial':won?'champion':'runner-up';a.state='done';
-   s.campaign.results.street={...row,qualification:a.finish};
-   F.log(s,a.finish==='trial'?'Городской просмотр завершён. Команду принимают в любительскую лигу.':a.finish==='champion'?'Двор Рэя выиграл Кубок районов. Впереди городская лига.':'Двор Рэя дошёл до финала. Город принимает заявку команды.');
+   const guest=a.finish==='trial'&&row.outcome==='loss'&&m.auditionGuestRule===1&&s.league?.number===1&&s.league?.level===0&&Array.isArray(s.league.results)&&s.league.results.length===0;
+   s.campaign.results.street={...row,qualification:a.finish,...(guest?{guestSeason:1}:{})};
+   F.log(s,guest?'Просмотр проигран. Команду пригласили в городскую лигу на гостевой сезон.':a.finish==='trial'?'Городской просмотр завершён. Команду принимают в любительскую лигу.':a.finish==='champion'?'Двор Рэя выиграл Кубок районов. Впереди городская лига.':'Двор Рэя дошёл до финала. Город принимает заявку команды.');
   }
  }
  return true;
