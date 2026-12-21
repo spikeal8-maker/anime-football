@@ -334,6 +334,11 @@
    steps:seat.accounts?'Отправь ссылку другу. На своём устройстве он должен войти под другим аккаунтом ChatGPT.':
     'Отправь ссылку другу. Он может открыть её на своём устройстве без входа.'};
  }
+ function fieldSeatContinuity(state,terminal){
+  if(terminal||!state?.joined||typeof state.accounts!=='boolean'||![0,1].includes(state.side))return null;
+  return state.accounts?{label:'Место по аккаунту',detail:'На другом устройстве войди в тот же аккаунт ChatGPT и открой «Мои матчи».'}:
+   {label:'Место в этой вкладке',detail:'Гостевое место не переносится через аккаунт. Продолжай в той же вкладке.'};
+ }
  function render(fresh=false){
   if($('stage'))$('stage').classList.toggle('live-match',!!(seat&&v?.joined));
   $('home').hidden=!!seat;$('leave').hidden=!seat;$('match').hidden=!v?.joined||terminal;
@@ -351,6 +356,12 @@
   if(matchBadge)matchBadge.textContent=label;
   const roomTime=$('field-room-time'),expiry=roomTimeLeft(v?.expires);
   if(roomTime){roomTime.hidden=!expiry;roomTime.textContent=expiry;}
+  const continuity=fieldSeatContinuity(v,terminal),seatMode=$('field-seat-mode');
+  if(seatMode){seatMode.hidden=!continuity;if(continuity){
+   if(seatMode.textContent!==continuity.label)seatMode.textContent=continuity.label;
+   if(seatMode.title!==continuity.detail)seatMode.title=continuity.detail;
+  }}
+
   if(waitingBadge)waitingBadge.textContent=[label,expiry].filter(Boolean).join(' · ');
   if($('invite-link'))$('invite-link').hidden=!hasLink;
   if($('invite-restore'))$('invite-restore').hidden=!canRenew;
@@ -386,6 +397,9 @@
   if(!v?.joined||terminal)return;
   $('score').textContent=(v.coop?'Вы ':'Хозяева ')+v.score[0]+' : '+v.score[1]+(v.coop?' ИИ':' Гости');
   $('seat').textContent=v.coop?(v.side===0?'Ты начинаешь.':'Ты ходишь вторым.')+' Оба управляете синей командой.':(v.side===0?'Твоя команда: хозяева.':'Твоя команда: гости.');
+  const seatHelp=$('field-seat-help');
+  if(seatHelp){seatHelp.hidden=!continuity;if(continuity&&seatHelp.textContent!==continuity.detail)seatHelp.textContent=continuity.detail;}
+
   $('turn').textContent=final?'Финальный свисток':fieldClock(v);
   const direction=fieldAttack(v),attack=$('field-direction');
   attack.hidden=!direction;
