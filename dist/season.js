@@ -173,8 +173,46 @@ function nationalDebut(s){
   !Array.isArray(old.score)||old.score.length!==2||old.score.some(v=>!Number.isSafeInteger(v)||v<0))return null;
  return {season,fixture:f.key,day:old.day,score:old.score.slice(),name:old.opponent,venue:f.venue,rank:first.rank};
 }
+const rebuildPlans=Object.freeze({
+ yard:Object.freeze({title:'Собрать команду во дворе',cost:0,stat:'bond',amount:5,note:'До +5 связи с командой каждому игроку основного состава.'}),
+ camp:Object.freeze({title:'Оплатить короткий сбор',cost:140,stat:'mot',amount:10,note:'До +10 мотивации каждому игроку основного состава.'})
+});
+function rebuildOffer(s,l){
+ if(!l||s.pendingMatch||outcome(l)?.movement!=='down'||!Number.isSafeInteger(s.coins)||s.coins<0)return null;
+ const selected=Object.hasOwn(rebuildPlans,l.rebuild??'')?l.rebuild:null;
+ return {selected,options:rebuildPlans,balance:s.coins};
+}
+function pickRebuild(s,id){
+ const l=s.league,q=rebuildOffer(s,l);
+ if(!q||!Object.hasOwn(q.options,id)||q.balance<q.options[id].cost||q.selected===id)return false;
+ l.rebuild=id;return true;
+}
+function settleRebuild(s,l){
+ const q=rebuildOffer(s,l),id=q?.selected,p=id&&q.options[id];
+ if(!p||q.balance<p.cost)return null;
+ if(p.cost&&F.postCoins(s,-p.cost,'Подготовка после вылета · сбор','rebuild')!==-p.cost)return null;
+ const seen=new Set(),changes=[];
+ for(const x of s.p??[]){
+  if(typeof x?.id!=='string'||seen.has(x.id)||!Number.isFinite(x[p.stat])||x[p.stat]<0||x[p.stat]>100)continue;
+  seen.add(x.id);
+  const value=F.clamp(x[p.stat]+p.amount);
+  if(value>x[p.stat])changes.push({player:x.id,delta:value-x[p.stat]});
+  x[p.stat]=value;
+ }
+ journal(s,p.title+' · после вылета'+(p.cost?' · −'+p.cost+' монет':''));
+ return {season:l.number,id,cost:p.cost,changes};
+}
+function rebuildReceipt(s,l){
+ const q=l?.rebuildReceipt,p=Object.hasOwn(rebuildPlans,q?.id??'')?rebuildPlans[q.id]:null;
+ const last=s.leagueHistory?.find(x=>x.number===l?.number-1&&x.movement==='down'&&x.nextLevel===l?.level);
+ return last&&p&&q.season===last.number&&q.cost===p.cost&&Array.isArray(q.changes)&&
+  q.changes.length<=11&&new Set(q.changes.map(x=>x.player)).size===q.changes.length&&
+  q.changes.every(x=>typeof x.player==='string'&&Number.isFinite(x.delta)&&x.delta>0&&x.delta<=p.amount)?{...q,plan:p}:null;
+}
 function rollSeason(s){
  const l=ensure(s),r=outcome(l);if(!r)return false;
+ const q=rebuildOffer(s,l);if(q?.selected&&q.balance<q.options[q.selected].cost)return false;
+ const rebuild=settleRebuild(s,l);
  s.leagueHistory??=[];
  const finished={number:l.number,rank:r.rank,award:l.award,level:r.from,nextLevel:r.to,movement:r.movement,...seasonSnapshot(l)};
  writeChronicle(s,finished);
@@ -182,6 +220,7 @@ function rollSeason(s){
  s.leagueHistory=s.leagueHistory.slice(0,8);
  if(r.movement==='champion'){s.worldTitles=(s.worldTitles??0)+1;}
  s.league=newSeason(l.number+1,s.day,r.to);
+ if(rebuild)s.league.rebuildReceipt=rebuild;
  const milestone=nationalPromotion(s);if(milestone)s.campaign.nationalPromotion=milestone;
  journal(s,'Новый сезон: '+s.league.number+' · '+division(r.to).name);return true
 }
@@ -199,5 +238,5 @@ function opponentRows(rows,c){
   v[2]=21+(n*7+i*2)%9;v[4]=Math.max(63,Math.min(96,v[4]+c.strength+((i*3+n)%7)-3));return v
  });return [...rows.slice(0,11),...y]
 }
-return {clubs,club,ladder,division,rounds,games,ensure,fixture,next,available,standings,lossStreak,record,outcome,rollSeason,nationalPromotion,nationalDebut,archivePage,archiveFind,daily,opponentRows,scoreSim};
+return {clubs,club,ladder,division,rounds,games,ensure,fixture,next,available,standings,lossStreak,record,outcome,rollSeason,rebuildOffer,pickRebuild,rebuildReceipt,nationalPromotion,nationalDebut,archivePage,archiveFind,daily,opponentRows,scoreSim};
 });
