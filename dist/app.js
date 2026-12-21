@@ -426,7 +426,7 @@ function districtResetCard(f){
   return '<button class="quiet" type="button" data-action="districtReset:'+id+'" aria-pressed="'+(q.selected===id)+'">'+plan.label+numbers+'</button>';
  };
  return '<details class="form-details district-reset"'+(q.selected?' open':'')+'><summary>'+reportEscape(q.name)+' · разговор перед вторым туром</summary>'+
-   '<p>Первый тур не задался, но на '+q.minute+'′ вы нашли друг друга передачей. Как подготовиться к следующей встрече?</p>'+
+   '<p>Первый тур не задался, но на '+q.minute+'′ вы нашли друг друга передачей. '+btn('openDistrictResetPass','К этому пасу','quiet')+'</p>'+
    '<div class="row district-reset-options">'+Object.entries(Story.districtResetPlans).map(([id,plan])=>option(id,plan)).join('')+
    (q.selected?btn('districtReset:none','Без особой подготовки','quiet'):'')+'</div><p class="muted">Влияет только на товарища во втором туре, если он выйдет на поле.</p></details>';
 }
@@ -1182,7 +1182,7 @@ function yardOpeningDiagram(report,row){
   '<path d="M'+m.from.x+' '+m.from.y+'L'+m.to.x+' '+m.to.y+'" stroke="#b9f1d0" stroke-width="1.25"/>'+
   '<circle cx="'+m.from.x+'" cy="'+m.from.y+'" r="1.2" fill="#b9f1d0"/><circle cx="'+m.to.x+'" cy="'+m.to.y+'" r="2" fill="none" stroke="#b9f1d0" stroke-width=".8"/></svg></figure>'+second;
 }
-let reportFilter='all', scoutReportOrigin=null;
+let reportFilter='all', scoutReportOrigin=null, districtResetOrigin=null;
 function currentDistrictScout(){return MatchReport.districtScout(s,Story.roadFixture(s,Story.roadStage(s)));}
 function reportPracticeResult(q){
  if(!q)return '';
@@ -1240,6 +1240,7 @@ function reportsPage(){
  const firstAction=sameRecruit?recruitProof.event:null;
  const districtProof=r.kind==='district'&&r.districtKey==='D-G1'?MatchReport.districtScoutArchive(s):null;
  const scoutEvent=districtProof?.matchId===r.id?districtProof.event:null;
+ const prepPass=districtResetOrigin===r.id?Story.districtReset(s,Story.roadFixture(s,'street'),r):null;
  const openReport=MatchReport.districtOpenArchive(s),openEvents=new Map(openReport?.report.id===r.id?openReport.targets.map(t=>[t.event,t]):[]);
  const openPasses=openEvents.size?'<aside class="fixture-weather-guide"><b>Кому доверил мяч</b><div class="row">'+
   [...openEvents.values()].map(t=>btn('jumpOpenDistrict:'+t.event,t.minute+'′ · '+e(t.name),'quiet')).join('')+'</div></aside>':'';
@@ -1259,7 +1260,7 @@ function reportsPage(){
  (r.xpAwards?.length?'<details class="form-details match-xp"><summary>Опыт за матч · '+r.xpAwards.length+' игроков</summary><ul>'+r.xpAwards.map(x=>{const labels=Cinema.unlockedLabels(x);return '<li><b>'+e(x.name)+'</b> · +'+x.gain+' опыта'+(x.after>x.before?' · уровень '+x.before+' → '+x.after:'')+(labels.length?'<br><b>Открыто:</b> '+labels.map(e).join(', '):'')+'</li>';}).join('')+'</ul></details>':'')+
  (r.benchMorale?.length?'<p>Не вышли на поле: '+r.benchMorale.map(x=>e(x.name)+' · мотивация −'+Math.round(x.loss*10)/10).join(' · ')+'</p>':'')+
  (r.substitutions.length?'<p>Замены: '+r.substitutions.map(x=>e(x.out)+' → '+e(x.in)+reportSubstitutionForecast(x.forecast)).join(' · ')+'</p>':'')+
- (r.turns.length?'<h3 id="report-turns-title" tabindex="-1">Ходы и счёт</h3><ol class="report-turns">'+r.turns.map(x=>'<li'+(MatchReport.districtCrowdHold(r,x)?' data-crowd-hold-turn="'+x.event+'"':'')+(openingMoment?.event===x.event?' data-yard-opening-turn':'')+(bypassMoment?.event===x.event?' data-yard-bypass-turn':'')+(yardRoleMoment===x.event?' data-yard-role-moment'+(point?.event===x.event||firstYardGoal?.event===x.event||yardRolePass?.event===x.event?'':' tabindex="-1"'):'')+(firstYardGoal?.event===x.event?' data-yard-first-goal'+(point?.event===x.event?'':' tabindex="-1"'):'')+(yardRolePass?.event===x.event?' data-yard-role-pass'+(point?.event===x.event?'':' tabindex="-1"'):'')+(point?.event===x.event?' id="report-lesson-turn" tabindex="-1"':firstAction!==null&&firstAction===x.event?' id="report-recruit-turn" tabindex="-1"':scoutEvent!==null&&scoutEvent===x.event?' id="report-district-pass" tabindex="-1"':openEvents.has(x.event)?' id="report-open-district-'+x.event+'" tabindex="-1"':shift?.event===x.event?' id="report-district-half" tabindex="-1"':audition?.event===x.event?' id="report-audition-turn" tabindex="-1"':'')+' class="'+(x.goal?'report-goal':'')+'"><div class="row spread"><strong>'+x.minute+'′ · '+e(x.actor)+(yardRoleMoment===x.event?' · Личная задача выполнена':scoutEvent!==null&&scoutEvent===x.event?' · Пас, который отметил тренер':openEvents.has(x.event)?' · Пас: '+e(openEvents.get(x.event).name):audition?.event===x.event?' · Тренер отметил эпизод':'')+'</strong><span class="tag">'+(x.goal?'Гол · ':'')+x.score.join(' : ')+'</span></div><div class="report-events"><div><small>Наш ход</small>'+event(x.our)+linkGain(x)+captainQuote(x)+crowdQuote(x)+'</div><div><small>Ответ соперника</small>'+event(x.reply)+'</div></div>'+goalDiagram(x)+yardReadDiagram(r,x)+yardOpeningDiagram(r,x)+(MatchReport.yardBypassMap(r,x)?districtPassDiagram(x,MatchReport.yardBypassMap(r,x)):scoutEvent!==null&&scoutEvent===x.event||openEvents.has(x.event)||audition?.event===x.event&&audition.key==='link'||r.yardRole==='MF'&&yardRoleMoment===x.event||yardRolePass?.event===x.event?districtPassDiagram(x):'')+'</li>').join('')+'</ol>':'')+
+ (r.turns.length?'<h3 id="report-turns-title" tabindex="-1">Ходы и счёт</h3><ol class="report-turns">'+r.turns.map(x=>'<li'+(prepPass?.event===x.event?' data-district-reset-turn':'')+(MatchReport.districtCrowdHold(r,x)?' data-crowd-hold-turn="'+x.event+'"':'')+(openingMoment?.event===x.event?' data-yard-opening-turn':'')+(bypassMoment?.event===x.event?' data-yard-bypass-turn':'')+(yardRoleMoment===x.event?' data-yard-role-moment'+(point?.event===x.event||firstYardGoal?.event===x.event||yardRolePass?.event===x.event?'':' tabindex="-1"'):'')+(firstYardGoal?.event===x.event?' data-yard-first-goal'+(point?.event===x.event?'':' tabindex="-1"'):'')+(yardRolePass?.event===x.event?' data-yard-role-pass'+(point?.event===x.event?'':' tabindex="-1"'):'')+(point?.event===x.event?' id="report-lesson-turn" tabindex="-1"':firstAction!==null&&firstAction===x.event?' id="report-recruit-turn" tabindex="-1"':scoutEvent!==null&&scoutEvent===x.event?' id="report-district-pass" tabindex="-1"':openEvents.has(x.event)?' id="report-open-district-'+x.event+'" tabindex="-1"':shift?.event===x.event?' id="report-district-half" tabindex="-1"':audition?.event===x.event?' id="report-audition-turn" tabindex="-1"':'')+' class="'+(x.goal?'report-goal':'')+'"><div class="row spread"><strong>'+x.minute+'′ · '+e(x.actor)+(prepPass?.event===x.event?' · Пас для совместного разбора':yardRoleMoment===x.event?' · Личная задача выполнена':scoutEvent!==null&&scoutEvent===x.event?' · Пас, который отметил тренер':openEvents.has(x.event)?' · Пас: '+e(openEvents.get(x.event).name):audition?.event===x.event?' · Тренер отметил эпизод':'')+'</strong><span class="tag">'+(x.goal?'Гол · ':'')+x.score.join(' : ')+'</span></div><div class="report-events"><div><small>Наш ход</small>'+event(x.our)+linkGain(x)+captainQuote(x)+crowdQuote(x)+'</div><div><small>Ответ соперника</small>'+event(x.reply)+'</div></div>'+goalDiagram(x)+yardReadDiagram(r,x)+yardOpeningDiagram(r,x)+(MatchReport.yardBypassMap(r,x)?districtPassDiagram(x,MatchReport.yardBypassMap(r,x)):scoutEvent!==null&&scoutEvent===x.event||openEvents.has(x.event)||audition?.event===x.event&&audition.key==='link'||r.yardRole==='MF'&&yardRoleMoment===x.event||yardRolePass?.event===x.event?districtPassDiagram(x):'')+'</li>').join('')+'</ol>':'')+
  (r.series?.length?'<h3 id="report-series-title" tabindex="-1">Серия пенальти</h3>'+penaltyLog(MatchReport.seriesRows(r.series,r.penalties)):'')+'</section>';
 }
 function cupPage(){
@@ -2887,12 +2888,20 @@ if((k==='backRecruitStory'||k==='reportRecruitAction')&&tab==='reports'&&reportI
  else if(proof.event!==null){const target=$('#report-recruit-turn');target?.focus({preventScroll:true});target?.scrollIntoView({block:'center'});}
  return;
 }
+if(k==='openDistrictResetPass'&&tab==='career'&&!TurnView.active()&&!MatchSave.read(s)&&(!d||d.done)){
+ const r=districtResetReport(s);
+ if(!Story.districtReset(s,Story.roadFixture(s,'street'),r))return;
+ scoutReportOrigin=null;districtResetOrigin=r.id;reportId=r.id;nav('reports');
+ const turn=$('[data-district-reset-turn]');
+ if(turn){turn.tabIndex=-1;turn.focus({preventScroll:true});turn.scrollIntoView({block:'center'});}
+ return;
+}
 if((k==='openDistrictReport'||k==='openDistrictScout')&&tab==='career'&&!TurnView.active()&&!MatchSave.read(s)&&(!d||d.done)){
  const scout=k==='openDistrictScout'?currentDistrictScout():null;
  if(k==='openDistrictScout'&&(!scout||scout.event===null))return;
  const id=scout?.matchId??v,r=MatchReport.find(s,id);
  if(r?.kind==='district'){
-  scoutReportOrigin=scout?id:null;reportId=id;nav('reports');
+  scoutReportOrigin=scout?id:null;districtResetOrigin=null;reportId=id;nav('reports');
   if(tab!=='reports')return;
   const target=scout?$('#report-district-pass'):null;
   (target??$('.report-overview h1'))?.focus({preventScroll:true});target?.scrollIntoView({block:'center'});
@@ -2914,9 +2923,9 @@ if(k==='reportDistrictHalf'&&tab==='reports'&&MatchReport.districtHalfReceipt(s,
  const el=$('#report-district-half');el?.focus({preventScroll:true});el?.scrollIntoView({block:'center'});return;
 }
 if(k==='backDistrict'&&tab==='reports'&&MatchReport.find(s,reportId)?.kind==='district'){
- const id=reportId,fromScout=scoutReportOrigin===id;reportId=null;scoutReportOrigin=null;nav('career');
+ const id=reportId,fromScout=scoutReportOrigin===id,fromPrep=districtResetOrigin===id;reportId=null;scoutReportOrigin=districtResetOrigin=null;nav('career');
  const normal=/^[a-zA-Z0-9_-]+$/.test(id)?$('[data-action="openDistrictReport:'+id+'"]'):null;
- const button=(fromScout?$('[data-action="openDistrictScout"]'):null)??(Story.auditionArchive(s,MatchReport.find(s,id))?$('[data-action="openAuditionArchive"]'):null)??normal;
+ const button=(fromPrep?$('[data-action="openDistrictResetPass"]'):null)??(fromScout?$('[data-action="openDistrictScout"]'):null)??(Story.auditionArchive(s,MatchReport.find(s,id))?$('[data-action="openAuditionArchive"]'):null)??normal;
  let details=button?.closest('details');
  while(details){details.open=true;details=details.parentElement?.closest('details');}
  (button??$('.yard-district-more summary'))?.focus({preventScroll:false});
@@ -2989,7 +2998,7 @@ if(k==='backClubRound'&&tab==='reports'&&MatchReport.find(s,reportId)?.kind==='n
  reportId=null;nav('club-network');($('[data-action="openClubRoundReport"]')??$('#club-network-title'))?.focus({preventScroll:true});return;
 }
 if(k==='openReports'){
- scoutReportOrigin=null;calendarReportId=cityRoleReportId=nationalDebutReportId=null;const back=tab==='reports'?reportId:null;reportId=null;nav('reports');
+ scoutReportOrigin=districtResetOrigin=null;calendarReportId=cityRoleReportId=nationalDebutReportId=null;const back=tab==='reports'?reportId:null;reportId=null;nav('reports');
  if(back){const b=[...root.querySelectorAll('.report-entry')].find(x=>x.dataset.action==='matchReport:'+back);b?.focus();}
  return;
 }
