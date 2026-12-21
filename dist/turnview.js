@@ -1496,7 +1496,8 @@ function syncPossession(host,g,disabled){
 }
 function actionScore(g,clock){
  const team=T.own(g)?.team;
- return '<p class="turn-panel-score"><span>Счёт <b>'+g.m.score.join(' : ')+'</b></span><span>'+buttonText(clock)+'</span>'+(team===0||team===1?'<span>Мяч: '+(team===0?'у нас':'у соперника')+'</span>':'')+'</p>';
+ const retry=g.readPassDemo===true&&g.round===3&&['choose','half'].includes(g.phase)&&R?.opts?.retryReadPass&&!R.manual&&!R.review?button('retryReadPass','Сравнить другой ход','quiet'):'';
+ return '<p class="turn-panel-score"><span>Счёт <b>'+g.m.score.join(' : ')+'</b></span><span>'+buttonText(clock)+'</span>'+(team===0||team===1?'<span>Мяч: '+(team===0?'у нас':'у соперника')+'</span>':'')+'</p>'+retry;
 }
 function syncMatchWeather(g,lookup){
  const w=g.m.weather,c=Object.hasOwn(F.weather,w)?F.weather[w]:null;
@@ -1936,6 +1937,7 @@ function action(value){
  }
  const receipt=R.host?.querySelector('.turn-receipt');if(receipt?.open)receipt.open=false;
  if(R.review){if(value==='reviewStop'||value==='menu')stopReview();else reviewControl(value);return;}
+ if(value==='retryReadPass'){if(!R.manual&&g.readPassDemo===true&&g.round===3&&['choose','half'].includes(g.phase))R.opts.retryReadPass?.(g);return;}
  if(value==='reviewLast'||value==='reviewSlow'){startReview(value==='reviewSlow');return;}
  if(value==='actionView'||value==='fieldView'){
   const node=R.host.querySelector(value==='actionView'?'#turn-panel':'#turn-canvas');
