@@ -66,9 +66,16 @@ function updateOpeningVoice(){
 }
 let openingStep=0,openingPlaying=false,openingAudioState='',openingTimers=[],openingNameDraft=null;
 openingNarrator?.watch(updateOpeningVoice);
-function readOpeningScene(continueThroughIntro){
+function readOpeningScene(continueThroughIntro,gesture=false){
  const step=openingStep;
- return openingNarrator?.speak(YardPrologue.openingNarration(step),updateOpeningVoice,()=>{
+ return openingNarrator?.speak(YardPrologue.openingNarration(step),reading=>{
+  if(reading&&gesture)openingMusic.sync('narration',Presentation.read(s).music,{gesture:true,hidden:document.hidden===true});
+  else if(!reading){
+   // Keep the accompaniment between scenes without restarting the chord.
+   queueMicrotask(()=>{if(!openingNarrator?.reading()&&!openingPlaying)openingMusic.sync(null,0);});
+  }
+  updateOpeningVoice();
+ },()=>{
   if(!continueThroughIntro||step>=2||openingStep!==step||openingPlaying||document.hidden||
    tab!=='career'||Story.roadStage(s)!=='first-ball'||MatchSave.read(s))return;
   openingStep=step+1;showOpening(true);readOpeningScene(true);
@@ -98,7 +105,7 @@ function playOpeningPass(){
  if(openingStep===1&&YardPrologue.mountOpeningPass){
   const prefs=Presentation.read(s);
   YardPrologue.mountOpeningPass(root.querySelector('[data-opening-pass]'),prefs.lite||yardMotionReduced(prefs),kind=>{
-   if(openingPlaying&&openingStep===1&&openingAudioState==='playing'&&!document.hidden)openingMusic.openingContact?.(kind);
+   if(openingStep===1&&!document.hidden&&(openingNarrator?.reading()||openingPlaying&&openingAudioState==='playing'))openingMusic.openingContact?.(kind);
   });
  }
 }
@@ -2713,7 +2720,7 @@ if(['replayYardIntro','stopOpeningAudio','pauseOpening','restartOpening','nextOp
  if(k==='readOpening'){
   if(openingPlaying||!openingNarrator?.ready())return;
   if(openingNarrator.reading())openingNarrator.stop();
-  else readOpeningScene(openingStep===0);
+  else readOpeningScene(openingStep===0,true);
   return;
  }
  if(k==='stopOpeningAudio'){

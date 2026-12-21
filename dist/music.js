@@ -1,6 +1,7 @@
 (function(root,factory){const c=factory(root);if(typeof module!=='undefined')module.exports=c;else root.GameMusic=c})(globalThis,root=>{
 const values=Object.freeze([0,25,50,75,100]);
 const scores={
+ narration:{beat:.60,chords:[[45,52,57,60],[41,48,53,57],[48,55,60,64],[43,50,55,59]],melody:[]},
  intro:{beat:.45,chords:[[45,52,57,60],[41,48,53,57],[48,55,60,64],[43,50,55,59]],melody:[69,null,72,76,74,null,72,null,67,72,null,76,74,71,null,67]},
  city:{beat:.53,chords:[[48,55,60,64],[45,52,57,60],[41,48,53,57],[43,50,55,62]],melody:[72,76,79,76,74,null,72,67,69,72,76,72,74,null,71,67]},
  match:{beat:.34,chords:[[45,52,57,60],[41,48,53,57],[48,55,60,64],[43,50,55,62]],melody:[69,72,76,81,77,76,72,74,79,76,72,79,74,71,67,76]}
@@ -25,7 +26,10 @@ function samples(kind,rate=22050){
    note(chord[[1,2,3,2,1,3][step]],start+step*q.beat,q.beat*1.36,.1,.42);
    if(kind==='match'&&step%2===0)note(33,start+step*q.beat,.14,.08,.28);
   }
-  for(let i=0;i<4;i++){const n=q.melody[bar*4+i];if(n!==null)note(n,start+i*q.beat*1.5,q.beat*1.35,.17,kind==='match'?.74:.24);}
+  for(let i=0;i<4;i++){const n=q.melody[bar*4+i];if(Number.isFinite(n))note(n,start+i*q.beat*1.5,q.beat*1.35,.17,kind==='match'?.74:.24);}
+ }
+ if(kind==='narration'){
+  for(let i=0;i<arr.length;i++)arr[i]*=.32*Math.min(1,i/(rate*.18));
  }
  if(kind==='intro'){
   // While still indoors the hero hears one distant ball. The second scene has its own live cues.
@@ -84,7 +88,7 @@ function makeController(Audio){
   }catch{fail();}
  }
  function openingContact(kind){
-  if(current!=='intro'||ctx?.state!=='running'||!amp||!['pass','trap'].includes(kind))return false;
+  if(!['intro','narration'].includes(current)||ctx?.state!=='running'||!amp||!['pass','trap'].includes(kind))return false;
   let fx;
   try{
    if(!fxBuffers.has(kind)){
