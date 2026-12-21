@@ -628,8 +628,6 @@ function career(){
   const scout=MatchReport.districtScout(s,roadPlay),scoutPrep=MatchReport.districtCoachPrep(s,roadPlay);
   hud(weather);
   const districtScene=YardPrologue.district({...roadPlay,tactics:roadRivalPlan(roadPlay)},points,Presentation.read(s).reduce,weather,Presentation.read(s).weatherFX,Story.districtArrival(s,roadPlay),previous,report?.kind==='district',Tactics.rivals[roadRivalPlan(roadPlay)],groupProgress,scoutPrep?{...scout,prep:scoutPrep.focus}:scout,s.campaign?.yardSettings?.role,Story.heroAlias(s),districtStakes(s,roadPlay)+districtPlanPicker(roadPlay)+auditionPicker(roadPlay));
-  const open=s.campaign.route==='open'&&roadPlay.districtKey==='D-G1'?
-   '<p class="road-choice-receipt"><b>Задача открытой тренировки:</b> отдай героем точный пас двум разным партнёрам. Если получится, оба выйдут увереннее в следующий тур.</p>':'';
   const achieved=roadPlay.districtKey==='D-G2'?MatchReport.districtOpenArchive(s):null;
   const missed=Story.openDistrictMiss(s,roadPlay,report);
   const openMiss=missed?'<p class="road-choice-receipt"><b>Открытая тренировка: '+missed.count+'/2 партнёров.</b> '+
@@ -639,7 +637,7 @@ function career(){
   const read=MatchReport.districtOpponentRead(s,roadPlay);
   const signal=read?'<p class="road-choice-receipt"><b>Соперник разобрал первый матч.</b> '+read.count+' из '+read.total+
    (read.kind==='short'?' точных передач были короткими. Теперь он поднимает прессинг.':' точных передач шли на ход или навесом. Теперь он садится глубже.')+'</p>':'';
-  root.innerHTML=(roadPlay.districtKey==='D-G1'?openingFrame(districtScene):districtScene)+open+ready+openMiss+signal+districtResetCard(roadPlay)+(ready&&!waiting?btn('openDistrictOpenReport','Два паса в протоколе','quiet'):'')+
+  root.innerHTML=(roadPlay.districtKey==='D-G1'?openingFrame(districtScene):districtScene)+ready+openMiss+signal+districtResetCard(roadPlay)+(ready&&!waiting?btn('openDistrictOpenReport','Два паса в протоколе','quiet'):'')+
    '<details class="yard-district-more"><summary>Таблица и результаты</summary>'+districtCard()+'</details>';mountPracticeArt();return;
  }
  if(!waiting&&['city','city-debut'].includes(roadState)){

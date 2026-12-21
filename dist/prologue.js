@@ -483,6 +483,7 @@ window.YardPrologue=(()=>{
    (played===null?'':played+'/3 сыграно · ')+points+' очк. в группе'+place+'. Две команды пройдут в полуфинал.';
   const firstTip=f.districtKey==='D-G1'&&route!=='trial'?(role==='forward'?'Как нападающий, продвинься до зоны удара. Если приём готов, рядом с обычным ударом появится «Дракон».':role==='midfield'?'Как полузащитник, ищи игрока впереди: «Кому пасовать» → «К воротам». Так до зоны удара можно добраться быстрее.':''):'';
   const scoutGoal=route==='trial'&&f.districtKey==='D-G1'?'<p class="district-scout-goal"><b>Задача тренера</b> Сделай героем хотя бы один точный пас партнёру. Итоговый счёт не важен. Когда мяч у №9, выбери «Кому пасовать», затем «Пас».</p>':'';
+  const openGoal=route==='open'&&f.districtKey==='D-G1'?'<p class="district-open-goal" data-district-open-goal><b>Два партнёра, два точных паса.</b> Отдай их героем №9. Оба получат уверенность на второй тур.</p>':'';
   const text=route==='trial'?'Тренер смотрит первый районный матч. Результат просмотра не предрешён.':route==='open'?(helper==='team'?'Команда принесла':helperLabel+' принёс')+' конусы для открытой тренировки.':'';
   const meter=arrival?.echo?.meter,knownMeter=['уверенность','концентрация','стресс'].includes(meter?.label)&&Number.isSafeInteger(meter.value)&&meter.value>=0&&meter.value<=100;
   const echo=f.districtKey==='D-G1'&&route&&arrival?.echo?.speaker&&arrival.echo.line?
@@ -500,11 +501,11 @@ window.YardPrologue=(()=>{
   return '<section class="yard-intro yard-kickoff yard-district'+(short?' yard-short':'')+'"'+(route?' data-yard-route="'+route+'"':'')+' aria-labelledby="yard-title"><div class="yard-window" data-arena="'+arena+'"'+(painted&&Object.hasOwn(yardForecasts,weather)?' data-yard-painted-weather="'+yardForecasts[weather][0]+'"':'')+(painted?' data-district-painted="yes"':'')+(warmup&&!short&&painted?' data-district-warmup-art="waiting"':'')+'>'+art(true,scene,sky.overlay,false,sky.backdrop,!!painted,paintKey)+'<div class="yard-scrim"></div>'+sky.label+
    '<div class="yard-title"><span>Кубок районов · '+esc(f.place)+'</span><h2 id="yard-title">'+esc(f.title)+'</h2></div>'+
    '<div class="yard-district-rail"><p class="yard-kickoff-sign">Двор Рэя <span>×</span> '+esc(f.rival)+'</p>'+replay+'</div></div>'+
-   '<div class="yard-actions district-match-actions"><div class="district-match-core"><div class="yard-places"><button type="button" data-action="roadMatch:street">'+icons.shot+'<b>'+(trial?'Начать просмотр':'Играть матч')+'</b></button></div><p>'+summary+'</p></div>'+
-   prep+scoutGoal+(firstTip?'<p class="road-choice-receipt district-first-tip">'+firstTip+'</p>':'')+
+   '<div class="yard-actions district-match-actions"><div class="district-match-core"><div class="yard-places"><button type="button" data-action="roadMatch:street">'+icons.shot+'<b>'+(trial?'Начать просмотр':'Играть матч')+'</b></button></div><p class="district-match-summary">'+summary+'</p>'+openGoal+scoutGoal+'</div>'+
+   '<div class="district-match-prep" role="region" aria-label="Подготовка к матчу" tabindex="0">'+prep+(firstTip?'<p class="road-choice-receipt district-first-tip">'+firstTip+'</p>':'')+
    (text?'<p class="road-choice-receipt">'+text+changes+'</p>':'')+echo+ball+(supporters?'<p class="yard-net-receipt">'+(named?'Ребята, с которыми ты натянул сетку,':'Ребята, с которыми Алекс натянул сетку,')+(paintedSupport?' пришли поддержать команду.':' пришли с флагом двора.')+(arrival.standControl===2?' Первые два хода: +2 к контролю мяча героя.':'')+'</p>':'')+review+
    (scout&&f.districtKey==='D-G2'?'<p class="road-choice-receipt"><b>Тренер после первого тура:</b> '+(Number.isSafeInteger(scout.minute)?(named?esc(named)+': точный пас на ':'Алекс отдал точный пас на ')+scout.minute+'′.'+(scout.receiver?' Адресат: '+esc(scout.receiver)+'.':'')+(scout.prep?' Разбор перед игрой: до +'+scout.prep+' концентрации герою на второй тур.':' Ищи такие открывания и во втором туре.'):'Во втором туре попробуй найти партнёра коротким пасом.')+(Number.isSafeInteger(scout.event)?' <button type="button" class="quiet" data-action="openDistrictScout">Показать пас · '+scout.minute+'′</button>':'')+'</p>':'')+
-   (tactical?'<details class="form-details"><summary>Тактика: '+esc(tactical.name)+'</summary><p>'+esc(tactical.tip)+'</p></details>':'')+'</div></section>';
+   (tactical?'<details class="form-details"><summary>Тактика: '+esc(tactical.name)+'</summary><p>'+esc(tactical.tip)+'</p></details>':'')+'</div></div></section>';
  }
  function districtCalendar(rows){
   if(!rows.length)return '';

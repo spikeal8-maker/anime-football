@@ -1362,6 +1362,10 @@ body:has(#root>[data-opening-frame]):not(:has(#yard-mobile-nav[aria-expanded=tru
 .district-match-core{display:grid;gap:5px;align-items:center;margin-block-end:5px}
 .district-match-core p{margin:0;color:#ffe2b0;font-size:clamp(11px,2.3vw,14px)}
 .district-match-core .yard-places button{background:#2e5944;border-color:#86956a}
+.district-match-core>:is(.district-scout-goal,.district-open-goal){grid-column:1/-1;margin:0}
+.district-match-prep{min-width:0}
+.district-match-prep:focus-visible{outline:2px solid #e6de9b;outline-offset:-2px;border-radius:4px}
+
 @media(min-width:531px) and (min-height:521px){
  .district-match-core{grid-template-columns:minmax(155px,220px) minmax(0,1fr);gap:12px}
  .district-match-core .yard-places{grid-template-columns:1fr}
@@ -1705,7 +1709,7 @@ body:has(#root>.story-opening):not(:has(#yard-mobile-nav[aria-expanded=true]))>#
 .yard-district-next b{color:#f6d68b}
 .yard-district-next span{font-weight:500;color:#d9eadb}
 
-.district-match-actions .district-scout-goal{border-inline-start:2px solid #e5c678;padding:.24rem .44rem;background:#26392e;color:#e6ead8;line-height:1.3}
+.district-match-actions :is(.district-scout-goal,.district-open-goal){border-inline-start:2px solid #e5c678;padding:.24rem .44rem;background:#26392e;color:#e6ead8;line-height:1.3}
 .district-scout-goal b{color:#f6d68b;margin-inline-end:.22rem}
 
 .district-live-cue{margin:0 0 4px;padding:3px 6px;border-inline-start:2px solid #b6da93;color:var(--paper);font-size:.74rem;line-height:1.2}
@@ -1779,8 +1783,11 @@ body:has(#root>.story-opening):not(:has(#yard-mobile-nav[aria-expanded=true]))>#
   width:100%;align-self:center;justify-self:stretch;max-width:none
  }
  .yard-district .district-match-actions{
-  min-width:0;max-height:max(180px,calc(100svh - 88px));overflow:auto;
-  overscroll-behavior:contain;scrollbar-gutter:stable; padding:6px 8px
+  display:grid;grid-template-rows:auto minmax(0,1fr);align-content:start;
+  min-width:0;height:clamp(170px,calc(100svh - 104px),390px);padding:6px 8px
+ }
+ .yard-district .district-match-prep{
+  min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;padding-inline-end:4px
  }
  .yard-district .district-match-core{display:grid;grid-template-columns:minmax(0,1fr);gap:3px}
  .yard-district .district-match-core .yard-places{grid-template-columns:minmax(0,1fr)}
