@@ -176,6 +176,7 @@ function restartDisplay(restart){
   (info.owner?'<span class="turn-restart-owner" data-side="'+info.team+'">'+info.owner+'</span>':'')+'</div>';
 }
 function goalOrderAvailable(g){return ['yard','street'].includes(g?.m?.storyFixture)&&!g.restart;}
+function currentPassOrder(g,order){return order==='goal'&&!goalOrderAvailable(g)?'distance':order;}
 function yardMatchCue(g,options,allOptions=options,expanded=false){
  if(g.m.storyFixture!=='yard'||g.phase!=='choose')return '';
  const a=T.active(g),owner=T.own(g);
@@ -1564,9 +1565,9 @@ function ui(){
   const act=T.opts(g), attacking=o.team===0,r=attacking?T.availableReceiver(g):null, b=r?F.get(m,r.id):null;
   const desc=g.restart?g.restart.message+'. '+(g.restart.kind==='pen'?'Выбери направление.':attacking?'Выбери адресата и способ розыгрыша.':['corner','throwin','goalkick'].includes(g.restart.kind)?'Выбери, какую зону прикрыть.':'Возобнови игру.'): attacking?'Коснись поля для выбора точки или партнёра.':'Мяч у '+o.name+' · коснись своего игрока для смены.';
   const pk=(p,o,text,attrs='')=>'<button class="pass-target '+(o?'chosen':'')+'" data-turn="target:'+p.id+'" aria-pressed="'+(o?'true':'false')+'" '+attrs+'><span class="shirt">'+p.number+'</span><span class="pass-name">'+p.name+'<small>'+({GK:'ВР',DF:'ЗЩ',MF:'ПЗ',FW:'НП'}[p.role])+' · '+text+'</small></span></button>';
-  if(R.targetOrder==='goal'&&(m.storyFixture!=='street'||g.restart))R.targetOrder='distance';
+  R.targetOrder=currentPassOrder(g,R.targetOrder);
   const goalOrder=goalOrderAvailable(g);
-  const targets=attacking?T.receiverChoices(g,R.nearby,R.openTargets&&!R.nearby,R.nearby||!goalOrder&&R.targetOrder==='goal'?'distance':R.targetOrder):[];
+  const targets=attacking?T.receiverChoices(g,R.nearby,R.openTargets&&!R.nearby,R.nearby?'distance':R.targetOrder):[];
   const alternative=attacking&&R.picker?blockedPassAlternative(g,R.nearby):null;
   R.alternativeTarget=alternative?.id??null;
   const passTargets=alternative?[...targets,alternative]:targets;
@@ -2035,7 +2036,7 @@ function action(value){
   if(value==='odds'&&!R.picker&&g.restart?.kind!=='pen'){R.odds=!R.odds;ui();R.panel.querySelector('[data-turn="odds"]')?.focus({preventScroll:true});return;}
   if(value==='profile'){R.profile=!R.profile;ui();paint();return}
   if(selected[0]==='target'){R.shotGuide=null;
-   const at=attackingTurn(g),id=selected[1],order=R.targetOrder,open=R.openTargets;
+   const at=attackingTurn(g),id=selected[1],order=currentPassOrder(g,R.targetOrder),open=R.openTargets;
    const best=at?recommendedPass(g,id,open,order):null;
    if(at&&!best)return;
    if(T.target(g,id)){
