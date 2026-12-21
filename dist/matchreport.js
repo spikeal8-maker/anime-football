@@ -29,6 +29,7 @@ function record(s,g,kind){
   }
  }
  if(kind==='yard'||kind==='district')report.home='Двор Рэя';
+ if(kind==='yard'&&m.yardRoleGoalRule===1&&['FW','MF'].includes(m.yardRole))report.yardRole=m.yardRole;
  if(kind==='district'){
   report.districtKey=m.storyDistrictKey;
   if(report.districtKey==='D-TRY'&&['link','finish'].includes(m.audition))report.audition=m.audition;
