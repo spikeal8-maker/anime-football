@@ -841,7 +841,7 @@ function career(){
  }
  if(!waiting&&roadState==='yard-duo'){
   const result=Story.yardDuoResult(s),friend=Story.invites[s.campaign.solo.invite];
-  root.innerHTML=drawTrialBanner()+YardPrologue.duo(friend.name,Story.heroAlias(s),result,result?Story.duoPlans[result.kind]:null,F.forecastWeather(s.day,'garden'),Presentation.read(s).weatherFX,yardDuoPreview,Story.yardDuoIntention(s),Story.yardDuoChoices(result));mountPracticeArt();return;
+  root.innerHTML=drawTrialBanner()+YardPrologue.duo(friend.name,Story.heroAlias(s),result,result?Story.duoPlans[result.kind]:null,F.forecastWeather(s.day,'garden'),Presentation.read(s).weatherFX,yardDuoPreview,Story.yardDuoIntention(s),Story.yardDuoChoices(result),Story.yardDuoShape(s));mountPracticeArt();return;
  }
  if(!waiting&&roadState==='yard'&&roadPlay){
   const y=s.campaign.yardSettings,weather=roadWeather(s.day,roadPlay);
@@ -3811,6 +3811,14 @@ if(k==='districtReset'&&tab==='career'&&!MatchSave.read(s)&&!TurnView.active()){
  const next=structuredClone(s),f=Story.roadFixture(next,'street');
  if(Story.pickDistrictReset(next,f,districtResetReport(next),v)){if(save(next)){s=next;renderDistrictChoice('[data-action="districtReset:'+v+'"]','.district-reset summary',true);}
  else toast('Решение перед матчем не сохранилось.');}
+ return;
+}
+if(k==='yardDuoShape'&&tab==='career'&&!MatchSave.read(s)&&!TurnView.active()){
+ const next=structuredClone(s);
+ if(Story.chooseYardDuoShape(next,v)){
+  if(save(next)){s=next;render();$('[data-action="yardDuoShape:'+v+'"]')?.focus({preventScroll:true});}
+  else toast('Расстановка не сохранилась.');
+ }
  return;
 }
 if(k==='yardDuoMatch'&&tab==='career'&&(!v||v==='rematch')){startYardDuo(v==='rematch');return;}

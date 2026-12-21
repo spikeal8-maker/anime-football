@@ -2312,3 +2312,14 @@ body:has(#root>.story-opening):not(:has(#yard-mobile-nav[aria-expanded=true]))>#
 .first-ball-neighborhood:has([data-action="pickFirstBall:buy"]:is(:hover,:focus-visible):not(:disabled)) [data-ball-map-stop="buy"]{color:#ecf5ac}
 .first-ball-neighborhood:has([data-action="pickFirstBall:buy"]:disabled) [data-ball-map-stop="buy"]{opacity:.55}
 @media (prefers-reduced-motion:reduce){.ball-map-stop{transition:none}}
+
+.duo-shape{display:grid;grid-template-columns:minmax(0,1fr) clamp(70px,24vw,128px);gap:8px;align-items:center;margin-bottom:8px}
+.duo-shape [role=status]{font-size:.77rem;line-height:1.26;margin:3px 0}
+.duo-shape-options{display:flex;flex-wrap:wrap;gap:4px}
+.duo-shape-options button{min-height:44px;font-size:.73rem;padding:4px 7px}
+.duo-shape-options button[aria-pressed=true]{border-color:#e2c482;color:#ffe1a0;background:#344937}
+.duo-shape svg{width:100%;fill:none;stroke:#b9c9a6;stroke-width:1}
+.duo-shape svg rect{fill:#294f40}
+.duo-shape svg .duo-shape-hero{fill:#86d3da}
+.duo-shape svg .duo-shape-friend{fill:#ffc67b}
+@media (max-width:375px){.duo-shape{grid-template-columns:minmax(0,1fr) 70px;gap:5px}}
