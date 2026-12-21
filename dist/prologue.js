@@ -861,7 +861,7 @@ window.YardPrologue=(()=>{
   return [0,1,2].map(i=>'<svg class="pair-athlete-cel" data-pair-cel="'+i+'" x="-37" y="-52" width="74" height="77" viewBox="'+(i*256)+' 0 256 260" overflow="hidden" preserveAspectRatio="xMidYMax meet">'+
    '<image href="'+src+'" data-yard-anime-image="'+key+'" x="0" y="0" width="768" height="260" preserveAspectRatio="none"/></svg>').join('');
  }
- function pair(q,lesson,friend,extra,motion,feedback,short,ballId,savedPass=null,weather=null,weatherFX=true,alias=null){
+ function pair(q,lesson,friend,extra,motion,feedback,short,ballId,savedPass=null,weather=null,weatherFX=true,alias=null,routesOpen=false){
   const sky=yardForecast(weather,weatherFX);
   const [ax,ay]=pairXY(q.our),[fx,fy]=pairXY(q.friend),[ox,oy]=pairGroundXY(q.open),[bx,by]=pairGroundXY(q.ball);
   const [px,py]=motion?.from?pairGroundXY(motion.from):[bx,by],caption=friend.name.split(' ')[0];
@@ -922,14 +922,14 @@ window.YardPrologue=(()=>{
   const bonus=id=>{const meter=preview?.[id];return effect[id]+(meter?(meter.delta?' +'+meter.delta:' · максимум'):'');};
   const link=preview?'<p class="yard-pair-team-effect">Любое завершение: сыгранность '+(preview.to>preview.from?preview.from+' → '+preview.to+' из 6':'уже 6 из 6')+'.</p>':'';
 
-  return '<section class="yard-intro yard-pair'+(short?' yard-short':'')+'" aria-labelledby="yard-title"><div class="yard-window"'+ballLook(ballId)+' data-pair-action="'+(motion?.arrival?'arrival':motion?.from?'pass':aid?'help':'ready')+'" data-pair-style="'+style+'"'+(lesson===0?' data-pair-intent="'+(initialRun?'run':'wait')+'"':'')+(aid?' data-pair-help="'+aid+'"':'')+(failedPath?' data-pair-miss-motion="1"':'')+'>'+art(true,decor,sky.overlay,false,sky.backdrop,true)+
+  return '<section class="yard-intro yard-pair'+(short?' yard-short':'')+'" data-pair-scene="'+(['P10','P06'].includes(friend.player)?friend.player:'pair')+'-'+lesson+'" aria-labelledby="yard-title"><div class="yard-window"'+ballLook(ballId)+' data-pair-action="'+(motion?.arrival?'arrival':motion?.from?'pass':aid?'help':'ready')+'" data-pair-style="'+style+'"'+(lesson===0?' data-pair-intent="'+(initialRun?'run':'wait')+'"':'')+(aid?' data-pair-help="'+aid+'"':'')+(failedPath?' data-pair-miss-motion="1"':'')+'>'+art(true,decor,sky.overlay,false,sky.backdrop,true)+
    '<div class="yard-scrim"></div><div class="yard-title"><span>Двор · '+caption+' · '+(lesson+1)+'/3</span><h2 id="yard-title" tabindex="-1">'+q.title+'</h2></div></div>'+
    '<div class="yard-pair-controls"><p class="yard-pair-next"><strong>Связка для первого дерби · '+(lesson+1)+' из 3.</strong> '+prompt+'</p>'+
    '<div class="yard-places yard-pair-options" role="group" aria-label="Выбери ход" data-choice-count="'+q.choices.length+'">'+q.choices.map(([id,name],i)=>
     '<button type="button" data-action="roadPair:'+id+'" data-pair-cue="'+(i+1)+'" aria-keyshortcuts="'+(i+1)+'" title="Клавиша '+(i+1)+' — выделить, Enter — выполнить"><small class="yard-pair-cue" aria-hidden="true">'+(i+1)+'</small><span><b>'+((lesson===2&&compact[id])||name)+'</b>'+
     (lesson===2&&effect[id]?'<small class="yard-pair-effect">'+bonus(id)+'</small>':'')+'</span></button>').join('')+'</div>'+link+
    '<div class="yard-pair-feedback">'+feedbackBox+replay+'</div><div class="yard-pair-inspect">'+
-   '<details class="yard-pair-routes"><summary>Линии на поле</summary><p>Номера у линий совпадают с номерами кнопок. Показ линий не выполняет ход.</p></details>'+
+   '<details class="yard-pair-routes"'+(routesOpen?' open':'')+'><summary>Линии на поле</summary><p>Номера у линий совпадают с номерами кнопок. Показ линий не выполняет ход.</p></details>'+
    '<details class="yard-pair-hint"><summary>Подсказка</summary><p>'+q.text+'</p></details></div>'+extra+'</div></section>';
  }
  function lineup(step,title,ask,list,friend,finish,note,short,chosen,arrival,loan,returned,captain,captainArrival,pairReceipt=null,recruitPreview=null,alias=null,roleStakes=null,canReplayFinish=false){
