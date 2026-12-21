@@ -1906,23 +1906,25 @@ function selectMatchTarget(id,reveal){
   if(reveal)focus?.scrollIntoView?.({block:'nearest',inline:'nearest'});
  }
 }
+function aimingOnField(view){
+ return view.shotGuide?.serial===view.g.serial&&view.shotGuide.id==='shot'&&!view.picker&&!view.moreActions;
+}
 function pointer(e){
  const details=R?activeMatchDetails(R.host):null;if(details){dismissMatchDetails(R.host);return;}
  if(R?.cameraOpen){R.cameraOpen=false;syncCameraControls();return;}
  if(!R||R.g.phase!=='choose'||R.manual||R.review)return;
  const rect=R.canvas.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top,p=projection(R.setting);
  const g=R.g,a=T.active(g),at=attackingTurn(g);
- const aiming=R.shotGuide?.serial===g.serial&&R.shotGuide.id==='shot'&&!R.picker&&!R.moreActions;
- if(aiming){
+ if(aimingOnField(R)){
   const aim=Pitch.goalAimHit(p,T.shotAimChoices(g),x,y,{touch:e.pointerType!=='mouse'});
-  if(aim){if(aim.id)action('shotAim:'+aim.id);return;}
+  if(aim?.id)action('shotAim:'+aim.id);
+  return;
  }
  const canPass=at?new Set(T.receiverChoices(g).filter(v=>v.best).map(v=>v.id)):null;
  const selectable=g.m.players.filter(b=>b.team===0&&b.id!==a.id&&!b.sentOff).map(b=>{const [x,y]=p.v(b.x,b.y);return {id:b.id,x,y,eligible:!canPass||canPass.has(b.id)}});
  const tap={touch:e.pointerType!=='mouse',scale:p.scale};
  const selection=(at?Pitch.passHit:Pitch.hit)(selectable,x,y,tap),pt=p.inverse(x,y);
  if(selection.kind==='empty'&&(pt.x<0||pt.x>105||pt.y<0||pt.y>68))return;
- if(aiming)R.shotGuide=null;
  if(selection.kind==='choice'){
   R.picker=true;R.nearby=selection.ids;R.hint='Рядом несколько игроков. Уточни выбор.';
  }else if(selection.kind==='direct'){
@@ -2252,6 +2254,7 @@ function key(e){
  }
  if(R.review){if(k==='escape'){e.preventDefault();stopReview();}return;}
  if(k==='escape'){e.preventDefault();const conditions=activeMatchDetails(R.host);if(conditions?.open){dismissMatchDetails(R.host);conditions.querySelector('summary')?.focus({preventScroll:true});return;}
+  if(g.phase==='choose'&&!R.manual&&aimingOnField(R)){action('shotLane:shot');return;}
   action(!R.manual&&R.picker?'picker':!R.manual&&R.moreActions?'moreActions':!R.manual&&R.analysis?'analysis':'menu');return}
  if(activeMatchDetails(R.host))return; // Reading a panel must not commit a hidden match shortcut.
  if(k==='enter'&&!R.manual&&!e.target.closest?.('button,a,summary')&&(g.phase==='half'||g.phase==='extraStart')){e.preventDefault();action('half');return}
