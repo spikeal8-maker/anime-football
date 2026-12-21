@@ -1083,13 +1083,16 @@ function intlSponsorResult(l){
 }
 function firstAwayCard(f){
  const q=Story.awayPrep(s,f?.key);if(!q)return '';
+ const context=Story.awayPrepContext(s,f.key);
  const pending=!!MatchSave.read(s);
  const hero=pending?null:Squad.matchPlan(s,s.formation,true)?.slots.find(slot=>slot.p?.id==='P09')?.p;
  const number=x=>Number(x.toFixed(2)).toLocaleString('ru-RU');
  const preview=id=>{const p=Story.awayPrepImpact(hero,id);return p?
   ' <small>Силы '+number(p.energy)+' · концентрация '+number(p.focus)+'</small>':'';};
- return '<section class="form-details first-away"><h3>Первый выезд · что делать в дороге?</h3><p class="muted">Влияет только на этот матч и только если герой в стартовом составе.</p>'+
- '<div class="actions" role="group" aria-label="Подготовка к первому выезду">'+Object.entries(Story.awayPrepPlans).map(([id,x])=>
+ return '<section class="form-details first-away"><h3>'+(context.kind==='double'?'Следующий выезд':'Первый выезд')+' · что делать в дороге?</h3>'+
+ (context.kind==='double'?'<p class="muted">'+'Прошлый выезд: '+reportEscape(context.previous.venue)+' · Следующий: '+reportEscape(f.venue)+'</p>':'')+
+ '<p class="muted">Влияет только на этот матч и только если герой в стартовом составе.</p>'+
+ '<div class="actions" role="group" aria-label="Подготовка к выезду">'+Object.entries(Story.awayPrepPlans).map(([id,x])=>
  '<button type="button" data-action="awayPrep:'+id+'" aria-pressed="'+(q===id)+'"'+(pending?' disabled':'')+'>'+x.label+preview(id)+'</button>').join('')+'</div>'+
  '<p class="muted" aria-live="polite">'+(!pending&&!hero?'Герой не в стартовом составе: подготовка его показатели не изменит. ':'')+Story.awayPrepPlans[q].note+'</p></section>';
 }
