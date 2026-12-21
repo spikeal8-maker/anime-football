@@ -1046,7 +1046,7 @@ function commit(g,version,id,expectedTo){
  const audition=m.storyFixture==='street'&&m.storyDistrictKey==='D-TRY'&&p.id==='P09'&&p.team===0&&attack&&!restart?
    m.audition==='finish'&&goalSide==='our'&&shotResult==='гол'?'finish':
    m.audition==='link'&&completedPass&&auditionPress?'link':null:null;
- const measuredPass=m.storyFixture==='street'&&(m.storyDistrictKey==='D-G1'||audition==='link')&&p.id==='P09'&&completedPass&&
+ const measuredPass=(m.storyFixture==='street'&&(m.storyDistrictKey==='D-G1'||audition==='link')||m.storyFixture==='yard'&&m.yardRoleGoalRule===1&&m.yardRole==='MF')&&p.id==='P09'&&completedPass&&
    outletPoint?.kind==='receive'&&outletPoint.id===completedPass.to;
  const passMap=measuredPass?{from:{x:before.ball.x,y:before.ball.y},to:{x:mid.ball.x,y:mid.ball.y}}:null;
  const replyGoal=goalSide==='rival'&&rival?.label==='Удар соперника'?{x:(m.half===1?0:105),y:34}:null;
