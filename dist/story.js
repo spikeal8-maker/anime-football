@@ -921,10 +921,11 @@ function districtArrival(s,fixture){
  });
  const friend=Object.hasOwn(invites,c.solo?.invite??'')?c.solo.invite:null;
  const site=yardGround(s)?.selected;
+ const groundVisit=site==='sofia'?{score:[...c.results.yard.score]}:null;
  const supporters=c.route==='open'&&site!=='move'&&!!yardNetFact(c);
  const echo=yardDebriefEcho(s),loan=borrowedBallReturn(s);
  const ball=loan==='available'?'available':loan==='returned'&&c.firstBall.returnedBeforeCup===true?'returned':null;
- return {id:c.route,changes,friend:c.route==='open'?friend:null,supporters,...(supporters?{standControl:2}:{}),...(echo?{echo}:{}),...(ball?{ball}:{})};
+ return {id:c.route,changes,friend:c.route==='open'?friend:null,supporters,...(groundVisit?{groundVisit}:{}),...(supporters?{standControl:2}:{}),...(echo?{echo}:{}),...(ball?{ball}:{})};
 }
 function applyDistrictYardBoost(s,fixture,m){
  if(m?.storyFixture!=='street'||m.storyDistrictKey!=='D-G1'||m.time!==0||
@@ -1202,7 +1203,8 @@ function tieYardNet(s){
  return true;
 }
 const yardGroundPlans=Object.freeze({
- stay:Object.freeze({label:'Договориться с соседями',place:'Двор у школы',arena:'garden',energy:-6,note:'Двор остаётся открытым по общему расписанию. Первый тур дома.'}),
+ stay:Object.freeze({label:'Договориться с соседями лично',place:'Двор у школы',arena:'garden',energy:-6,note:'Двор остаётся открытым по общему расписанию. Первый тур дома.'}),
+ sofia:Object.freeze({label:'Дать Софии цитату для встречи',place:'Двор у школы',arena:'garden',energy:-2,note:'София сама поговорит с соседями и назовёт настоящий счёт. Твои слова пригодятся на встрече. Первый тур дома.'}),
  move:Object.freeze({label:'Перенести матч на «Аврору»',place:'Муниципальное поле «Аврора»',arena:'aurora',energy:0,note:'Старый двор закрывается. Сохраняем силы; первый тур на «Авроре».'})
 });
 function yardGround(s){

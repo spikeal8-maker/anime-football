@@ -510,6 +510,9 @@ window.YardPrologue=(()=>{
   const ball=f.districtKey==='D-G1'&&route&&arrival?.ball==='available'?
    '<button type="button" class="yard-give-back quiet" data-action="giveBackYardBall">'+icons.replay+'Вернуть мяч по дороге</button>':
    f.districtKey==='D-G1'&&route&&arrival?.ball==='returned'?'<p class="yard-net-receipt" role="status">Перед Кубком мяч возвращён соседу.</p>'+yardReturnReceipt(heroAlias,true):'';
+  const storyScore=arrival?.groundVisit?.score;
+  const sofiaVisit=f.districtKey==='D-G1'&&Array.isArray(storyScore)&&storyScore.length===2&&storyScore.every(x=>Number.isSafeInteger(x)&&x>=0)?
+   '<p class="road-choice-receipt" data-yard-sofia-meeting><b>София</b> «Я показала соседям счёт '+storyScore.join(':')+'. Я ничего не приукрасила. Они увидели, что команда действительно играет. Расписание согласовали».</p>':'';
   const changes=route&&arrival.changes.length?' · '+arrival.changes.map(([name,v])=>esc(name)+' '+(v>0?'+':'')+esc(Math.round(v*10)/10)).join(' · '):'';
   const replay=warmup&&!short?'<button class="yard-replay district-replay" type="button" data-action="replayDistrictWarmup" aria-label="Повторить разминку соперника" title="Повторить разминку соперника">'+icons.replay+'</button>':'';
   const review=previous?'<div class="district-last" data-result="'+esc(previous.outcome)+'"><span><b>Было: '+previous.score.join(':')+'</b> · '+esc(previous.opponent)+(previous.penalties?' · пен. '+previous.penalties.join(':'):'')+'</span>'+
@@ -520,7 +523,7 @@ window.YardPrologue=(()=>{
    '<div class="yard-district-rail"><p class="yard-kickoff-sign">Двор Рэя <span>×</span> '+esc(f.rival)+'</p>'+replay+'</div></div>'+
    '<div class="yard-actions district-match-actions"><div class="district-match-core"><div class="yard-places"><button type="button" data-action="roadMatch:street">'+icons.shot+'<b>'+(trial?'Начать просмотр':'Играть матч')+'</b></button></div><p class="district-match-summary">'+summary+'</p>'+openGoal+scoutGoal+'</div>'+
    '<div class="district-match-prep" role="region" aria-label="Подготовка к матчу" tabindex="0">'+prep+(firstTip?'<p class="road-choice-receipt district-first-tip">'+firstTip+'</p>':'')+
-   (text?'<p class="road-choice-receipt">'+text+changes+'</p>':'')+echo+ball+(supporters?'<p class="yard-net-receipt">'+(named?'Ребята, с которыми ты натянул сетку,':'Ребята, с которыми Алекс натянул сетку,')+(paintedSupport?' пришли поддержать команду.':' пришли с флагом двора.')+(arrival.standControl===2?' Первые два хода: +2 к контролю мяча героя.':'')+'</p>':'')+review+
+   (text?'<p class="road-choice-receipt">'+text+changes+'</p>':'') +echo+ball+sofiaVisit+(supporters?'<p class="yard-net-receipt">'+(named?'Ребята, с которыми ты натянул сетку,':'Ребята, с которыми Алекс натянул сетку,')+(paintedSupport?' пришли поддержать команду.':' пришли с флагом двора.')+(arrival.standControl===2?' Первые два хода: +2 к контролю мяча героя.':'')+'</p>':'')+review+
    (scout&&f.districtKey==='D-G2'?'<p class="road-choice-receipt"><b>Тренер после первого тура:</b> '+(Number.isSafeInteger(scout.minute)?(named?esc(named)+': точный пас на ':'Алекс отдал точный пас на ')+scout.minute+'′.'+(scout.receiver?' Адресат: '+esc(scout.receiver)+'.':'')+(scout.prep?' Разбор перед игрой: до +'+scout.prep+' концентрации герою на второй тур.':' Ищи такие открывания и во втором туре.'):'Во втором туре попробуй найти партнёра коротким пасом.')+(Number.isSafeInteger(scout.event)?' <button type="button" class="quiet" data-action="openDistrictScout">Показать пас · '+scout.minute+'′</button>':'')+'</p>':'')+
    (tactical?'<details class="form-details"><summary>Тактика: '+esc(tactical.name)+'</summary><p>'+esc(tactical.tip)+'</p></details>':'')+'</div></div></section>';
  }
@@ -746,7 +749,7 @@ window.YardPrologue=(()=>{
   const groundCard=ground?'<section class="yard-ground"><b>Что будет с двором?</b>'+
    (ground.selected?'<p class="yard-net-receipt" role="status" tabindex="-1">'+escapeText(ground.options[ground.selected].note)+
     (ground.options[ground.selected].delta<0?' Силы −'+Math.abs(ground.options[ground.selected].delta)+'.':'')+'</p>':
-    '<p>Без договорённости поле закроют. Реши, где сыграете первый тур.</p><div class="yard-places">'+
+    '<p><b>София:</b> «Я покажу соседям наш счёт, каким бы он ни был. Можно передать им твои слова? Если нет, договорись сам или сыграйте на другом поле».</p><div class="yard-places">'+
     Object.entries(ground.options).map(([id,x])=>'<button type="button" data-action="yardGround:'+id+'"><span><b>'+escapeText(x.label)+'</b><small class="yard-route-story">'+escapeText(x.note)+(x.delta<0?' Силы −'+Math.abs(x.delta)+'.':' Без потери сил.')+'</small></span></button>').join('')+'</div>')+'</section>':'';
   const exchange=debrief?.exchange;
   const conversation=debrief?.receipt?'<div class="road-choice-receipt" role="status">'+
