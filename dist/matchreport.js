@@ -196,7 +196,16 @@ function yardOpeningMoment(report){
   const move=yardOpeningMap(report,x);
   return move?[{event:x.event,minute:x.minute,name:move.name}]:[];
  });
- return matches.length===1&&report.turns.filter(x=>x?.event===matches[0].event).length===1?matches[0]:null;
+ if(matches.length!==1||report.turns.filter(x=>x?.event===matches[0].event).length!==1)return null;
+ const opening=matches[0],at=report.turns.findIndex(x=>x?.event===opening.event),next=report.turns[at+1];
+ const recipient=report.turns[at].yardOpening.id;
+ if(next?.event===opening.event+1&&report.turns.filter(x=>x?.event===next.event).length===1&&next.actorId==='P09'&&
+    next.completedPass?.to===recipient&&next.completedPass.move==='pass'&&next.completedPass.name===opening.name&&
+    next.our?.label==='Пас в ноги → '+opening.name&&next.our?.result==='успех'&&
+    Number.isSafeInteger(next.minute)&&next.minute>=opening.minute&&next.minute<=90){
+  opening.passMinute=next.minute;
+ }
+ return opening;
 }
 function yardReadMap(report,row){
  if(report?.kind!=='yard'||row?.our?.result!=='Перехват: соперник прочитал повторный пас'||
