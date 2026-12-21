@@ -826,7 +826,7 @@ function career(){
  }
  if(!waiting&&roadState==='yard-duo'){
   const result=Story.yardDuoResult(s),friend=Story.invites[s.campaign.solo.invite];
-  root.innerHTML=YardPrologue.duo(friend.name,Story.heroAlias(s),result,result?Story.duoPlans[result.kind]:null,F.forecastWeather(s.day,'garden'),Presentation.read(s).weatherFX,yardDuoPreview,Story.yardDuoIntention(s));mountPracticeArt();return;
+  root.innerHTML=YardPrologue.duo(friend.name,Story.heroAlias(s),result,result?Story.duoPlans[result.kind]:null,F.forecastWeather(s.day,'garden'),Presentation.read(s).weatherFX,yardDuoPreview,Story.yardDuoIntention(s),Story.yardDuoChoices(result));mountPracticeArt();return;
  }
  if(!waiting&&roadState==='yard'&&roadPlay){
   const y=s.campaign.yardSettings,weather=roadWeather(s.day,roadPlay);
@@ -3780,7 +3780,7 @@ if(k==='yardLoanGear'&&tab==='career'&&!TurnView.active()&&!MatchSave.read(s)){
 }
 if(k==='yardDuoPlan'&&tab==='career'&&!TurnView.active()&&!MatchSave.read(s)){
  const next=structuredClone(s);
- if(Story.chooseYardDuoPlan(next)){
+ if(Story.chooseYardDuoPlan(next,v||null)){
   if(save(next)){s=next;render();$('#yard-title')?.focus({preventScroll:true});}
   else toast('Договорённость не сохранилась. Попробуй ещё раз.');
  }
