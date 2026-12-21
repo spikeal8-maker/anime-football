@@ -556,10 +556,10 @@ function friendPrep(s){
  const can=!!(p&&s.p.some(q=>q.id===inv.player)&&roadStage(s)==='pair'&&x.lesson===0&&!saved&&!s.pendingMatch);
  const key=can?F.pairKey(p.id,inv.player):null,trust=can?F.bond(p,inv.player).trust:0,link=can?s.links?.[key]??0:0;
  const delta=can?Object.fromEntries(['friend','together'].map(kind=>[kind,{
-  trust:F.clamp(trust+(kind==='friend'?8:4))-trust,link:Math.min(6,link+1)-link
+  trust:F.clamp(trust+(kind==='friend'?8:4))-trust,link:Math.min(6,link+(kind==='together'?2:1))-link
  }])):null;
  const recorded=saved?.delta;
- const applied=recorded&&Number.isFinite(recorded.trust)&&recorded.trust>=0&&recorded.trust<=8&&[0,1].includes(recorded.link)?
+ const applied=recorded&&Number.isFinite(recorded.trust)&&recorded.trust>=0&&recorded.trust<=8&&[0,1,...(saved.kind==='together'?[2]:[])].includes(recorded.link)?
   {trust:recorded.trust,link:recorded.link}:null;
  return {plan,receipt:saved?.kind==='friend'?plan.thanks:saved?.kind==='together'?plan.shared:null,can,delta,applied};
 }

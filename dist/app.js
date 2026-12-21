@@ -416,7 +416,7 @@ function pairStory(){
  const prep=Story.friendPrep(s);
  const effect=q=>q?'Доверие '+(q.trust>0?'+'+q.trust:'без изменения')+' · сыгранность '+(q.link>0?'+'+q.link:'без изменения'):'';
  const choice=(id,title)=>'<button data-action="helpFriend:'+id+'" type="button" class="quiet yard-help-option"><b>'+title+'</b><small>'+effect(prep.delta[id])+'</small></button>';
- const extra=prep?.receipt?'<p class="road-choice-receipt">'+prep.receipt+(prep.applied?' <small>'+effect(prep.applied)+'</small>':'')+'</p>':prep?.can?'<details class="form-details"><summary>Помочь другу перед тренировкой</summary><p class="muted">Можно помочь до первого паса. Монеты и энергия не тратятся.</p><div class="road-choices">'+choice('friend',prep.plan.task)+choice('together',prep.plan.joint)+'</div></details>':'';
+ const extra=prep?.receipt?'<p class="road-choice-receipt">'+prep.receipt+(prep.applied?' <small>'+effect(prep.applied)+'</small>':'')+'</p>':prep?.can?'<details class="form-details"><summary>Помочь другу перед тренировкой</summary><p class="muted">Личная помощь даёт больше доверия. Совместная подготовка сильнее улучшает сыгранность. Монеты и силы не тратятся.</p><div class="road-choices">'+choice('friend',prep.plan.task)+choice('together',prep.plan.joint)+'</div></details>':'';
  return YardPrologue.pair(q,story.lesson,friend,extra,pairMotion?.lesson===story.lesson&&pairMotion.friend===story.invite?pairMotion:null,pairFeedback,Presentation.read(s).reduce,s.campaign.firstBall?.id,Story.savedPairPass(s),F.forecastWeather(s.day),Presentation.read(s).weatherFX,Story.heroAlias(s),pairRoutesStayOpen(root,friend.player,story.lesson));
 }
 function yardHuddle(stage){
