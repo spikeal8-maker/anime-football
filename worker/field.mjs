@@ -58,7 +58,7 @@ function submitField(z,side,c){
  const a=z.players.find(p=>p.id===c.actor&&p.side===side),owner=z.players.find(p=>p.id===z.owner);
  if(!a||!owner)return false;
  const withBall=a===owner,stat=z.stats?.[side],op=z.players.filter(p=>p.side!==side);
- let goalFlight=null;
+ let goalFlight=null,passCompleted=null;
  if(c.action==='move'){
   const p=fieldMovePoint(z,a,c.direction);
   if(!p)return false;
@@ -67,7 +67,8 @@ function submitField(z,side,c){
   const b=z.players.find(p=>p.id===c.target&&p.side===side);
   if(!withBall||!b||b===a||fDistance(a,b)>8.1)return false;
   const blocker=op.map(p=>[p,laneGap(p,a,b)]).filter(x=>x[1]<=.75).sort((x,y)=>x[1]-y[1]||x[0].id-y[0].id)[0]?.[0];
-  if(stat){stat.passes++;if(!blocker)stat.completedPasses++;}
+  passCompleted=!blocker;
+  if(stat){stat.passes++;if(passCompleted)stat.completedPasses++;}
   z.owner=blocker?.id??b.id;z.last=blocker?'Перехват: '+fieldPlayerName(z,blocker)+' забрал пас от '+fieldPlayerName(z,a)+'.':'Пас в ноги: '+fieldTeamName(z,side)+' №'+a.number+' → №'+b.number+'.';
  }else if(c.action==='take'){
   if(owner.side===side||fDistance(a,owner)>2.15)return false;
@@ -91,7 +92,7 @@ function submitField(z,side,c){
  if(z.turn===14){fieldReset(z,1);z.last+=' Перерыв: команды поменялись сторонами.';}
  if(z.turn>=fieldLimit)z.done=true;
  if(Array.isArray(z.events)&&z.events.length===z.turn-1)
-  z.events.push({turn:z.turn,side,action:c.action,line:z.last,...(goalFlight?{goalFlight}:{})});
+  z.events.push({turn:z.turn,side,action:c.action,line:z.last,...(goalFlight?{goalFlight}:{}),...(passCompleted===null?{}:{passCompleted})});
  return true;
 }
 

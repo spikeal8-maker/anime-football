@@ -250,18 +250,23 @@
  }
  function coopContributions(state){
   if(!state?.coop||!fieldFinal(state)||state.turn!==28||!Array.isArray(state.events)||state.events.length!==28)return [];
-  const seats=[{shots:0,passes:0,takes:0,hints:0},{shots:0,passes:0,takes:0,hints:0}];
+  const seats=Array.from({length:2},()=>({shots:0,passes:0,precise:0,unknownPass:false,takes:0,hints:0}));
   for(let i=0;i<28;i+=2){
    const e=state.events[i],seat=(i/2)%2;
    if(e?.turn!==i+1||e.side!==0||e.coachSeat!==seat||!['move','pass','shot','take','hold'].includes(e.action))return [];
    if(e.action==='shot')seats[seat].shots++;
-   if(e.action==='pass')seats[seat].passes++;
+   if(e.action==='pass'){
+    seats[seat].passes++;
+    if(e.passCompleted===true)seats[seat].precise++;
+    else if(e.passCompleted!==false)seats[seat].unknownPass=true;
+   }
    if(e.action==='take')seats[seat].takes++;
    if(fieldUsedHint(e))seats[1-seat].hints++;
   }
   return [state.side,1-state.side].map((seat,i)=>{
    const q=seats[seat];
-   return (i===0?'Ты':'Товарищ')+': удары '+q.shots+' · попытки паса '+q.passes+' · отборы '+q.takes+' · принятые подсказки '+q.hints+'.';
+   const passes=q.unknownPass?'попытки паса '+q.passes:'точные пасы '+q.precise+' из '+q.passes;
+   return (i===0?'Ты':'Товарищ')+': удары '+q.shots+' · '+passes+' · отборы '+q.takes+' · принятые подсказки '+q.hints+'.';
   });
  }
  function fieldUsedHint(e){
