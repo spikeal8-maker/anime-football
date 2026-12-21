@@ -5,7 +5,7 @@ const yardTrainingPreview=yardPreview&&/(?:^|[?&])scene=training(?:&|$)/.test(lo
 const derbyPreview=yardPreview&&/(?:^|[?&])scene=derby(?:&|$)/.test(location.search);
 const derbyReadPreview=derbyPreview&&/(?:^|[?&])demo=read-pass(?:&|$)/.test(location.search);
 const derbyOutletPreview=derbyPreview&&/(?:^|[?&])demo=outlet(?:&|$)/.test(location.search);
-let openingPreviewSave=null,readPassStart=null,readPassPrevious=null,readPassArchive=[];
+let openingPreviewSave=null,readPassStart=null,readPassPrevious=null,readPassArchive=[],outletDemoStart=null,outletDemoPrevious=null;
 const trialDerbyScores=new Map();
 const temporaryOpeningStore={getItem:()=>openingPreviewSave,setItem:(key,raw)=>{openingPreviewSave=raw;}};
 const careerStorage=()=>openingPreview||derbyPreview||yardTrainingPreview?temporaryOpeningStore:yardPreview?sessionStorage:localStorage;
@@ -1922,6 +1922,16 @@ function retryReadPassMatch(p,g){
  if(readPassPrevious)readPassArchive=[...readPassArchive,readPassPrevious].slice(-2);
  readPassPrevious=previous;openMatch(p);$('#turn-canvas')?.focus({preventScroll:true});return true;
 }
+function retryOutletDemo(p,g){
+ if(!derbyOutletPreview||!outletDemoStart||g?.phase!=='choose'||g.round!==1||
+    outletDemoStart.m.matchId!==g.m.matchId||MatchSave.read(s)!==p||p.settled||p.g!==g)return false;
+ const last=g.timeline?.at(-1)?.our,owner=Tactical.own(g);
+ if(typeof last?.label!=='string'||typeof last.result!=='string'||!owner)return false;
+ const receipt={label:last.label,result:last.result,owner:owner.team,score:[...g.m.score],matchId:g.m.matchId};
+ if(!MatchSave.update(s,structuredClone(outletDemoStart)))return false;
+ if(!matchWrite()){p.g=g;return false;}
+ outletDemoPrevious=receipt;openMatch(p);$('#turn-canvas')?.focus({preventScroll:true});return true;
+}
 function openMatch(p,locked=false){
  // A reload between the final whistle and the reward has the same gate.
  if(!locked&&p.g.phase==='end'&&!p.settled&&typeof navigator!=='undefined'&&navigator.locks?.request)
@@ -1932,6 +1942,8 @@ function openMatch(p,locked=false){
   previousReadPass:derbyReadPreview&&readPassPrevious?.matchId===p.g.m.matchId?readPassPrevious:null,
   readPassArchive:derbyReadPreview&&p.g.readPassDemo===true?readPassArchive.slice():[],
   retryReadPass:derbyReadPreview&&p.g.readPassDemo===true?g=>retryReadPassMatch(p,g):null,
+  previousOutlet:derbyOutletPreview&&outletDemoPrevious?.matchId===p.g.m.matchId?outletDemoPrevious:null,
+  retryOutlet:derbyOutletPreview&&outletDemoStart?.m.matchId===p.g.m.matchId?g=>retryOutletDemo(p,g):null,
   yardRoleProgress:p.kind==='short'?g=>Story.yardRoleProgress(g):null,
   districtObjective:p.kind==='short'?g=>MatchReport.districtScoutObjective(s,g)??Story.openDistrictObjective(s,g)??Story.auditionObjective(g,Tactical.auditionWindow(g))??districtLiveStake(s,g):null,
   networkObjective:p.kind==='network'?g=>networkLiveStake(s,g):null,
@@ -2013,6 +2025,7 @@ function start(first=false,fixture=null,cup=false,road=null){
  const p=MatchSave.begin(s,staged??kickoff,first?'short':m.communityKey?'community':m.worldKey?'world':cup?'cup':fixture?'league':'friendly');
  if(p){
   if(staged&&derbyReadPreview){readPassStart=structuredClone(staged);readPassPrevious=null;readPassArchive=[];}
+  if(staged&&derbyOutletPreview){outletDemoStart=structuredClone(staged);outletDemoPrevious=null;}
   const stored=matchWrite();openMatch(p);
   if(stored&&road?.id==='yard'&&!staged)Presentation.kickoffSound(Presentation.read(s).volume,()=>{
    const live=MatchSave.read(s);
