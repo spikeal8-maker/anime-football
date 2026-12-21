@@ -2131,3 +2131,14 @@ body:has(#root>.story-opening):not(:has(#yard-mobile-nav[aria-expanded=true]))>#
  }
  [data-opening-frame] .yard-drill-cue{min-width:0}
 }
+
+/* Touch has no reliable hover: reveal all options without showing the answer. */
+.yard-pair-inspect{display:flex;flex-wrap:wrap;align-items:flex-start;gap:0 .7rem}
+.yard-pair-inspect>details[open]{flex:1 0 100%}
+.yard-pair-routes summary{min-height:44px;display:flex;align-items:center;color:#e3e9cf}
+.yard-pair-routes summary::before{content:"▸";margin-inline-end:.4rem}
+.yard-pair-routes[open] summary::before{content:"▾"}
+.yard-pair-routes p{margin:.15rem 0 .25rem;font-size:.82rem;color:#d3e3d6}
+.yard-pair:has(.yard-pair-routes[open]) .yard-pair-guide :is(path,circle,text){opacity:1}
+.yard-pair:has(.yard-pair-routes[open]) .yard-pair-guide[data-pair-guide="2"]:not([data-pair-missed]) path{stroke:#b4e9f7;stroke-dasharray:6 4}
+.yard-pair:has(.yard-pair-routes[open]) .yard-pair-guide[data-pair-guide="3"]:not([data-pair-missed]) path{stroke:#e2c7f5;stroke-dasharray:2 4}

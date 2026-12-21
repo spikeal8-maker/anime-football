@@ -928,7 +928,9 @@ window.YardPrologue=(()=>{
    '<div class="yard-places yard-pair-options" role="group" aria-label="Выбери ход" data-choice-count="'+q.choices.length+'">'+q.choices.map(([id,name],i)=>
     '<button type="button" data-action="roadPair:'+id+'" data-pair-cue="'+(i+1)+'" aria-keyshortcuts="'+(i+1)+'" title="Клавиша '+(i+1)+' — выделить, Enter — выполнить"><small class="yard-pair-cue" aria-hidden="true">'+(i+1)+'</small><span><b>'+((lesson===2&&compact[id])||name)+'</b>'+
     (lesson===2&&effect[id]?'<small class="yard-pair-effect">'+bonus(id)+'</small>':'')+'</span></button>').join('')+'</div>'+link+
-   '<div class="yard-pair-feedback">'+feedbackBox+replay+'</div><details class="yard-pair-hint"><summary>Подсказка</summary><p>'+q.text+'</p></details>'+extra+'</div></section>';
+   '<div class="yard-pair-feedback">'+feedbackBox+replay+'</div><div class="yard-pair-inspect">'+
+   '<details class="yard-pair-routes"><summary>Линии на поле</summary><p>Номера у линий совпадают с номерами кнопок. Показ линий не выполняет ход.</p></details>'+
+   '<details class="yard-pair-hint"><summary>Подсказка</summary><p>'+q.text+'</p></details></div>'+extra+'</div></section>';
  }
  function lineup(step,title,ask,list,friend,finish,note,short,chosen,arrival,loan,returned,captain,captainArrival,pairReceipt=null,recruitPreview=null,alias=null,roleStakes=null,canReplayFinish=false){
   const [a,b]=pairXY(finish?.from??[48,68]),[f,g]=pairXY(finish?.friend??[66,60]);
