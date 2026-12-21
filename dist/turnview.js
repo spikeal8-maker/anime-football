@@ -1685,7 +1685,7 @@ function ui(){
  const defenceHint=nearest?'<button type="button" class="turn-target-mini match-clear-target match-nearest" data-turn="target:'+buttonText(nearest.id)+'" aria-label="Выбрать ближайшего: '+buttonText(nearest.name)+'" title="Выбрать ближайшего к мячу"><span>Ближе: №'+nearest.number+' · '+Math.round(F.dist(nearest,o))+' м</span></button>':'';
  const nearText=!b?defenceHint:g.target&&!R.picker?'<button type="button" class="'+targetClass+' match-clear-target" data-turn="clearTarget" aria-label="Снять выбор адресата: '+buttonText(b.name)+'" title="Снять выбор адресата"><span>'+targetText+'</span><b aria-hidden="true">×</b></button>':'<span class="'+targetClass+'">'+targetText+'</span>';
  const planned=plannedMoveText(g,act);
- const distLabel=planned?'<span class="turn-distance" role="status">'+buttonText(planned)+'</span>'+mini('clearPlan','close','Снять точку движения'):'';
+ const distLabel=planned?'<div class="turn-move-status"><span class="turn-distance" role="status">'+buttonText(planned)+'</span>'+mini('clearPlan','close','Снять точку движения')+'</div>':'';
  const extraToggle=variants||g.restart?.kind==='pen'?'':mini('analysis','analysis',R.analysis?'Скрыть подробности':'Подробности хода','aria-controls="turn-analysis" aria-expanded="'+R.analysis+'"');
  const nextPage=variants&&paging.total>1?mini('morePage','next','Другие действия: стр. '+(paging.page+1)+'/'+paging.total+'. Следующая страница','aria-controls="match-command-list"'):'';
  const energyMark='<span class="match-energy-mini" aria-label="Энергия '+fatigue+'" title="Энергия '+fatigue+'"><span aria-hidden="true">ϟ</span> '+fatigue+'</span>';
