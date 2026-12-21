@@ -901,12 +901,16 @@ window.YardPrologue=(()=>{
    lesson===1?'Мяч у товарища. Найди место для обратного паса.':'Мяч вернулся. Реши, кто пробьёт.';
   const compact={hold:'Удержать',shot:'Пробить самому',layoff:'Отдать под удар'};
   const effect={shot:'Твоя уверенность',layoff:'Доверие товарища'};
+  const preview=lesson===2?q.finishForecast:null;
+  const bonus=id=>{const meter=preview?.[id];return effect[id]+(meter?(meter.delta?' +'+meter.delta:' · максимум'):'');};
+  const link=preview?'<p class="yard-pair-team-effect">Любое завершение: сыгранность '+(preview.to>preview.from?preview.from+' → '+preview.to+' из 6':'уже 6 из 6')+'.</p>':'';
+
   return '<section class="yard-intro yard-pair'+(short?' yard-short':'')+'" aria-labelledby="yard-title"><div class="yard-window"'+ballLook(ballId)+' data-pair-action="'+(motion?.arrival?'arrival':motion?.from?'pass':aid?'help':'ready')+'" data-pair-style="'+style+'"'+(lesson===0?' data-pair-intent="'+(initialRun?'run':'wait')+'"':'')+(aid?' data-pair-help="'+aid+'"':'')+(failedPath?' data-pair-miss-motion="1"':'')+'>'+art(true,decor,sky.overlay,false,sky.backdrop,true)+
    '<div class="yard-scrim"></div><div class="yard-title"><span>Двор · '+caption+' · '+(lesson+1)+'/3</span><h2 id="yard-title" tabindex="-1">'+q.title+'</h2></div></div>'+
    '<div class="yard-pair-controls"><p class="yard-pair-next"><strong>Связка для первого дерби · '+(lesson+1)+' из 3.</strong> '+prompt+'</p>'+
    '<div class="yard-places yard-pair-options" role="group" aria-label="Выбери ход" data-choice-count="'+q.choices.length+'">'+q.choices.map(([id,name],i)=>
     '<button type="button" data-action="roadPair:'+id+'" data-pair-cue="'+(i+1)+'"><small class="yard-pair-cue" aria-hidden="true">'+(i+1)+'</small><span><b>'+((lesson===2&&compact[id])||name)+'</b>'+
-    (lesson===2&&effect[id]?'<small class="yard-pair-effect">'+effect[id]+'</small>':'')+'</span></button>').join('')+'</div>'+
+    (lesson===2&&effect[id]?'<small class="yard-pair-effect">'+bonus(id)+'</small>':'')+'</span></button>').join('')+'</div>'+link+
    '<div class="yard-pair-feedback">'+feedbackBox+replay+'</div><details class="yard-pair-hint"><summary>Подсказка</summary><p>'+q.text+'</p></details>'+extra+'</div></section>';
  }
  function lineup(step,title,ask,list,friend,finish,note,short,chosen,arrival,loan,returned,captain,captainArrival,pairReceipt=null,recruitPreview=null,alias=null,roleStakes=null){

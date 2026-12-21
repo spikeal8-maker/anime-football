@@ -573,11 +573,19 @@ function helpFriend(s,kind){
  x.help={kind,day:s.day,delta};F.log(s,kind==='friend'?info.plan.thanks:info.plan.shared);
  return true;
 }
+function pairFinishForecast(s){
+ const x=s.campaign?.solo,inv=x&&invites[x.invite],p=hero(s);
+ if(!inv)return null;
+ const key=F.pairKey('P09',inv.player),n=s.links?.[key],from=Number.isInteger(n)&&n>=0&&n<=6?n:0;
+ const trust=p?F.bond(p,inv.player).trust:null;
+ const meter=(before,points)=>Number.isFinite(before)?{before,after:F.clamp(before+points),delta:F.clamp(before+points)-before}:null;
+ return {key,from,to:Math.min(6,from+1),shot:meter(p?.conf,4),layoff:meter(trust,6)};
+}
 function pairScene(s){
  if(roadStage(s)!=='pair')return null;
  const x=s.campaign.solo;
  const q=lessons[x.invite]?.[x.lesson]??null;
- return q&&x.lesson===2?{...q,title:'Кто завершит связку?',text:'Мяч вернулся. Можно пробить самому или отдать под удар товарищу.',
+ return q&&x.lesson===2?{...q,title:'Кто завершит связку?',text:'Мяч вернулся. Можно пробить самому или отдать под удар товарищу.',finishForecast:pairFinishForecast(s),
   choices:[['hold','Удержать мяч'],['shot','Пробить самому · уверенность героя'],['layoff','Отдать под удар · доверие друга']]}:q;
 }
 function savedPairPass(s){
@@ -593,17 +601,15 @@ function pairChoice(s,id){
  if(q.answer!==id&&!(q.answer==='shot'&&id==='layoff'))return {ok:false,done:false};
  const x=s.campaign.solo; x.lesson++;
  const done=x.lesson===3;
- if(done){const inv=invites[x.invite],key=F.pairKey('P09',inv.player);
+ if(done){const inv=invites[x.invite],{key,from:before,to:after,shot,layoff}=q.finishForecast;
   s.links??={};
-  const previous=s.links[key]??0,before=Number.isInteger(previous)&&previous>=0&&previous<=6?previous:0;
-  const after=Math.min(6,before+1);
   s.links[key]=after;x.pairReceipt={friend:x.invite,before,after};
   const p=hero(s);
-  if(p&&id==='shot'&&Number.isFinite(p.conf)){
-   const before=p.conf;p.conf=F.clamp(before+4);x.pairFinish={id,delta:p.conf-before};
-  }else if(p&&id==='layoff'){
-   p.social??={};const old=F.bond(p,inv.player),trust=F.clamp(old.trust+6);
-   p.social[inv.player]={...old,trust};x.pairFinish={id,delta:trust-old.trust};
+  if(p&&id==='shot'&&shot){
+   p.conf=shot.after;x.pairFinish={id,delta:shot.delta};
+  }else if(p&&id==='layoff'&&layoff){
+   p.social??={};const old=F.bond(p,inv.player);
+   p.social[inv.player]={...old,trust:layoff.after};x.pairFinish={id,delta:layoff.delta};
   }
   F.log(s,'Первая связка выучена · Алекс и '+inv.name);
  }

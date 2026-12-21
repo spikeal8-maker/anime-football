@@ -2012,3 +2012,5 @@ body:has(#root>.story-opening):not(:has(#yard-mobile-nav[aria-expanded=true]))>#
 @media(any-hover:hover) and (any-pointer:fine){
  .yard-aim-pick kbd{display:inline-grid;place-items:center;min-width:1.15rem;min-height:1.15rem;border:1px solid currentColor;border-radius:.24rem;color:#c2d4d7;font:inherit;font-size:.69rem}
 }
+
+.yard-pair-team-effect{margin:.16rem 0;color:#d0dfc0;font-size:.74rem;line-height:1.2}
