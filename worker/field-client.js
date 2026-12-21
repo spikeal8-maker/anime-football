@@ -339,6 +339,27 @@
   return state.accounts?{label:'Место по аккаунту',detail:'На другом устройстве войди в тот же аккаунт ChatGPT и открой «Мои матчи».'}:
    {label:'Место в этой вкладке',detail:'Гостевое место не переносится через аккаунт. Продолжай в той же вкладке.'};
  }
+ const fieldDraftKey='rising-field-choice-v1';
+ function fieldDraft(candidate,state,room){
+  if(!/^[a-f0-9]{24}$/.test(room??'')||!state?.joined||state.done||![0,1].includes(state.side)||state.side!==state.sideToAct||
+     !Number.isSafeInteger(state.revision)||candidate?.id!==room||candidate.side!==state.side||candidate.revision!==state.revision||
+     !Array.isArray(state.players))return null;
+  const team=state.coop?0:state.side;
+  const player=state.players.find(p=>p.id===candidate.actor&&p.side===team);
+  if(!player)return null;
+  const target=state.players.find(p=>p.id===candidate.target&&p.side===team&&p.id!==player.id);
+  const targetOk=player.id===state.owner&&target&&Math.hypot(target.x-player.x,target.y-player.y)<=8.1;
+  return {id:room,side:state.side,revision:state.revision,actor:player.id,target:targetOk?target.id:0,
+   lane:['left','center','right'].includes(candidate.lane)?candidate.lane:'center'};
+ }
+ function saveFieldDraft(){
+  if(!seat||!v||terminal||committed||syncing)return;
+  const choice=fieldDraft({id:seat.id,side:v.side,revision:v.revision,actor:Number($('actor').value),target:Number($('target').value),lane:$('lane').value},v,seat.id);
+  if(choice)try{sessionStorage.setItem(fieldDraftKey,JSON.stringify(choice));}catch{}
+ }
+ function readFieldDraft(){
+  try{return fieldDraft(JSON.parse(sessionStorage.getItem(fieldDraftKey)),v,seat?.id);}catch{return null;}
+ }
  function render(fresh=false){
   if($('stage'))$('stage').classList.toggle('live-match',!!(seat&&v?.joined));
   $('home').hidden=!!seat;$('leave').hidden=!seat;$('match').hidden=!v?.joined||terminal;
@@ -412,7 +433,9 @@
   const players=v.players.filter(p=>p.side===myTeam()),owner=v.players.find(p=>p.id===v.owner);
   const old=Number($('actor').value), a=players.find(p=>p.id===old);
   const auto=owner.side===myTeam()?owner:players.slice().sort((x,y)=>gap(x,owner)-gap(y,owner))[0];
-  const actor=fresh&&(a?.id!==owner.id&&owner.side===myTeam())?auto:a??auto;
+  const draft=fresh?readFieldDraft():null;
+  const actor=(draft?players.find(p=>p.id===draft.actor):null)??(fresh&&(a?.id!==owner.id&&owner.side===myTeam())?auto:a??auto);
+  if(draft)$('lane').value=draft.lane;
   if(fresh||!a)options($('actor'),players.map(p=>({id:p.id,label:'№'+p.number+' '+p.role})),actor.id);
   const allowed=v.joined&&!v.done&&!committed&&!syncing&&!terminal&&!offline&&v.sideToAct===v.side,ours=actor.id===owner.id, withRivals=owner.side!==myTeam();
   const fieldLength=direction==='right'?20-actor.x:actor.x;
@@ -433,7 +456,7 @@
   ownerChoice.hidden=!(allowed&&!ours&&!withRivals||cover);
   const ownerLabel=cover?'К защитнику №'+cover.number:'Выбрать №'+owner.number;
   if(ownerChoice.textContent!==ownerLabel)ownerChoice.textContent=ownerLabel;
-  const chosen=fresh?0:Number($('target').value);
+  const chosen=draft?.target??(fresh?0:Number($('target').value));
   options($('target'),[{id:0,label:'Выбрать'},...passOptions.map(p=>({id:p.id,label:'№'+p.number+' '+p.role+(fieldInShotRange(direction,p)?' · зона удара':'')}))],chosen);
   $('target').disabled=!allowed||!ours||!passOptions.length;
   $('pass').disabled=$('target').disabled||$('target').value==='0';
@@ -826,7 +849,7 @@
  if($('share'))$('share').onclick=openShareInvite;
  function returnToLobby(){
   clearTimeout(timer);if(!terminal)storeRecentGuest(seat);seat=null;v=null;terminal=false;syncing=false;playerMotion=null;lastMotion=null;
-  try{sessionStorage.removeItem(k);}catch{}
+  try{sessionStorage.removeItem(k);sessionStorage.removeItem(fieldDraftKey);}catch{}
   clearInvite();inviteOnlyInUrl=false;$('guest-signin').hidden=$('guest-signout').hidden=true;notice('');render();void accountRooms();
  }
  $('leave').onclick=returnToLobby;
@@ -858,7 +881,7 @@
  };
  function selectPass(id){
   if($('target').disabled||!Array.from($('target').options).some(o=>o.value===String(id)&&id>0))return false;
-  $('target').value=String(id);render();return true;
+  $('target').value=String(id);render();saveFieldDraft();return true;
  }
  function selectBallOwner(state,actor,target,redraw){
   if(!state?.joined||state.done||state.side!==state.sideToAct||actor.disabled)return false;
@@ -874,13 +897,13 @@
   if(!picked||!Array.from(actor.options).some(p=>p.value===String(picked.id)))return false;
   actor.value=String(picked.id);target.value='0';redraw();actor.focus();return true;
  }
- $('field-select-owner').onclick=()=>selectBallOwner(v,$('actor'),$('target'),render)||selectTackleCandidate(v,$('actor'),$('target'),render);
- $('target').onchange=()=>render();
- $('lane').onchange=()=>render();
- $('actor').onchange=()=>{$('target').value='0';render();};
+ $('field-select-owner').onclick=()=>{if(selectBallOwner(v,$('actor'),$('target'),render)||selectTackleCandidate(v,$('actor'),$('target'),render))saveFieldDraft();};
+ $('target').onchange=()=>{render();saveFieldDraft();};
+ $('lane').onchange=()=>{render();saveFieldDraft();};
+ $('actor').onchange=()=>{$('target').value='0';render();saveFieldDraft();};
  function selectShotLane(id){
   if(!['left','center','right'].includes(id)||$('shot').disabled||$('lane').disabled||Number($('target').value))return false;
-  $('lane').value=id;render();return true;
+  $('lane').value=id;render();saveFieldDraft();return true;
  }
  $('pitch').onclick=e=>{
   const lane=e.target.closest('[data-shot-lane]')?.dataset.shotLane;
@@ -891,7 +914,7 @@
    if(picked.id!==v.owner&&!selectPass(picked.id))notice('Игрок слишком далеко для паса. Выбери другого.');
    return;
   }
-  $('actor').value=String(picked.id);$('target').value='0';render();
+  $('actor').value=String(picked.id);$('target').value='0';render();saveFieldDraft();
  };
  for(const b of document.querySelectorAll('[data-move]'))b.onclick=()=>move('move',{direction:b.dataset.move});
  $('pass').onclick=()=>move('pass',{target:Number($('target').value)});
