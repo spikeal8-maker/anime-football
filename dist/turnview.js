@@ -189,7 +189,11 @@ function plannedMoveText(g,options){
  const chance=choice.tired?'мало энергии':choice.p<1?'шанс '+Math.round(choice.p*100)+'%':'без борьбы';
  return label+' · '+metres+' · '+chance;
 }
-function goalOrderAvailable(g){return ['yard','street'].includes(g?.m?.storyFixture)&&!g.restart;}
+function goalOrderAvailable(g){
+ const m=g?.m;
+ return !!m&&!g.restart&&(['yard','street'].includes(m.storyFixture)||
+  m.official===true&&typeof m.fixture==='string'&&m.fixture.length>0);
+}
 function currentPassOrder(g,order){return order==='goal'&&!goalOrderAvailable(g)?'distance':order;}
 function yardMatchCue(g,options,allOptions=options,expanded=false){
  if(g.m.storyFixture!=='yard'||g.phase!=='choose')return '';
