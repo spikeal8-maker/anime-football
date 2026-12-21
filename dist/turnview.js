@@ -1541,7 +1541,8 @@ function syncPossession(host,g,disabled){
 function previousReadPassText(g,record){
  if(g.readPassDemo!==true||g.round!==2||!record||record.matchId!==g.m.matchId||
     typeof record.label!=='string'||typeof record.result!=='string'||![0,1].includes(record.owner))return '';
- return 'Прошлый ход: '+record.label+' · '+record.result+' · мяч '+(record.owner===0?'у нас':'у соперника')+'.';
+ const score=Array.isArray(record.score)&&record.score.length===2&&record.score.every(n=>Number.isSafeInteger(n)&&n>=0)?' · счёт '+record.score.join(' : '):'';
+ return 'Прошлый ход: '+record.label+' · '+record.result+' · мяч '+(record.owner===0?'у нас':'у соперника')+score+'.';
 }
 function readPassComparison(g,record,team){
  if(g.readPassDemo!==true||g.round!==3||!['choose','half'].includes(g.phase))return [];
@@ -1555,8 +1556,12 @@ function actionScore(g,clock){
  const team=T.own(g)?.team;
  const previous=g.readPassDemo===true?previousReadPassText(g,R?.opts?.previousReadPass):'';
  const compare=g.readPassDemo===true?readPassComparison(g,R?.opts?.previousReadPass,team):[];
+ const archive=(previous||compare.length)&&Array.isArray(R?.opts?.readPassArchive)?R.opts.readPassArchive.slice(-2)
+  .map(record=>previousReadPassText({...g,round:2},record)).filter(Boolean):[];
+ const older=archive.length?'<details class="yard-match-cue"><summary>Более ранние попытки ('+archive.length+')</summary>'+
+  '<ol>'+archive.map(x=>'<li>'+buttonText(x)+'</li>').join('')+'</ol></details>':'';
  const retry=g.readPassDemo===true&&g.round===3&&['choose','half'].includes(g.phase)&&R?.opts?.retryReadPass&&!R.manual&&!R.review?button('retryReadPass','Сравнить другой ход','quiet'):'';
- return '<p class="turn-panel-score"><span>Счёт <b>'+g.m.score.join(' : ')+'</b></span><span>'+buttonText(clock)+'</span>'+(team===0||team===1?'<span>Мяч: '+(team===0?'у нас':'у соперника')+'</span>':'')+'</p>'+(previous?'<p class="yard-match-cue" role="status">'+buttonText(previous)+'</p>':'')+(compare.length?'<p class="yard-match-cue" role="status">'+compare.map(buttonText).join('<br>')+'</p>':'')+retry;
+ return '<p class="turn-panel-score"><span>Счёт <b>'+g.m.score.join(' : ')+'</b></span><span>'+buttonText(clock)+'</span>'+(team===0||team===1?'<span>Мяч: '+(team===0?'у нас':'у соперника')+'</span>':'')+'</p>'+(previous?'<p class="yard-match-cue" role="status">'+buttonText(previous)+'</p>':'')+(compare.length?'<p class="yard-match-cue" role="status">'+compare.map(buttonText).join('<br>')+'</p>':'')+older+retry;
 }
 function syncMatchWeather(g,lookup){
  const w=g.m.weather,c=Object.hasOwn(F.weather,w)?F.weather[w]:null;
