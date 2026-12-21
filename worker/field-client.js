@@ -210,7 +210,14 @@
   $('players').replaceChildren(...elements);
   if(playerMotion)animatePlayers(elements,playerMotion);
  }
- function status(){notice(v?.done?'Матч завершён.':!v?.joined?'Поделись ссылкой с другом.':v.sideToAct===v.side?'Твой ход.':v.coop?'Ход товарища.':'Ход соперника.');}
+ function fieldTurnBadge(state,{sending=false,reconciling=false,ended=false}={}){
+  if(ended||!state?.joined||state.done||![0,1].includes(state.side)||![0,1].includes(state.sideToAct))return null;
+  if(reconciling)return {text:'Сверяем ход',kind:'pending'};
+  if(sending)return {text:'Отправляем ход',kind:'pending'};
+  return state.sideToAct===state.side?{text:'Твой ход',kind:'own'}:
+   {text:state.coop?'Ход товарища':'Ход соперника',kind:'other'};
+ }
+ function status(){notice(v?.done?'Матч завершён.':!v?.joined?'Поделись ссылкой с другом.':(fieldTurnBadge(v)?.text??'Ждём ход')+'.');}
  const fieldTeam=state=>state.coop?0:state.side;
  const myTeam=()=>fieldTeam(v);
  function fieldAttack(state){
@@ -368,6 +375,11 @@
     work.replaceChildren(...contributions.map(line=>{const p=document.createElement('p');p.textContent=line;return p;}));
    }
 
+  }
+  const turnBadge=$('field-turn-badge'),turnNow=fieldTurnBadge(v,{sending:committed,reconciling:syncing,ended:terminal});
+  if(turnBadge){
+   turnBadge.hidden=!turnNow;turnBadge.dataset.kind=turnNow?.kind??'';
+   const label=turnNow?.text??'';if(turnBadge.textContent!==label)turnBadge.textContent=label;
   }
   if(!v?.joined||terminal)return;
   $('score').textContent=(v.coop?'Вы ':'Хозяева ')+v.score[0]+' : '+v.score[1]+(v.coop?' ИИ':' Гости');
