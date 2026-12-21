@@ -1864,6 +1864,7 @@ function openMatch(p,locked=false){
   districtObjective:p.kind==='short'?g=>MatchReport.districtScoutObjective(s,g)??Story.openDistrictObjective(s,g)??Story.auditionObjective(g,Tactical.auditionWindow(g))??districtLiveStake(s,g):null,
   networkObjective:p.kind==='network'?g=>networkLiveStake(s,g):null,
   districtPassPending:p.kind==='short'?g=>MatchReport.districtPassPending(s,g):null,
+  districtOpenProgress:p.kind==='short'?g=>Story.openDistrictProgress(s,g):null,
   heroAlias:Story.heroAlias(s),
   cityObjective:p.kind==='league'?m=>Story.cityDebutObjective(s,m)??Story.cityMatchObjective(s,m):null,
   cityCredit:p.kind==='league'?m=>Story.cityMatchCredit(s,m.matchId):null,
