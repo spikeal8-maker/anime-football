@@ -27,12 +27,36 @@ const prospects=[
  [['P37','Рику Асаи',18,'MF',73,'трудолюбивый','солнце','снег'],96],
  [['P38','Леон Фальк',19,'FW',74,'командный','гроза','дождь'],94]
 ].map(([row,potential])=>({id:row[0],row,potential,rounds:scenarios[row[3]]}));
-const find=id=>prospects.find(p=>p.id===id);
+const yardProspect=Object.freeze({id:'P139',row:['P139','Тим Орлов',22,'MF',71,'спокойный','ветер','жара'],potential:91,rounds:scenarios.MF});
+const yardCost=80,yardReserve=450;
+const validScore=x=>Array.isArray(x)&&x.length===2&&x.every(n=>Number.isSafeInteger(n)&&n>=0);
+function yardProspectOffer(s){
+ const duo=s.campaign?.yardDuo,played=duo?.version===1&&duo.games?.at(-1);
+ if(typeof played?.id!=='string'||!played.id||!validScore(played.score))return null;
+ const finals=Array.isArray(s.worldFinals)?s.worldFinals:[];
+ const good=x=>typeof x?.id==='string'&&x.id&&Number.isSafeInteger(x.season)&&x.season>=1&&x.key==='W'+x.season+'-final'&&typeof x.won==='boolean'&&validScore(x.score);
+ const fact=s.yardAcademyInvitation;
+ if(fact){
+  const final=finals.find(x=>good(x)&&x.id===fact.finalId);
+  return final&&fact.duoId===played.id&&fact.cost===yardCost?{paid:true,score:[...played.score],cost:yardCost,candidate:yardProspect.id}:null;
+ }
+ const final=finals.find(good);
+ return final?{paid:false,cost:yardCost,reserve:yardReserve,score:[...played.score],eligible:!s.pendingMatch&&Number.isSafeInteger(s.coins)&&s.coins-yardCost>=yardReserve,finalId:final.id,duoId:played.id,candidate:yardProspect.id}:null;
+}
+function fundYardProspect(s){
+ const offer=yardProspectOffer(s);
+ if(!offer?.eligible||offer.paid||F.postCoins(s,-offer.cost,'Дворовая академия · проезд Тима','academy')!==-offer.cost)return false;
+ s.yardAcademyInvitation={finalId:offer.finalId,duoId:offer.duoId,cost:offer.cost};
+ F.log(s,'Тим Орлов получил приглашение из двора на просмотр в академию.');
+ return true;
+}
+function candidates(s){return yardProspectOffer(s)?.paid?[...prospects,yardProspect]:prospects;}
+const find=id=>id===yardProspect.id?yardProspect:prospects.find(p=>p.id===id);
 const attempt=(s,id)=>s.academyScouting?.[id]??null;
 const points=a=>a?.answers.filter(x=>x.correct).length??0;
 const passed=a=>a?.answers.length===3&&points(a)>=2;
 function status(s,id){
- const p=find(id);if(!p)return '';
+ const p=find(id);if(!p||id===yardProspect.id&&!yardProspectOffer(s)?.paid)return '';
  if(Squad.known(s,id)||Squad.loaned(s,id))return 'team';
  const a=attempt(s,id);
  if(passed(a))return Squad.contractCount(s)>=Squad.limit?'full':'ready';
@@ -62,5 +86,5 @@ function enroll(s,id){
  const p=find(id),a=attempt(s,id),q={...F.profile(p.row),potential:p.potential,last:s.day,energy:90,conf:points(a)===3?80:74,academy:true,academyEntry:{trialDay:a.day,joinedDay:s.day,score:points(a)}};
  Squad.ensure(s);s.reserve.push(q);F.log(s,q.name+' зачислен в резерв из академии · '+points(a)+' из 3');return q;
 }
-return {prospects,find,attempt,points,passed,status,start,options,choose,enroll};
+return {prospects,candidates,yardProspectOffer,fundYardProspect,find,attempt,points,passed,status,start,options,choose,enroll};
 });
