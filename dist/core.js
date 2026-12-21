@@ -654,6 +654,7 @@ function kickoff(m,t){for(const p of m.players){p.x=p.hx;p.y=p.hy}const p=m.play
 const pairKey=(a,b)=>[a,b].sort().join(':');
 const surfaces=Object.freeze({
  aurora:Object.freeze({name:'Натуральный газон',speed:1,wet:1}),
+ 'aurora-drain':Object.freeze({name:'Газон с дренажом',speed:.98,wet:1.08}),
  port:Object.freeze({name:'Плотный искусственный газон',speed:1.04,wet:.99}),
  garden:Object.freeze({name:'Мягкий газон',speed:.96,wet:.94}),
  ember:Object.freeze({name:'Гибридный газон',speed:1.02,wet:.98}),

@@ -1191,7 +1191,7 @@ const result=verdict?'<div class="season-summary">'+YardPrologue.seasonClose(l.n
 const ladder='<div class="league-ladder" aria-label="Ступени карьеры">'+League.ladder.map(x=>'<div class="league-step '+(x.level===l.level?'here':'')+'"'+(x.level===l.level?' aria-current="step"':'')+'><span>'+ (x.level===l.level?'Текущая лига':x.level<l.level?'Нижняя лига':x.level===l.level+1?'Следующая ступень':'Высшая ступень')+'</span><b>'+x.name+'</b></div>').join('')+'</div>';
 const zone=t=>t.rank<=2&&l.level<3?'Повышение':t.rank>=7&&l.level>0?'Вылет':'';
 const fbox=f?'<div class="fixture-card"><div class="eyebrow">'+(can?'Матч доступен':'Подготовка')+' · тур '+f.round+' из 14</div><h2>'+f.opponent.name+'</h2><p class="fixture-brief">'+(f.place??(f.home==='ray'?'Дома':'В гостях'))+' · день '+f.day+' · '+F.weather[f.weather].icon+' '+cap(f.weather)+'</p><div class="actions fixture-actions">'+(can?(Squad.matchPlan(s,s.formation,true)?btn('leagueMatch','Играть матч лиги','primary'):''):btn('advance','Следующий день','primary'))+btn('goteam','Состав','quiet')+'</div>'+
- '<details class="form-details fixture-details"><summary>Условия матча и тактика</summary><p class="muted">'+f.venue+' · '+Stadium.lightProfile({kickoffLight:Stadium.fixtureLight(f)}).label+' · '+F.surface(f.surface??f.arena).name+' · '+F.forecastSeason(f.day)+'</p>'+leagueVenuePreview(f)+weatherBriefing(f.weather)+fixtureFooting(f)+'<p>Тактика соперника: <b>'+intlSponsorTactic(f).name+'</b>. '+intlSponsorTactic(f).tip+'</p>'+leagueRivalPreview(f)+'</details>'+firstAwayCard(f)+intlSponsorCard(f)+
+ '<details class="form-details fixture-details"><summary>Условия матча и тактика</summary><p class="muted">'+f.venue+' · '+Stadium.lightProfile({kickoffLight:Stadium.fixtureLight(f)}).label+' · '+F.surface(Stadium.homeTurf(s,f)).name+' · '+F.forecastSeason(f.day)+'</p>'+leagueVenuePreview(f)+weatherBriefing(f.weather)+fixtureFooting({...f,surface:Stadium.homeTurf(s,f)})+'<p>Тактика соперника: <b>'+intlSponsorTactic(f).name+'</b>. '+intlSponsorTactic(f).tip+'</p>'+leagueRivalPreview(f)+'</details>'+firstAwayCard(f)+intlSponsorCard(f)+
  (can?leagueLineupPreview()+'<p class="rehearsal">Тур засчитывается только после финального свистка.</p>':'<p class="rehearsal">'+(l.mission.day===s.day?'План дня выполнен.':'План дня: '+dayType+' · награда 50 ◈.')+'</p>')+'</div>':result;
 const played=l.results.length,total=League.rounds(l).length;
 const progress='<div class="season-progress"><label for="season-progress">Сыграно туров: '+played+' из '+total+'</label><progress id="season-progress" value="'+played+'" max="'+total+'"></progress></div>';
@@ -2031,6 +2031,15 @@ function fanGreetingCard(p){
  ?'<p role="status">Болельщики поблагодарили игрока. Мотивация +'+fmt(q.motivation)+'. Встреча записана.</p>'
  :q.reason==='ready'?'<p>'+clockCity(q.start)+'–'+clockCity(q.end)+' · мотивация +'+fmt(q.motivation)+' · бесплатно.</p>'+btn('greetFans','Поблагодарить трибуны','quiet'):'<p>'+notes[q.reason]+'</p>')+'</section>';
 }
+function stadiumDrainageCard(){
+ if(!Story.careerProgression(s)?.cityAccess)return '';
+ const q=s.homeDrainage,ready=q?.installed===true,on=ready&&q.active===true,blocked=!!MatchSave.read(s);
+ return '<div class="base-offer" aria-label="Газон Авроры"><div><b>Газон с дренажом</b>'+
+  '<p>На домашних матчах лиги: примерно +6% к длине шага в дождь и грозу, −2% в остальных условиях. Действует на обе команды.</p>'+
+  '<small>'+(!ready?'Разовая покупка за '+Stadium.drainagePrice+' ◈.':on?'Выбран газон с дренажом.':'Выбран обычный газон.')+'</small></div>'+
+  (ready?'<button data-action="homeDrainageSelect:'+(on?'normal':'drain')+'"'+(blocked?' disabled':'')+'>'+(on?'Вернуть обычный газон':'Выбрать газон с дренажом')+'</button>':
+    '<button data-action="homeDrainageBuy"'+(blocked||s.coins<Stadium.drainagePrice?' disabled':'')+'>Купить за '+Stadium.drainagePrice+' ◈</button>')+'</div>';
+}
 let stadiumQuote=null;
 function stadiumPanel(){
  const level=Stadium.level(s),cur=Stadium.levels[level],next=Stadium.levels[level+1],last=s.gateHistory?.at(-1),league=League.ensure(s);
@@ -2039,7 +2048,7 @@ function stadiumPanel(){
  return '<section class="panel club-base"><div class="row spread"><h2>Стадион «Аврора»</h2><span class="tag">Уровень '+(level+1)+' из 4</span></div><p><b>'+cur.name+'</b> · '+cur.seats+' мест · +'+cur.gates+' ◈ за домашний матч</p><p class="muted">Доход идёт в бюджет клуба после завершения домашнего матча лиги или кубка. Трибуны сейчас дают +'+(level+1)+' к пасу, удару и сейву в домашнем матче. Базовые навыки не меняются.</p>'+
  (last?'<p>Последняя выручка: +'+last.coins+' ◈</p>':'')+
  (next?'<div class="base-offer"><div><b>'+next.name+'</b><small>'+next.seats+' мест · +'+next.gates+' ◈ за матч · улучшение '+next.price+' ◈</small><p>Разница: +'+quote.delta+' ◈ за домашний матч. В этом сезоне осталось '+quote.homes+' домашних матчей лиги: до +'+quote.extraThisSeason+' ◈ сверху без учёта кубка.</p><small>Чтобы покрыть расходы за счёт разницы, нужно '+quote.homeGamesToCover+' домашних матчей. Поддержка после расширения: +'+quote.support+'.</small></div>'+
- (s.coins<next.price?'<span class="tag">Не хватает '+(next.price-s.coins)+' ◈</span>':stadiumQuote===level?'<div><p role="status">После покупки останется '+(s.coins-next.price)+' ◈.</p><div class="row">'+btn('confirmStadium:'+level,'Улучшить за '+next.price+' ◈','primary')+btn('cancelStadium','Отмена','quiet')+'</div></div>':btn('previewStadium:'+level,'Расширить трибуны','quiet'))+'</div>':'<p class="tag">Максимальный уровень</p>')+'</section>';
+ (s.coins<next.price?'<span class="tag">Не хватает '+(next.price-s.coins)+' ◈</span>':stadiumQuote===level?'<div><p role="status">После покупки останется '+(s.coins-next.price)+' ◈.</p><div class="row">'+btn('confirmStadium:'+level,'Улучшить за '+next.price+' ◈','primary')+btn('cancelStadium','Отмена','quiet')+'</div></div>':btn('previewStadium:'+level,'Расширить трибуны','quiet'))+'</div>':'<p class="tag">Максимальный уровень</p>')+stadiumDrainageCard()+'</section>';
 }
 let carQuote=null;
 function carShop(p){
@@ -2440,6 +2449,7 @@ function start(first=false,fixture=null,cup=false,road=null){
  if((m.fixture||m.cupKey||m.worldKey)&&!first)m.cityFixture={id:psel().id,day:s.day,key:fixture.key,kickoff:Stadium.kickoffMinute(fixture),participants:true};
  if(m.fixture&&Story.roadStage(s)==='city-debut'){m.storyCity=true;Story.applyCityDebutPlan(s,m);Story.applyCityAcademy(s,cityAcademySource(),m);}
  if(m.fixture&&!first){
+  if(m.official===true)m.surface=Stadium.homeTurf(s,fixture)??m.surface;
   const boots=F.chosenCareerBoots(s);
   if(boots!=='basic'&&m.players.some(p=>p.team===0&&p.id==='P09'))m.careerBoots={id:boots,player:'P09'};
   const spons=Story.citySponsorOffer(s,fixture)?.plan;
@@ -4052,6 +4062,15 @@ if(tab==='city'&&movePin==='dealer'&&!routeTo&&['quoteVehicle','buyVehicle','can
  if(k==='buyVehicle'&&carQuote===v&&F.buyVehicle(s,psel().id,v,officialKickoff())){carQuote=null;save();hud();}
  if(k==='equipVehicle'&&F.equipVehicle(s,s.cityRide===v?'walk':v)){save();}
  city();return
+}
+if(tab==='city'&&movePin==='stad'&&Story.careerProgression(s)?.cityAccess&&!TurnView.active()&&!MatchSave.read(s)&&
+ (k==='homeDrainageBuy'||k==='homeDrainageSelect'&&['drain','normal'].includes(v))){
+ const next=structuredClone(s);
+ if(k==='homeDrainageBuy'?Stadium.installDrainage(next):Stadium.selectDrainage(next,v==='drain')){
+  if(save(next)){s=next;hud();cityActions();root.querySelector('[data-action^="homeDrainageSelect:"]')?.focus({preventScroll:true});}
+  else toast('Газон не изменён: не удалось сохранить решение.');
+ }
+ return;
 }
 if(tab==='city'&&movePin==='stad'&&['previewStadium','confirmStadium','cancelStadium'].includes(k)){
  const l=Stadium.level(s);

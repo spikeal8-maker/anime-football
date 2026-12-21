@@ -53,6 +53,21 @@
   if(level(s)!==expected||!n||!Number.isSafeInteger(s.coins)||s.coins<n.price)return null;
   F.postCoins(s,-n.price,n.name,'base');s.stadiumLevel=expected+1;return n;
  }
+ const drainagePrice=180;
+ function installDrainage(s){
+  if(s.pendingMatch||s.homeDrainage?.installed===true||!Number.isSafeInteger(s.coins)||
+     F.postCoins(s,-drainagePrice,'Аврора · дренажный газон','base')!==-drainagePrice)return false;
+  s.homeDrainage={installed:true,active:false};return true;
+ }
+ function selectDrainage(s,active){
+  if(s.pendingMatch||s.homeDrainage?.installed!==true||typeof active!=='boolean'||s.homeDrainage.active===active)return false;
+  s.homeDrainage.active=active;return true;
+ }
+ function homeTurf(s,f){
+  const base=f?.surface??f?.arena;
+  return f?.home==='ray'&&base==='aurora'&&/^L[1-9]\d*(?:-D[1-3])?-R(?:[1-9]|1[0-4])$/.test(f.key??'')&&
+    s.homeDrainage?.installed===true&&s.homeDrainage.active===true?'aurora-drain':base;
+ }
  function snapshot(s,f){
   return f?.home==='ray'?{fixture:f.key,level:level(s),...(guestFixture(s,f)?{guestShare:50}:{})}:null;
  }
@@ -86,5 +101,5 @@
   s.gateHistory??=[];s.gateHistory.push({key:k,coins,seats:n.seats,...(guest?{guestShare:50,gross:n.gates,matchId:m.matchId}:{})});
   m.gateIncome=coins;return coins;
  }
- return {levels,level,guestSeason,guestGateForecast,guestGateReceipt,guestGateTotal,upgradeQuote,improve,snapshot,fixtureLight,kickoffMinute,lightProfile,crowdSupport,standProfile,settle};
+ return {levels,level,guestSeason,guestGateForecast,guestGateReceipt,guestGateTotal,upgradeQuote,improve,drainagePrice,installDrainage,selectDrainage,homeTurf,snapshot,fixtureLight,kickoffMinute,lightProfile,crowdSupport,standProfile,settle};
 });
