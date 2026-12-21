@@ -123,8 +123,10 @@ function submitOnlineField(z,seat,c){
   hint.type==='pass'&&c.action==='pass'&&c.target===hint.player||
   hint.type==='press'&&['move','take'].includes(c.action)&&c.actor===hint.player);
  const suggested=followed&&z.players.find(p=>p.id===hint.player&&p.side===0);
- if(suggested&&played?.turn===draft.turn&&played.side===0)
-  played.usedHint={type:hint.type,number:suggested.number};
+ if(played?.turn===draft.turn&&played.side===0){
+  played.coachSeat=seat;
+  if(suggested)played.usedHint={type:hint.type,number:suggested.number};
+ }
  delete draft.hint;
  if(!draft.done&&!defendOrAttack(draft))return false;
  draft.last=first+(draft.last!==first?' Ответ ИИ: '+draft.last:'');

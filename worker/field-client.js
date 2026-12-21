@@ -258,7 +258,9 @@
    const known=hint&&Number.isInteger(hint.number)&&hint.number>=1&&hint.number<=11&&(
     hint.type==='pass'&&e.action==='pass'||hint.type==='press'&&['move','take'].includes(e.action));
    const note=known?' По подсказке товарища: '+(hint.type==='pass'?'пас на №':'защищался №')+hint.number+'.':'';
-   return {key:e.turn,label:(state.coop?'Раунд '+displayedTurn(e.turn-1,true)+(e.side?' · ИИ':' · Вы'):'Ход '+e.turn)+
+   const actor=e.side?'ИИ':e.coachSeat===Math.floor((e.turn-1)/2)%2&&[0,1].includes(state.side)?
+    (state.side===e.coachSeat?'Ты':'Товарищ'):'Вы';
+   return {key:e.turn,label:(state.coop?'Раунд '+displayedTurn(e.turn-1,true)+' · '+actor:'Ход '+e.turn)+
     ' · '+labels[e.action],line:e.line+note};
   });
  }
