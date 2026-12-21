@@ -248,10 +248,12 @@
   return ['Удары: '+sides[0].shots+' : '+sides[1].shots,
    'Точные пасы: '+sides.map(x=>x.completedPasses+'/'+x.passes).join(' : '),'Отборы: '+sides[0].tackles+' : '+sides[1].tackles];
  }
- function coopContributions(state){
-  if(!state?.coop||!fieldFinal(state)||state.turn!==28||!Array.isArray(state.events)||state.events.length!==28)return [];
+ function coopContributions(state,live=false){
+  if(!state?.coop||!state.joined||![0,1].includes(state.side)||!Number.isInteger(state.turn)||state.turn<1||state.turn>28||
+     !Array.isArray(state.events)||state.events.length!==state.turn||(!live&&(!fieldFinal(state)||state.turn!==28))||
+     (live&&state.done))return [];
   const seats=Array.from({length:2},()=>({shots:0,passes:0,precise:0,unknownPass:false,takes:0,hints:0}));
-  for(let i=0;i<28;i+=2){
+  for(let i=0;i<state.turn;i+=2){
    const e=state.events[i],seat=(i/2)%2;
    if(e?.turn!==i+1||e.side!==0||e.coachSeat!==seat||!['move','pass','shot','take','hold'].includes(e.action))return [];
    if(e.action==='shot')seats[seat].shots++;
@@ -289,11 +291,18 @@
     ' · '+labels[e.action],line:e.line+note};
   });
  }
+ let journalReceipt=null;
  function renderFieldJournal(state){
   const details=$('field-journal'),list=$('field-events'),rows=fieldJournal(state);
+  const ownWork=$('field-coop-progress'),progress=rows.length?coopContributions(state,true):[];
   details.hidden=!rows.length;
-  if(list.dataset.size===String(rows.length))return;
-  list.dataset.size=String(rows.length);
+  const receipt=JSON.stringify([seat?.id??null,rows,progress]);
+  if(journalReceipt===receipt)return;
+  journalReceipt=receipt;
+  if(ownWork){
+   ownWork.hidden=!progress.length;
+   ownWork.replaceChildren(...progress.map(line=>{const p=document.createElement('p');p.textContent=line;return p;}));
+  }
   list.replaceChildren(...rows.map(row=>{
    const li=document.createElement('li'),strong=document.createElement('b'),span=document.createElement('span');
    strong.textContent=row.label;span.textContent=row.line;li.append(strong,span);return li;
