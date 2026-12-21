@@ -1893,7 +1893,9 @@ function ui(){
  const captainSupport=!R.picker&&!aimedStrike?T.yardCaptainSupport(g):null;
  const captainEffect=captainSupport?'<p class="yard-captain-effect"><b>'+buttonText(captainSupport.name)+' · +'+captainSupport.bonus+' '+({save:'к сейвам',tackle:'к отбору защитников',pass:'к пасу полузащиты и атаки'}[captainSupport.skill])+'</b><small>Ходов: '+captainSupport.remaining+'</small></p>':'';
  const yardStand=m.districtYardBoost===2&&!R.picker&&!aimedStrike?T.districtYardSupport(g):null;
- const matchObjectives=captainEffect+(yardStand?'<p class="yard-captain-effect"><b>Поддержка двора · +2 к контролю героя</b><small>Ходов: '+yardStand.remaining+'</small></p>':'')+(districtCue?'<p class="district-live-cue" role="status">'+buttonText(districtCue)+(scoutHint?' <small>'+buttonText(scoutHint)+'</small>':'')+'</p>':'')+
+ const crowdHold=yardStand?T.districtHoldComparison(g,act):null;
+ const matchObjectives=captainEffect+(yardStand?'<p class="yard-captain-effect"><b>Поддержка двора · +2 к контролю героя</b><small>'+
+  (crowdHold?'Удержание: '+crowdHold.without+'% без поддержки → '+crowdHold.withSupport+'% сейчас · ':'')+'Ходов: '+yardStand.remaining+'</small></p>':'')+(districtCue?'<p class="district-live-cue" role="status">'+buttonText(districtCue)+(scoutHint?' <small>'+buttonText(scoutHint)+'</small>':'')+'</p>':'')+
   (yardCue?'<p class="yard-match-cue" role="status">'+buttonText(yardCue)+'</p>':'');
  const quickDock=!R.picker&&!variants&&!aimedStrike&&!R.movePad&&!g.plan&&!g.restart;
  const noteScroll=quickDock?P.querySelector('.match-action-details')?.scrollTop:0;
