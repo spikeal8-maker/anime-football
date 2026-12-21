@@ -267,6 +267,10 @@ function yardLearning(report){
  const rows=report.turns.filter(x=>Number.isSafeInteger(x?.event)&&x.event>=0&&Number.isSafeInteger(x.minute)&&x.minute>=0);
  const concede=rows.find(x=>x.goal==='rival');
  if(concede)return {event:concede.event,minute:concede.minute,title:'Первый пропущенный мяч',exercise:'keeper',exerciseLabel:'Проба: реакция вратаря',tip:'Посмотри на позиции перед ударом. Кто мог закрыть прямую линию к воротам?'};
+ const read=rows.find(x=>x.our?.result==='Перехват: соперник прочитал повторный пас'&&
+  typeof x.our.label==='string'&&x.our.label.startsWith('Пас в ноги → ')&&rows.filter(y=>y.event===x.event).length===1);
+ if(read)return {event:read.event,minute:read.minute,title:'Защитник прочитал повторный пас',exercise:'pass',exerciseLabel:'Проба: точная передача',
+  tip:'Пас в ноги стал предсказуемым. В следующем розыгрыше сравни пас на ход и смену адресата. Проба ниже тренирует точность, а не повторяет этот эпизод.'};
  const turnover=rows.find(x=>typeof x.our?.result==='string'&&/перехвачен/i.test(x.our.result));
  if(turnover)return {event:turnover.event,minute:turnover.minute,title:'Перехваченная передача',exercise:'pass',exerciseLabel:'Проба: точная передача',tip:'Подумай, кому можно было отдать короткий пас, чтобы сохранить мяч.'};
  const miss=rows.find(x=>typeof x.our?.result==='string'&&/мимо/i.test(x.our.result)&&typeof x.our?.label==='string'&&/удар|пенальти/i.test(x.our.label));
