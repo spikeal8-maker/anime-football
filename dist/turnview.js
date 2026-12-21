@@ -175,6 +175,7 @@ function restartDisplay(restart){
  return '<div class="turn-whistle turn-restart-notice" role="status"><strong>'+info.title+'</strong>'+
   (info.owner?'<span class="turn-restart-owner" data-side="'+info.team+'">'+info.owner+'</span>':'')+'</div>';
 }
+function goalOrderAvailable(g){return ['yard','street'].includes(g?.m?.storyFixture)&&!g.restart;}
 function yardMatchCue(g,options,allOptions=options,expanded=false){
  if(g.m.storyFixture!=='yard'||g.phase!=='choose')return '';
  const a=T.active(g),owner=T.own(g);
@@ -1553,14 +1554,14 @@ function ui(){
   const desc=g.restart?g.restart.message+'. '+(g.restart.kind==='pen'?'Выбери направление.':attacking?'Выбери адресата и способ розыгрыша.':['corner','throwin','goalkick'].includes(g.restart.kind)?'Выбери, какую зону прикрыть.':'Возобнови игру.'): attacking?'Коснись поля для выбора точки или партнёра.':'Мяч у '+o.name+' · коснись своего игрока для смены.';
   const pk=(p,o,text,attrs='')=>'<button class="pass-target '+(o?'chosen':'')+'" data-turn="target:'+p.id+'" aria-pressed="'+(o?'true':'false')+'" '+attrs+'><span class="shirt">'+p.number+'</span><span class="pass-name">'+p.name+'<small>'+({GK:'ВР',DF:'ЗЩ',MF:'ПЗ',FW:'НП'}[p.role])+' · '+text+'</small></span></button>';
   if(R.targetOrder==='goal'&&(m.storyFixture!=='street'||g.restart))R.targetOrder='distance';
-  const targets=attacking?T.receiverChoices(g,R.nearby,R.openTargets&&!R.nearby,R.nearby?'distance':R.targetOrder):[];
-  const goalOrder=m.storyFixture==='street'&&!g.restart;
+  const goalOrder=goalOrderAvailable(g);
+  const targets=attacking?T.receiverChoices(g,R.nearby,R.openTargets&&!R.nearby,R.nearby||!goalOrder&&R.targetOrder==='goal'?'distance':R.targetOrder):[];
   const alternative=attacking&&R.picker?blockedPassAlternative(g,R.nearby):null;
   R.alternativeTarget=alternative?.id??null;
   const passTargets=alternative?[...targets,alternative]:targets;
   const list=attacking?passTargets.map(z=>{
    const p=F.get(m,z.id),best=z.best;
-   return pk(p,b?.id===p.id,(alternative===z?'Другой адресат · ':'')+Math.round(z.metres)+' м · '+((best?.offside||best?.returnFlag)?'офсайд при приёме':best?best.label+' '+Math.round(best.p*100)+'%'+((best.blocks??z.route)>0?' · линия перекрыта':''):z.reason==='energy'?'мало энергии':'слишком далеко')+(R.targetOrder==='goal'&&z.goalMetres!==null&&z.goalMetres!==undefined?' · '+Math.ceil(z.goalMetres)+' м до ворот':''),best?'':'disabled');
+   return pk(p,b?.id===p.id,(alternative===z?'Другой адресат · ':'')+Math.round(z.metres)+' м · '+((best?.offside||best?.returnFlag)?'офсайд при приёме':best?best.label+' '+Math.round(best.p*100)+'%'+((best.blocks??z.route)>0?' · линия перекрыта':''):z.reason==='energy'?'мало энергии':'слишком далеко')+(goalOrder&&R.targetOrder==='goal'&&z.goalMetres!==null&&z.goalMetres!==undefined?' · '+Math.ceil(z.goalMetres)+' м до ворот':''),best?'':'disabled');
   }).join(''):defendingPlayers(g,R.nearby).map(p=>pk(p,p.id===a.id,Math.round(F.dist(p,o))+' м до мяча · отбор '+Math.round(F.skill(p,'tackle',m.weather,p.spent)))).join('');
   const targetFilters=attacking&&!R.nearby?'<div class="turn-target-filters'+(goalOrder?' turn-target-goal-order':'')+'" role="group" aria-label="Фильтр адресатов"><button data-turn="targetFilter:all" aria-pressed="'+!R.openTargets+'">Все</button><button data-turn="targetFilter:open" aria-pressed="'+R.openTargets+'">Свободная линия</button><button data-turn="targetOrder:chance" aria-pressed="'+(R.targetOrder==='chance')+'">Выше шанс</button>'+(goalOrder?'<button data-turn="targetOrder:goal" aria-pressed="'+(R.targetOrder==='goal')+'">К воротам</button>':'')+'</div>':'';
 
@@ -2007,7 +2008,7 @@ function action(value){
   if(selected[0]==='targetFilter'&&R.picker&&!R.nearby&&attackingTurn(g)&&['all','open'].includes(selected[1])){
    if(T.setOpenPassFilter(g,selected[1]==='open'))R.opts.store?.(g);R.openTargets=T.openPassFilter(g);ui();R.panel.querySelector('[data-turn="'+value+'"]')?.focus({preventScroll:true});return;
   }
-  if(R.picker&&!R.nearby&&attackingTurn(g)&&(value==='targetOrder:chance'||value==='targetOrder:goal'&&m.storyFixture==='street'&&!g.restart)){
+  if(R.picker&&!R.nearby&&attackingTurn(g)&&(value==='targetOrder:chance'||value==='targetOrder:goal'&&goalOrderAvailable(g))){
    const order=value==='targetOrder:goal'?'goal':'chance';
    R.targetOrder=R.targetOrder===order?'distance':order;ui();R.panel.querySelector('[data-turn="'+value+'"]')?.focus({preventScroll:true});return;
   }
