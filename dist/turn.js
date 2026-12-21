@@ -505,7 +505,9 @@ function opts(g){
   const rhythmK=linkedRhythm?9:g.cleanPassRun!==2?0:pressed?(g.rhythmTwoRules===1&&a.rhythmTwo?7:0):(a.rhythmMove?5:0);
   const curved=controlCurve||rhythmK>=7;
   const boosted=rhythmK?(curved?prob(holdScore+rhythmK):clamp(hold+.05,.04,.96)):hold;
-  add('hold','Удержать мяч',boosted,boosted>hold?{...(linkedRhythm?{linkRhythmBonus:boosted-hold}:rhythmK===7?{pressureRhythmBonus:boosted-hold}:{rhythmBonus:boosted-hold}),...(curved?{controlScoreBonus:rhythmK}:{})}:{});
+  const mate=m.storyFixture==='yard'&&!g.restart&&!g.yardOutletUsed&&a.id==='P09'&&['P10','P06'].includes(g.yardOutlet)?F.get(m,g.yardOutlet):null;
+  const lane=mate&&!mate.sentOff&&yardShortOutlet(g,a,mate,Plans.shape(m,mate,a,dir(m,mate),minutes(g)),2.4*(g.weatherFair===1?fieldGrip(g):1),enemies);
+  add('hold','Удержать мяч',boosted,{...(boosted>hold?{...(linkedRhythm?{linkRhythmBonus:boosted-hold}:rhythmK===7?{pressureRhythmBonus:boosted-hold}:{rhythmBonus:boosted-hold}),...(curved?{controlScoreBonus:rhythmK}:{})}:{}),...(lane?{yardHoldOutlet:mate.id}:{})});
  }else{
   const dst=g.plan??point(a,o.x,o.y,speed(g,a));
   add('cover','Сместиться',1,{dst,d:dist(a,dst)});
@@ -881,6 +883,13 @@ function reply(g,guard,anchorId=null,laneRead=null){
  if(anchored)Stats.mark(m,p,'tackles');
  owner(g,p);return note(g,1,'Продвижение',anchored?'Якорь I: остановили обводку':'наш отбор',dribbleChance)
 }
+function yardShortOutlet(g,o,p,normal,limit,enemy){
+ if(g.m.storyFixture!=='yard'||g.yardOutletUsed||!['P10','P06'].includes(g.yardOutlet)||!p||p.sentOff||
+    p.id!==g.yardOutlet||p.team!==0||o?.id!=='P09'||o.team!==0||dist(o,p)<=5)return null;
+ const old=point(p,normal.x,normal.y,limit),x=o.x-7*dir(g.m,o);
+ const candidates=[-8,8].map(d=>point(p,x,o.y+d,limit)).filter(q=>dist(o,q)<dist(o,old)-.3&&blockOn(o,q,enemy)<=blockOn(o,old,enemy));
+ return candidates.sort((a,b)=>blockOn(o,a,enemy)-blockOn(o,b,enemy)||dist(o,a)-dist(o,b))[0]??null;
+}
 function support(g,o,skip,covering=null,askOutlet=false){
  const grip=g.weatherFair===1?fieldGrip(g):1,limit=2.4*grip,enemy=askOutlet?side(g.m,1):[];
  const m=g.m,tryMetro=askOutlet&&!g.metroOutletUsed&&m.storyCity===true&&m.official===true&&m.rivalPlan==='center'&&
@@ -892,12 +901,8 @@ function support(g,o,skip,covering=null,askOutlet=false){
   const gx=dir(g.m,p)>0?4.8:100.2;
   if(keeper(g.m,p.team)?.id===p.id){position(p,point(p,gx,clamp(o.y,28.5,39.5),2.3*grip));continue;}
   const normal=Plans.shape(g.m,p,o,dir(g.m,p),minutes(g));
-  if(askOutlet&&g.m.storyFixture==='yard'&&!g.yardOutletUsed&&['P10','P06'].includes(g.yardOutlet)&&p.id===g.yardOutlet&&p.team===0&&o.id==='P09'&&dist(o,p)>5){
-   const old=point(p,normal.x,normal.y,limit),x=o.x-7*dir(g.m,o);
-   const candidates=[-8,8].map(d=>point(p,x,o.y+d,limit)).filter(q=>dist(o,q)<dist(o,old)-.3&&blockOn(o,q,enemy)<=blockOn(o,old,enemy));
-   const best=candidates.sort((a,b)=>blockOn(o,a,enemy)-blockOn(o,b,enemy)||dist(o,a)-dist(o,b))[0];
-   if(best){position(p,best);g.yardOutletUsed=true;response={id:p.id,name:p.name};continue;}
-  }
+  const best=askOutlet?yardShortOutlet(g,o,p,normal,limit,enemy):null;
+  if(best){position(p,best);g.yardOutletUsed=true;response={id:p.id,name:p.name};continue;}
   const baseline=point(p,normal.x,normal.y,limit);
   if(tryMetro&&p.team===0&&['MF','FW'].includes(p.role)&&Math.abs(p.y-34)>=10&&dist(p,o)>=7){
    const direction=p.y<34?-1:1,extra=point(p,baseline.x,p.y+direction*7,limit);

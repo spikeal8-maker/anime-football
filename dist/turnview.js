@@ -291,7 +291,10 @@ function derbyTradeoff(g,move){
  const energy=T.actionEnergy(g,move).actor;
  if(!Number.isFinite(energy))return null;
  const suffix=energy?' · −'+Number(energy.toFixed(1)).toLocaleString('ru-RU')+' энергии':'';
- if(move.id==='hold')return {title:'Удержать',note:'Мяч останется у тебя при успехе'+suffix};
+ if(move.id==='hold'){
+  const mate=move.yardHoldOutlet?F.get(g.m,move.yardHoldOutlet):null;
+  return {title:'Удержать',note:(mate?String(mate.name).split(' ')[0]+' может открыться под пас':'Мяч останется у тебя при успехе')+suffix};
+ }
  if(move.id==='run'){
   const step=meters(move.d);
   return {title:move.label==='Обводка'?'Обвести':'Продвинуться',note:(step?'С мячом: '+step+' м':'Не отдаёшь мяч')+suffix};
@@ -1758,7 +1761,7 @@ function ui(){
   const [icon,short]=movementCaption(x,g.plan)??quickText[x.id]??[receiver?'pass':x.super?'aim':x.dst?'move':x.parts?'shot':'hold',x.label];
   const chance=(x.offside||x.returnFlag)?'ОФС':(x.id==='anchor'||x.id==='lane-read')?'Позиция':x.p===1?'✓':Math.round(x.p*100)+'%';
   const full=x.label+(receiver?' → '+receiver.name:outlet?' → '+outlet.name:x.laneTarget?' · линия к '+F.get(m,x.laneTarget).name:'')+(x.d?' · '+Math.round(x.d)+' м':'')+
-   (x.tired?' · мало энергии':energyLabel(x))+(x.patternPenalty?' · соперник прочитал два последних паса · −'+Math.round(x.patternPenalty*100)+' п. п.':'')+(x.patternBypass?' · в свободную зону мимо защитника · +'+Math.round(x.patternBypass*100)+' п. п.':'')+(x.foulOnMiss?' · фол '+Math.round((1-x.p)*x.foulOnMiss*100)+'%':'')+
+   (x.tired?' · мало энергии':energyLabel(x))+(x.yardHoldOutlet&&F.get(m,x.yardHoldOutlet)?' · '+F.get(m,x.yardHoldOutlet).name+' может открыться под пас':'')+(x.patternPenalty?' · соперник прочитал два последних паса · −'+Math.round(x.patternPenalty*100)+' п. п.':'')+(x.patternBypass?' · в свободную зону мимо защитника · +'+Math.round(x.patternBypass*100)+' п. п.':'')+(x.foulOnMiss?' · фол '+Math.round((1-x.p)*x.foulOnMiss*100)+'%':'')+
    (x.rhythmBonus?' · Ритм I':'')+(x.linkRhythmBonus?' · Ритм III':'')+(x.pressureRhythmBonus?' · Ритм II':'')+(x.yardFinishBonus?' · Удар после связки':'')+(x.willBonus?' · Воля I':'')+(x.linkWillBonus?' · Воля III':'')+(x.pressureWillBonus?' · Воля II':'')+(x.experienceBonus?' · Опыт I':'')+(x.linkExperienceBonus?' · Опыт III':'')+(x.pressureExperienceBonus?' · Опыт II':'')+(x.balanceBonus?' · Баланс I':'')+(x.pressureBalanceBonus?' · Баланс II':'')+(x.linkFocusBonus?' · Фокус III':'')+(x.pressureFocusBonus?' · Фокус II':'')+(chance==='ОФС'?' · офсайд':chance==='Позиция'?'':' · шанс '+Math.round(x.p*100)+'%');
   const forecast=defenderForecast?.choices.find(q=>q.id===x.id);
   const defensiveNote=defensiveTradeText(g,forecast,x);
