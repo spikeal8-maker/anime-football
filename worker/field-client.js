@@ -86,6 +86,11 @@
   return players.filter(p=>p.side===actor.side&&p.id!==actor.id&&p.id!==target&&distance(p)<=8.1&&
    !passInterception(players,actor,p)).sort((a,b)=>distance(a)-distance(b)||a.id-b.id)[0]??null;
  }
+ function fieldPassDirection(direction,from,to){
+  if(!['left','right'].includes(direction)||!Number.isFinite(from?.x)||!Number.isFinite(to?.x))return '';
+  const gain=(to.x-from.x)*(direction==='right'?1:-1);
+  return gain>.35?'вперёд':gain<-.35?'назад':'поперёк';
+ }
  function fieldAlternativeGuide(ball,receiver){
   if(!ball||!receiver||ball.id===receiver.id||ball.side!==receiver.side)return [];
   const {x,y}=receiver;
@@ -325,15 +330,21 @@
   }
   const target=allowed&&ours?Number($('target').value):0;
   const aim=shotPoint(direction,$('lane').value,actor,!$('shot').disabled&&!target);
-  const interceptor=target?passInterception(v.players,actor,passOptions.find(p=>p.id===target)):null;
+  const receiver=target?passOptions.find(p=>p.id===target):null;
+  const passDirection=fieldPassDirection(direction,actor,receiver);
+  const interceptor=receiver?passInterception(v.players,actor,receiver):null;
   const other=$('field-open-receiver');
   const free=interceptor?fieldOpenReceiver(v.players,actor,target):null;
   if(other){
    other.hidden=!free;
-   other.textContent=free?'К №'+free.number+' · свободно':'';
+   const freeDirection=fieldPassDirection(direction,actor,free);
+   const label=free?'К №'+free.number+' · '+(freeDirection||'свободно'):'';
+   if(other.textContent!==label)other.textContent=label;
    other.onclick=free?()=>{if(v?.sideToAct===v?.side&&!$('target').disabled&&$('target').value===String(target)&&selectPass(free.id))$('pass').focus();}:null;
   }
-  const cue=interceptor?'Осторожно: №'+interceptor.number+' соперника перекрывает пас.':tip;
+  const selectedPass=receiver&&passDirection?'Пас '+passDirection+' к №'+receiver.number:'';
+  const cue=interceptor?(selectedPass?selectedPass+' перекрыт: соперник №'+interceptor.number+'.':'Соперник №'+interceptor.number+' перекрывает пас.'):
+   selectedPass?selectedPass+' · линия свободна.':tip;
   decision.hidden=!cue;
   if(decision.textContent!==cue)decision.textContent=cue;
   draw(actor.id,v.owner,v.players,v.hint,target,allowed&&!target?legalMovement:null,aim,$('lane').value,interceptor,free);
