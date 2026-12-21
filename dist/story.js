@@ -674,9 +674,9 @@ const yardRecruits={
  kai:{player:'P01',name:'Позвать Кая Шторма',line:'Кай хорошо ловит мяч и уверен под дождём. Защиту подстрахует Саша из соседней команды.',standInFor:'P02',local:['Y102','Саша Волин',23,'DF',67,'спокойный','солнце','гроза']}
 };
 const yardCaptains={
- kai:{player:'P01',name:'Кай Шторм',line:'Кай видит всё поле от ворот. Его подсказки помогут защитникам сохранить линию.'},
- dan:{player:'P02',name:'Дан Рок',line:'Дан держит линию и подсказывает, когда отходить. Выбирай его, если хочешь спокойного лидера в защите.'},
- ren:{player:'P10',name:'Рен Солнце',line:'Рен ведёт ребят вперёд и требует открываться до передачи. Выбирай его, если нужен капитан в атаке.'}
+ kai:{player:'P01',name:'Кай Шторм',brief:'Вратари: спасение +3',skill:'save',roles:['GK'],line:'Первые четыре хода: +3 к спасению у нашего вратаря. Шанс сейва не гарантируется.'},
+ dan:{player:'P02',name:'Дан Рок',brief:'Защитники: отбор +3',skill:'tackle',roles:['DF'],line:'Первые четыре хода: +3 к отбору у наших защитников. Защищаться всё равно нужно вручную.'},
+ ren:{player:'P10',name:'Рен Солнце',brief:'Полузащита и атака: пас +3',skill:'pass',roles:['MF','FW'],line:'Первые четыре хода: +3 к пасу у полузащитников и нападающих. Кому пасовать, решаешь ты.'}
 };
 const yardRoles={
  forward:{role:'FW',style:'counter',name:'Алекс завершает атаки',line:'Алекс идёт ближе к воротам. Команда рано открывается под пас на ход, но ей сложнее удерживать мяч.'},
@@ -784,7 +784,10 @@ function applyYardSetup(s,m){
   Object.assign(a,kickoffPoint);m.owner=a.id;m.control=a.id;m.starter=a.id;m.ball={...kickoffPoint,vx:0,vy:0};
  }
  m.captain=captain.player;m.playStyle=choice.style;m.yardRole=choice.role;
- if(m.storyFixture==='yard')m.yardRoleGoalRule=1;
+ if(m.storyFixture==='yard'){
+  m.yardRoleGoalRule=1;
+  if(m.yardCaptainCallEnabled===true)m.yardCaptainCall={captain:captain.player,skill:captain.skill,roles:[...captain.roles]};
+ }
  return true;
 }
 const districtClubs={

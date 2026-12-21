@@ -130,12 +130,20 @@ function clearTarget(g){
  g.target=null;return true;
 }
 const trainedRoleSkill=Object.freeze({FW:'shot',MF:'pass',DF:'tackle',GK:'save'});
+function yardCaptainBonus(g,p,key){
+ const m=g.m,q=m.yardCaptainCall;
+ if(!q||g.short||m.storyFixture!=='yard'||m.half!==1||!Number.isSafeInteger(g.round)||g.round<0||g.round>=4||
+    p.team!==0||p.sentOff||q.captain!==m.captain||q.skill!==key||!q.roles?.includes(p.role))return 0;
+ const captain=get(m,q.captain);
+ return captain?.team===0&&!captain.sentOff?3:0;
+}
 function ef(g,p,k){
  const m=g.m,base=F.skill(p,k,m.weather,p.spent),n=m.homeSupport,v=m.cityPractice;
  const home=p.team===0&&m.stadium&&Number.isInteger(n)&&n>=1&&n<=4&&['pass','shot','save'].includes(k)?n:0;
  const trained=v&&p.team===0&&p.id==='P09'&&p.role===v?.role&&v.skill===k&&Object.hasOwn(trainedRoleSkill,p.role)&&trainedRoleSkill[p.role]===k&&
    v.bonus===3&&!g.short&&m.official===true&&!m.storyCity&&typeof m.fixture==='string'&&m.fixture===v.fixture?3:0;
- return home||trained?Math.min(100,base+home+trained):base;
+ const captain=yardCaptainBonus(g,p,k);
+ return home||trained||captain?Math.min(100,base+home+trained+captain):base;
 }
 function blockersOn(p,q,enemy){const dx=q.x-p.x,dy=q.y-p.y,z=dx*dx+dy*dy||1;return enemy.filter(e=>{const t=((e.x-p.x)*dx+(e.y-p.y)*dy)/z;return t>.08&&t<.96&&Math.hypot(e.x-p.x-dx*t,e.y-p.y-dy*t)<2.4})}
 const blockOn=(p,q,enemy)=>blockersOn(p,q,enemy).length;
