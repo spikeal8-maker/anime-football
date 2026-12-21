@@ -78,9 +78,52 @@ function recordSlump(s,l,m){
  }
  if(m.leagueSlump.length)F.log(s,'Три поражения подряд · мотивация снизилась. Помогут отдых и спортивный психолог.');
 }
+const intlSponsorCoins=100;
+function firstForeignFixture(l){
+ if(l?.level!==2)return null;
+ return rounds(l).map((_,i)=>fixture(l,i)).find(q=>q.away==='ray'&&q.place)??null;
+}
+function intlSponsorOffer(s,f){
+ const l=s.league,first=firstForeignFixture(l);
+ if(!first||!f||f.key!==first.key||l.results.length!==first.index||l.results.some(x=>x.key===first.key))return null;
+ const raw=l.intlSponsor;
+ return {key:first.key,place:first.place,coins:intlSponsorCoins,public:raw?.key===first.key&&raw.open===true};
+}
+function pickIntlSponsor(s,f,open){
+ const q=intlSponsorOffer(s,f);
+ if(!q||s.pendingMatch||typeof open!=='boolean'||q.public===open)return false;
+ if(open)s.league.intlSponsor={key:q.key,open:true};else delete s.league.intlSponsor;
+ return true;
+}
+function applyIntlSponsor(s,f,m){
+ const q=intlSponsorOffer(s,f);
+ if(!q?.public||m?.fixture!==q.key||m.official!==true||m.time!==0||m.intlSponsor)return false;
+ const original=m.rivalPlan;
+ if(!['balance','high','counter','wide','possession','block','direct','center'].includes(original))return false;
+ const response=original==='high'?'block':'high';
+ m.intlSponsor={key:q.key,original,response};
+ m.rivalPlan=response;return true;
+}
+function settleIntlSponsor(s,f,m){
+ const q=intlSponsorOffer(s,f),a=m.intlSponsor;
+ if(!q?.public||a?.key!==q.key||m.official!==true||!['balance','high','counter','wide','possession','block','direct','center'].includes(a.original)||
+    a.response!==(a.original==='high'?'block':'high')||m.rivalPlan!==a.response)return null;
+ const earned=m.score[0]>=m.score[1]?F.postCoins(s,intlSponsorCoins,'Международный выезд · спонсор','sponsor'):0;
+ return {key:q.key,response:a.response,earned};
+}
+function intlSponsorReceipt(l){
+ const first=firstForeignFixture(l);
+ if(!first)return null;
+ const row=l.results[first.index],deal=row?.intlSponsor;
+ if(row?.key!==first.key||deal?.key!==first.key||![0,intlSponsorCoins].includes(deal.earned)||!['high','block'].includes(deal.response))return null;
+ const match=row.matches?.find(q=>q.home===first.home&&q.away==='ray');
+ if(!Number.isSafeInteger(match?.goalsAway)||!Number.isSafeInteger(match?.goalsHome)||
+    deal.earned!==((match.goalsAway>=match.goalsHome)?intlSponsorCoins:0))return null;
+ return {...deal,place:first.place,score:[match.goalsAway,match.goalsHome]};
+}
 function record(s,m){const l=ensure(s),f=available(s);if(!f||m.phase!=='FINISHED'||m.fixture!==f.key||!Array.isArray(m.score)||m.score.length!==2||m.score.some(n=>!Number.isInteger(n)||n<0)||l.results.some(x=>x.matchId===m.matchId))return false;
 const isHome=f.home==='ray',goalsHome=m.score[isHome?0:1],goalsAway=m.score[isHome?1:0];
-const matches=[{home:f.home,away:f.away,goalsHome,goalsAway}];for(const g of f.other){const [x,y]=scoreSim(l,f.index,g.home,g.away);matches.push({...g,goalsHome:x,goalsAway:y})}l.results.push({key:f.key,matchId:m.matchId,matches,day:s.day,weather:m.weather});pinNationalDebut(s,l,f,l.results.at(-1));recordSlump(s,l,m);F.leagueCityFinish(s,m);if(l.results.length===rounds(l).length){const rank=standings(l).find(t=>t.id==='ray').rank;l.award=[450,330,240,160,130,110,90,70][rank-1]+l.level*100;F.postCoins(s,l.award,'Итог сезона '+l.number,'match')}
+const matches=[{home:f.home,away:f.away,goalsHome,goalsAway}];for(const g of f.other){const [x,y]=scoreSim(l,f.index,g.home,g.away);matches.push({...g,goalsHome:x,goalsAway:y})}const intlSponsor=settleIntlSponsor(s,f,m);l.results.push({key:f.key,matchId:m.matchId,matches,day:s.day,weather:m.weather,...(intlSponsor?{intlSponsor}:{})});pinNationalDebut(s,l,f,l.results.at(-1));recordSlump(s,l,m);F.leagueCityFinish(s,m);if(l.results.length===rounds(l).length){const rank=standings(l).find(t=>t.id==='ray').rank;l.award=[450,330,240,160,130,110,90,70][rank-1]+l.level*100;F.postCoins(s,l.award,'Итог сезона '+l.number,'match')}
 return true}
 function journal(s,text){s.logs.unshift(text);s.logs.length=Math.min(18,s.logs.length)}
 function outcome(l){
@@ -238,5 +281,5 @@ function opponentRows(rows,c){
   v[2]=21+(n*7+i*2)%9;v[4]=Math.max(63,Math.min(96,v[4]+c.strength+((i*3+n)%7)-3));return v
  });return [...rows.slice(0,11),...y]
 }
-return {clubs,club,ladder,division,rounds,games,ensure,fixture,next,available,standings,lossStreak,record,outcome,rollSeason,rebuildOffer,pickRebuild,rebuildReceipt,nationalPromotion,nationalDebut,archivePage,archiveFind,daily,opponentRows,scoreSim};
+return {clubs,club,ladder,division,rounds,games,ensure,fixture,next,available,standings,lossStreak,intlSponsorOffer,pickIntlSponsor,applyIntlSponsor,intlSponsorReceipt,record,outcome,rollSeason,rebuildOffer,pickRebuild,rebuildReceipt,nationalPromotion,nationalDebut,archivePage,archiveFind,daily,opponentRows,scoreSim};
 });
