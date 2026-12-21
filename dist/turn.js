@@ -1010,6 +1010,7 @@ function commit(g,version,id,expectedTo){
  const m=g.m,p=active(g),o=own(g),foe=near(p,side(m,1));
  const call=yardCaptainSupport(g),comparison=call?(captainPassComparison(g,option)??captainDefenceComparison(g,option)):null;
  const captainOdds=comparison?{...comparison,captain:call.name,skill:call.skill,move:id,turn:g.round+1}:null;
+ const crowdHold=id==='hold'?districtHoldComparison(g,[option]):null;
  m.playerStats??={};
  const cost=actionEnergy(g,option),auditionPress=auditionWindow(g)?.state==='press';
  const before=snap(g);let comboMid=null;let yes=true,res='успех',struck=false,shotResult=null,shotBlocker=null,goalMind=null,oldScore=m.score.join(), attack=o.team===0, interrupted=false;
@@ -1149,7 +1150,7 @@ function commit(g,version,id,expectedTo){
  const yardOpening=yardOutletMove&&mid.p[yardOutletMove]&&end.p[yardOutletMove]?
   {id:yardOutletMove,from:{...mid.p[yardOutletMove]},to:{...end.p[yardOutletMove]}}:null;
  const yardRoleGoal=m.storyFixture==='yard'&&m.yardRoleGoalRule===1&&m.yardRole==='FW'&&p.id==='P09'&&!restart&&shotResult==='гол'&&goalSide==='our'?'forward':null;
- g.timeline.push({event:g.serial,minute:Math.floor(minutes(g)),actor:p.name,actorId:p.id,...(captainOdds?{captainOdds}:{}),...(yardRoleGoal?{yardRoleGoal}:{}),...(completedPass?{completedPass}:{}),...(linkGain&&outletPoint?.kind==='receive'?{linkGain:{to:outlet.id,name:outlet.name,levels:linkGain}}:{}),...(audition?{audition}:{}),our:compact(user),reply:compact(rival),goal:goalSide,score:[...m.score],...(shotMap?{shotMap}:{}),...(passMap?{passMap}:{}),...(readMap?{readMap}:{}),...(yardOpening?{yardOpening}:{}),...(user.bypassDecisive===true&&passMap?{bypassDecisive:true}:{})});
+ g.timeline.push({event:g.serial,minute:Math.floor(minutes(g)),actor:p.name,actorId:p.id,...(captainOdds?{captainOdds}:{}),...(crowdHold&&crowdHold.withSupport>crowdHold.without?{crowdHold}:{}),...(yardRoleGoal?{yardRoleGoal}:{}),...(completedPass?{completedPass}:{}),...(linkGain&&outletPoint?.kind==='receive'?{linkGain:{to:outlet.id,name:outlet.name,levels:linkGain}}:{}),...(audition?{audition}:{}),our:compact(user),reply:compact(rival),goal:goalSide,score:[...m.score],...(shotMap?{shotMap}:{}),...(passMap?{passMap}:{}),...(readMap?{readMap}:{}),...(yardOpening?{yardOpening}:{}),...(user.bypassDecisive===true&&passMap?{bypassDecisive:true}:{})});
  g.serial++;g.phase='show';
  g.fx={before,mid,end,user,rival,special:!!option.super,move:option.id,to:option.to??null,actor:p.id,foe:shotBlocker?.id??foe.id,shotResult,...(motion?{motion}:{}),...(replyGoal?{replyGoal}:{}),...(replyMotion?{replyMotion}:{}),...(yardOutletMove?{yardOutletMove}:{}),...(metroOutletMove?{metroOutletMove}:{}),elapsed:0,duration:option.super?1.38:.82};
  if(exitPoint)mid.ball=exitPoint;
