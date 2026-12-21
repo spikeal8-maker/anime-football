@@ -3183,7 +3183,7 @@ if(k==='roadKick'&&tab==='career'&&Story.roadStage(s)==='solo'&&!Story.yardBallR
  if(v&&!['ground','loft'].includes(v))return;
  const next=structuredClone(s),result=Story.soloShot(next,roadAim,v||'ground');
  if(result&&save(next)){
-  s=next;roadAim=null;roadShotResult=result;render();($('.yard-aim-pick')??$('.road-target:not(:disabled), button[data-action^="roadInvite:"]'))?.focus({preventScroll:true});
+  s=next;roadAim=null;roadShotResult=result;render();($('.yard-aim-choices')??$('.road-target:not(:disabled), button[data-action^="roadInvite:"]'))?.focus({preventScroll:true});
   cueYardShot(result);
  }
  else toast('Удар не записался. Попробуй ещё раз.');
