@@ -215,6 +215,15 @@ function districtReceiverNote(progress,actor,receiver,members=null,move=null){
  if(!members.has(receiver.id))return ' · этот игрок вне зачёта';
  return ['pass','through','cross'].includes(move.id)?' · подходит для зачёта':'';
 }
+function orderDistrictReceivers(rows,progress,members,actor,order,nearby){
+ if(!members||!Array.isArray(progress)||progress.length>=2||actor?.id!=='P09'||order!=='distance'||nearby)return rows;
+ const seen=new Set(progress.map(x=>x.id)),fresh=[],other=[];
+ for(const row of rows){
+  const o=row.best,valid=o&&['pass','through','cross'].includes(o.id)&&!o.offside&&!o.returnFlag&&!o.tired;
+  (members.has(row.id)&&!seen.has(row.id)&&valid?fresh:other).push(row);
+ }
+ return [...fresh,...other];
+}
 function goalOrderAvailable(g){
  const m=g?.m;
  return !!m&&!g.restart&&(['yard','street'].includes(m.storyFixture)||
@@ -1765,9 +1774,9 @@ function ui(){
   const alternative=attacking&&R.picker?blockedPassAlternative(g,R.nearby):null;
   R.alternativeTarget=alternative?.id??null;
   R.readDemoTarget=!R.picker&&attacking?readDemoAlternative(g)?.id??null:null;
-  const passTargets=alternative?[...targets,alternative]:targets;
   const openProgress=R.picker&&attacking?opts.districtOpenProgress?.(g):null;
   const openMembers=openProgress&&openProgress.length<2?opts.districtOpenMembers?.(g):null;
+  const passTargets=orderDistrictReceivers(alternative?[...targets,alternative]:targets,openProgress,openMembers,a,R.targetOrder,R.nearby);
   const list=attacking?passTargets.map(z=>{
    const p=F.get(m,z.id),best=z.best;
    return pk(p,b?.id===p.id,(alternative===z?'Другой адресат · ':'')+Math.round(z.metres)+' м · '+((best?.offside||best?.returnFlag)?'офсайд при приёме':best?best.label+' '+Math.round(best.p*100)+'%'+((best.blocks??z.route)>0?' · линия перекрыта':''):z.reason==='energy'?'мало энергии':'слишком далеко')+(goalOrder&&R.targetOrder==='goal'&&z.goalMetres!==null&&z.goalMetres!==undefined?' · '+Math.ceil(z.goalMetres)+' м до ворот':'')+districtReceiverNote(openProgress,a,p,openMembers,best),best?'':'disabled');
