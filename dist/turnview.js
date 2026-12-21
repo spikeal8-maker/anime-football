@@ -1155,6 +1155,7 @@ function fieldGuides(view,ambient){
  const threat=!view.picker&&!view.moreActions&&!shot?T.defendingShotChoices(g,options):null;
  const value={shot,threat,angles:shot&&view.shotGuide?.id==='shot'&&!view.moreActions?T.shotAimChoices(g,options):[],pass,target:opt?.id,
   guide:!shot?T.passingGuide(g):null,lane:!shot?T.directPassLane(g):null,
+  yardHold:!shot&&!view.picker&&!view.moreActions&&!g.target?options.find(v=>v.id==='hold'&&!v.tired)?.yardHoldOutletSpot:null,
   fog:!shot&&!view.picker?T.fogView(g):null,
   dest:move?.dst,feint:move?.id==='run'&&move.label==='Обводка',
   moves:shot?[]:T.movementAlternatives(g,options),retreat:view.analysis&&!view.picker&&!view.moreActions?options.find(v=>v.id==='retreat'&&!v.tired)?.dst:null,
@@ -1285,6 +1286,17 @@ function drawReadPass(c,p,lane,contrast=false){
  c.moveTo(px-6,py+4);c.lineTo(px,py-5);c.moveTo(px,py+4);c.lineTo(px+6,py-5);c.stroke();
  c.lineWidth=1.7;c.strokeStyle=contrast?'#ffffff':'#ffd87c';c.stroke();c.restore();return true;
 }
+function drawYardHoldPreview(c,p,outlet,contrast=false){
+ const {from,to}=outlet??{};
+ const good=q=>Number.isFinite(q?.x)&&Number.isFinite(q?.y)&&q.x>=0&&q.x<=105&&q.y>=0&&q.y<=68;
+ if(!good(from)||!good(to)||Math.hypot(to.x-from.x,to.y-from.y)<.2)return false;
+ const [ax,ay]=p.v(from.x,from.y),[bx,by]=p.v(to.x,to.y);
+ c.save();c.setLineDash([3,3]);c.strokeStyle='#17342c';c.lineWidth=4;
+ c.beginPath();c.moveTo(ax,ay);c.lineTo(bx,by);c.stroke();
+ c.strokeStyle=contrast?'#fff':'#c1fad7';c.lineWidth=2;c.stroke();
+ c.beginPath();c.arc(bx,by,6,0,Math.PI*2);c.stroke();c.restore();
+ return true;
+}
 function drawYardSupportPath(c,p,fx,contrast=false){
  const metro=fx?.metroOutletMove,id=metro??fx?.yardOutletMove;
  if(!(metro?/^[A-Za-z0-9_-]{1,32}$/.test(id):['P06','P10'].includes(id))||!(fx.duration>0)||!Number.isFinite(fx.elapsed)||fx.elapsed/fx.duration<.48)return false;
@@ -1362,6 +1374,7 @@ function paint(ambient=false){
    c.save();c.setLineDash([6,5]);path(c,p,[[guide.line,0],[guide.line,68]],null,'#3b2724',3.8);
    path(c,p,[[guide.line,0],[guide.line,68]],null,guide.offside?'#ff8b89':'#ffd584',1.8);c.restore();
   }
+  if(hints.yardHold)drawYardHoldPreview(c,p,hints.yardHold,R.opts.presentation?.contrast);
   if(dest)drawMoveGuide(c,p,a,dest,feint,R.opts.presentation?.contrast);
   if(threat)drawClosingGuide(c,p,a,threat,dest,R.opts.presentation?.contrast);
   for(const route of moves){

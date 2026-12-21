@@ -507,7 +507,7 @@ function opts(g){
   const boosted=rhythmK?(curved?prob(holdScore+rhythmK):clamp(hold+.05,.04,.96)):hold;
   const mate=m.storyFixture==='yard'&&!g.restart&&!g.yardOutletUsed&&a.id==='P09'&&['P10','P06'].includes(g.yardOutlet)?F.get(m,g.yardOutlet):null;
   const lane=mate&&!mate.sentOff&&yardShortOutlet(g,a,mate,Plans.shape(m,mate,a,dir(m,mate),minutes(g)),2.4*(g.weatherFair===1?fieldGrip(g):1),enemies);
-  add('hold','Удержать мяч',boosted,{...(boosted>hold?{...(linkedRhythm?{linkRhythmBonus:boosted-hold}:rhythmK===7?{pressureRhythmBonus:boosted-hold}:{rhythmBonus:boosted-hold}),...(curved?{controlScoreBonus:rhythmK}:{})}:{}),...(lane?{yardHoldOutlet:mate.id}:{})});
+  add('hold','Удержать мяч',boosted,{...(boosted>hold?{...(linkedRhythm?{linkRhythmBonus:boosted-hold}:rhythmK===7?{pressureRhythmBonus:boosted-hold}:{rhythmBonus:boosted-hold}),...(curved?{controlScoreBonus:rhythmK}:{})}:{}),...(lane?{yardHoldOutlet:mate.id,yardHoldOutletSpot:{from:{x:mate.x,y:mate.y},to:lane}}:{})});
  }else{
   const dst=g.plan??point(a,o.x,o.y,speed(g,a));
   add('cover','Сместиться',1,{dst,d:dist(a,dst)});
