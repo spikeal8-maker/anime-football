@@ -166,7 +166,7 @@
   const contract=c.loan;if(!contract)return true;
   const p=contract.profile;if(!p?.id||Squad.known(s,p.id)||Squad.pool(s).length>=Squad.limit)return false;
   const guest=c.players.find(x=>x.id===p.id);if(!guest)return false;
-  const played=c.results.filter(r=>r.starters?.includes(p.id)),slot=c.lineup.indexOf(p.id);
+  const played=c.results.filter(r=>r.starters?.includes(p.id)),lastAppearance=c.results.filter(r=>r.starters?.includes(p.id)||r.changes?.some(x=>x.inId===p.id)).at(-1),slot=c.lineup.indexOf(p.id);
   if(slot>=0){
    const replacement=c.players.find(x=>x.id!==p.id&&x.role===guest.role&&!c.lineup.includes(x.id));
    if(!replacement)return false;
@@ -174,7 +174,7 @@
   }
   const stat=played.length>=loanGrowthStarts&&loanCanGrow(p)?loanSkill[p.role]:null;
   if(stat)p.skills[stat]=F.clamp(p.skills[stat]+1);
-  if(played.length)p.networkPlayedDay=played.at(-1).day;
+  if(lastAppearance)p.networkPlayedDay=lastAppearance.day;
   c.lastLoan={name:p.name,starts:played.length,growth:stat,season:season(c),...(early?{early:true}:{} )};
   s.reserve.push(p);c.players=c.players.filter(x=>x.id!==p.id);delete c.loan;
   return true;
@@ -185,7 +185,7 @@
      s.day<c.loan.availableFrom||Squad.known(s,p.id)||Squad.pool(s).length>=Squad.limit)return null;
   const replacement=c.lineup.includes(p.id)?c.players.find(x=>x.id!==p.id&&x.role===guest.role&&!c.lineup.includes(x.id)):null;
   if(c.lineup.includes(p.id)&&!replacement)return null;
-  const played=c.results.filter(r=>r.starters?.includes(p.id)),last=played.at(-1);
+  const played=c.results.filter(r=>r.starters?.includes(p.id)),last=c.results.filter(r=>r.starters?.includes(p.id)||r.changes?.some(x=>x.inId===p.id)).at(-1);
   return {id:p.id,name:p.name,day:s.day,starts:played.length,growth:played.length>=loanGrowthStarts&&loanCanGrow(p),...(!loanCanGrow(p)?{atCap:true}:{}),
    eligibleDay:last?.day===s.day?s.day+1:s.day,replacement:replacement?.name??null};
  }
@@ -508,6 +508,10 @@
   const m=F.match(temp,[...ours,...them],seed);
   m.homeName=offers[c.id].name;m.opponentName=f.op;m.networkKey=f.key;m.networkClub=c.id;m.networkDay=s.day;
   m.arena=arena;m.surface=arena;m.venue=venue;
+  m.bench=c.players.filter(p=>!c.lineup.includes(p.id)&&(!p.loan||s.day>=c.loan?.availableFrom)).map(p=>
+   p.loan?structuredClone(c.loan.profile):F.profile([p.id,p.name,age(p,c.players.indexOf(p)),matchRoles[p.role],p.rating,...Object.values(playerTemperament(c,p))])
+  );
+  m.subs=[];m.exited=[];
   m.official=true;m.networkKickoffPlan=m.playStyle;m.formation='433';m.rivalPlan=f.round%2?'counter':'press';
   return m;
  }
@@ -521,7 +525,13 @@
   const c=state(s),f=next(s),names=['balanced','press','counter','possession','wide','block'],half=m.networkHalf;
   const changed=half&&half.from===m.networkKickoffPlan&&half.to===m.playStyle&&half.from!==half.to&&m.half===2&&
    [half.from,half.to].every(x=>names.includes(x))&&Array.isArray(half.score)&&half.score.length===2&&half.score.every((n,i)=>number(n)&&n<=m.score[i]);
-  return settleRound(s,c,f,m.score,{mode:'played',matchId:m.matchId,...(changed?{halftime:structuredClone(half)}:{})});
+  const changes=(Array.isArray(m.subs)?m.subs:[]).slice(0,3).flatMap(q=>{
+   const out=c.players.find(p=>p.id===q.outId&&c.lineup.includes(p.id)),incoming=c.players.find(p=>p.id===q.inId&&!c.lineup.includes(p.id));
+   if(!out||!incoming||out.role!==incoming.role||!m.exited?.some(p=>p.id===out.id&&p.team===0)||
+      !m.players?.some(p=>p.id===incoming.id&&p.team===0&&p.entered>0))return [];
+   return [{outId:out.id,inId:incoming.id,out:out.name,in:incoming.name}];
+  });
+  return settleRound(s,c,f,m.score,{mode:'played',matchId:m.matchId,...(changed?{halftime:structuredClone(half)}:{}),...(changes.length?{changes}:{})});
  }
  function simulationChances(s,plan){
   const c=state(s),f=next(s);
