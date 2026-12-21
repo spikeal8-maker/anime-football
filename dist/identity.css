@@ -2014,3 +2014,25 @@ body:has(#root>.story-opening):not(:has(#yard-mobile-nav[aria-expanded=true]))>#
 }
 
 .yard-pair-team-effect{margin:.16rem 0;color:#d0dfc0;font-size:.74rem;line-height:1.2}
+
+/* The first pass stays low; only the second touch lifts the ball off its shadow. */
+@media(prefers-reduced-motion:no-preference){
+ .yard-lineup:not(.yard-short) [data-lineup-shot=layoff] .yard-lineup-ground{animation:yard-layoff-ground var(--yard-final-duration) both}
+ .yard-lineup:not(.yard-short) [data-lineup-shot=layoff] .yard-lineup-alex .yard-anime-ready{animation:cel-ready .66s steps(1,end)}
+ .yard-lineup:not(.yard-short) [data-lineup-shot=layoff] .yard-lineup-alex .yard-anime-windup{animation:cel-windup .66s steps(1,end)}
+ .yard-lineup:not(.yard-short) [data-lineup-shot=layoff] .yard-lineup-alex .yard-anime-contact{animation:cel-contact .66s steps(1,end)}
+ .yard-lineup:not(.yard-short) [data-lineup-shot=layoff] .yard-lineup-alex .yard-anime-follow{animation:cel-follow .66s steps(1,end)}
+ .yard-lineup:not(.yard-short) [data-lineup-shot=layoff] .yard-lineup-friend .yard-anime-sprite{transform-origin:0 23px;animation:yard-layoff-finish .48s .60s ease-in-out both}
+ @keyframes yard-layoff-ground{
+  0%,18%{transform:translate(var(--yard-from-x),var(--yard-from-ground-y))}
+  47%,57%{transform:translate(var(--yard-friend-x),var(--yard-friend-ground-y))}
+  78%{transform:translate(calc(var(--yard-friend-x) * .4),calc(var(--yard-friend-ground-y) * .4));opacity:.38}
+  100%{transform:none;opacity:.62}
+ }
+ @keyframes yard-layoff-finish{
+  0%,100%{transform:none}
+  23%{transform:rotate(-5deg)}
+  36%{transform:rotate(7deg)}
+  69%{transform:rotate(3deg)}
+ }
+}
