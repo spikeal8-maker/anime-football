@@ -76,8 +76,40 @@ function sign(s,id){
  Squad.ensure(s);F.postCoins(s,-q.fee,'Контракт · '+p.name,'market');s.reserve.push(p);
  record(s,o,'in',q.fee);return p;
 }
+function cityTrialLoanOffer(s,id,fixture){
+ const o=find(id),l=s.league;
+ if(!o||!s.campaign?.results?.city||s.campaign.cityTrialLoan||s.pendingMatch||l?.number!==1||signed(s,id)||
+    s.day<o.day||!fixture||fixture.key!=='L1-R'+(l.results.length+1)||fixture.round!==l.results.length+1||
+    Squad.contractCount(s)>=limit||!Number.isSafeInteger(s.coins))return null;
+ const fee=Math.ceil(o.fee*.12);
+ return {fee,fixture:fixture.key,round:fixture.round,ok:s.coins>=fee,name:o.row[1]};
+}
+function takeCityTrialLoan(s,id,fixture){
+ const q=cityTrialLoanOffer(s,id,fixture);if(!q?.ok)return null;
+ const o=find(id),p={...F.profile(o.row),last:s.day,potential:o.potential,cityTrialLoan:q.fixture};
+ Squad.ensure(s);
+ if(F.postCoins(s,-q.fee,'Пробная аренда · '+p.name,'market')!==-q.fee)return null;
+ s.reserve.push(p);
+ s.campaign.cityTrialLoan={id:p.id,name:p.name,fixture:q.fixture,round:q.round,fee:q.fee};
+ F.log(s,p.name+' в заявке до финального свистка тура '+q.round+'.');
+ return p;
+}
+function finishCityTrialLoan(s,m,r){
+ const q=s.campaign?.cityTrialLoan,row=s.league?.results?.at(-1),p=q&&Squad.known(s,q.id);
+ if(!q||q.receipt||p?.cityTrialLoan!==q.fixture||m?.phase!=='FINISHED'||m.official!==true||m.fixture!==q.fixture||
+    r?.id!==m.matchId||r.kind!=='league'||row?.key!==q.fixture||row.matchId!==m.matchId)return null;
+ const played=[...m.players,...(m.exited??[])].some(x=>x.team===0&&x.id===p.id);
+ s.reserve=s.reserve.filter(x=>x.id!==p.id);
+ if(s.selected===p.id)s.selected='P09';
+ if(s.captain===p.id)delete s.captain;
+ if(s.suspensions)delete s.suspensions[p.id];
+ for(const form of Object.keys(Squad.form))Squad.sheet(s,form);
+ q.receipt={matchId:m.matchId,played,stats:played?debutStats(m.playerStats?.[p.id]):{}};
+ F.log(s,p.name+' вернулся в свой клуб после пробного матча.');return q.receipt;
+}
 function exitQuote(s,id){
  const o=find(id);if(!o||!signed(s,id))return null;
+ if(Squad.known(s,id)?.cityTrialLoan)return {ok:false,reason:'Игрок на пробной аренде, его нельзя продать'};
  if(Squad.loaned(s,id))return {ok:false,reason:'Дождись завершения аренды'};
  if(Squad.sheet(s).includes(id))return {ok:false,reason:'Сначала убери игрока из действующего стартового состава'};
  return {ok:true,fee:salePrice(o)};
@@ -95,5 +127,5 @@ function record(s,o,type,fee){
  s.marketHistory=s.marketHistory.slice(0,30);
  F.log(s,(type==='in'?'Подписан ':'Продан ')+o.row[1]+' · '+fee+' ◈');
 }
-return {limit,roster,find,signed,quote,cityShortlist,cityRecruit,recordCityRecruit,cityRecruitDebut,recordCityRecruitDebut,sign,exitQuote,sell};
+return {limit,roster,find,signed,quote,cityShortlist,cityRecruit,recordCityRecruit,cityRecruitDebut,recordCityRecruitDebut,cityTrialLoanOffer,takeCityTrialLoan,finishCityTrialLoan,sign,exitQuote,sell};
 });

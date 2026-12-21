@@ -1772,23 +1772,29 @@ function market(){
  const filter='<div class="market-control"><label for="market-position">Позиция</label><select id="market-position">'+Object.entries(positionNames).map(([k,v])=>'<option value="'+k+'"'+(marketRole===k?' selected':'')+'>'+v+'</option>').join('')+'</select></div>';
  const list=Market.roster.filter(x=>marketRole==='all'||x.row[3]===marketRole).map(x=>{
   const p=F.profile(x.row),mine=Market.signed(s,x.id);
-  return '<article class="market-card"><div class="market-avatar">'+portrait(p)+'</div><div><span class="market-kicker">'+positionNames[p.role]+' · Возраст: '+p.age+'</span><h2>'+p.name+'</h2><div class="market-kicker">Рейтинг '+p.ovr+' · потенциал '+x.potential+'</div><span class="market-price">'+(mine?'В составе':x.fee+' ◈')+'</span></div>'+btn('offer:'+x.id,mine?'Условия продажи':'Отчёт скаута','quiet')+'</article>';
+  return '<article class="market-card"><div class="market-avatar">'+portrait(p)+'</div><div><span class="market-kicker">'+positionNames[p.role]+' · Возраст: '+p.age+'</span><h2>'+p.name+'</h2><div class="market-kicker">Рейтинг '+p.ovr+' · потенциал '+x.potential+'</div><span class="market-price">'+(s.campaign?.cityTrialLoan?.id===x.id&&!s.campaign.cityTrialLoan.receipt?'Пробная аренда':mine?'В составе':x.fee+' ◈')+'</span></div>'+btn('offer:'+x.id,mine?'Условия продажи':'Отчёт скаута','quiet')+'</article>';
  }).join('');
+ const loan=s.campaign?.cityTrialLoan;
+ const trialReceipt=loan?'<p class="road-choice-receipt" data-city-trial-loan><b>'+reportEscape(loan.name)+'</b> · пробный тур '+loan.round+' · '+loan.fee+' ◈. '+
+  (loan.receipt?(loan.receipt.played?'Сыграл и вернулся в свой клуб.':'Не вышел на поле и вернулся в свой клуб.'):'Можно поставить в состав на этот тур.')+'</p>':'';
  const history=(s.marketHistory??[]).slice(0,6);
- root.innerHTML='<div class="row spread subhead"><div><div class="eyebrow">Офис клуба · Атлетик Рэй</div><h1>Трансферы</h1></div><div class="market-balance"><span class="tag">Бюджет <b>'+s.coins+' ◈</b></span><span class="tag">Состав '+Squad.pool(s).length+' / '+Market.limit+'</span></div></div>'+filter+'<div class="market-grid market-players">'+list+'</div>'+(history.length?'<section class="panel market-history"><h2>Журнал клуба</h2><ul>'+history.map(e=>'<li><span>День '+e.day+' · '+(e.type==='in'?'Подписан ':'Продан ')+e.name+'</span><strong>'+(e.type==='in'?'−':'+')+e.fee+' ◈</strong></li>').join('')+'</ul></section>':'');
+ root.innerHTML='<div class="row spread subhead"><div><div class="eyebrow">Офис клуба · Атлетик Рэй</div><h1>Трансферы</h1></div><div class="market-balance"><span class="tag">Бюджет <b>'+s.coins+' ◈</b></span><span class="tag">Состав '+Squad.pool(s).length+' / '+Market.limit+'</span></div></div>'+trialReceipt+filter+'<div class="market-grid market-players">'+list+'</div>'+(history.length?'<section class="panel market-history"><h2>Журнал клуба</h2><ul>'+history.map(e=>'<li><span>День '+e.day+' · '+(e.type==='in'?'Подписан ':'Продан ')+e.name+'</span><strong>'+(e.type==='in'?'−':'+')+e.fee+' ◈</strong></li>').join('')+'</ul></section>':'');
  if(!offerId)return;
  const o=Market.find(offerId);if(!o){offerId=null;return}
  const mine=Market.signed(s,o.id), q=mine?Market.exitQuote(s,o.id):Market.quote(s,o.id),p=mine?Squad.known(s,o.id):F.profile(o.row);
  const candidates=Squad.shape(s).filter(z=>z.role===p.role&&z.id!==p.id).map(z=>z.p), compare=candidates.sort((a,b)=>a.ovr-b.ovr)[0];
  const details='<p class="muted">'+reportEscape(o.note)+'</p><dl class="market-values"><dt>Любит</dt><dd>'+cap(p.like)+'</dd><dt>Не любит</dt><dd>'+cap(p.dislike)+'</dd><dt>Потенциал</dt><dd>'+o.potential+'</dd></dl>'+
   '<p>Матчевый прогноз: <b>'+cap(wx)+'</b>. '+(compare?'Сравнение с '+compare.name+' (стартовый состав).':'')+'</p><ul class="market-compare">'+marketSkills[p.role].map(k=>'<li><span>'+sn[k]+'</span><b>'+fmt(F.skill(p,k,wx))+(compare?' / '+fmt(F.skill(compare,k,wx)):'')+'</b></li>').join('')+'</ul>';
+ const trial=Market.cityTrialLoanOffer(s,o.id,League.next(s));
+ const trialControl=trial?'<p><b>Пробная аренда · '+trial.fee+' ◈.</b> В заявке на тур '+trial.round+'; затем вернётся в свой клуб. Покупки нет.</p>'+
+  (trial.ok?btn('offertrial:'+o.id,'Взять на один тур','quiet'):'<p>Для аренды не хватает '+(trial.fee-s.coins)+' ◈.</p>'):'';
  const total=q.fee??Math.floor(o.fee*.65);
  const contractPath=WorldFinal.path(s)?.selected;
  const budgetNote=!mine&&q.ok&&contractPath?.role==='manager'&&!contractPath.done&&!s.reserve?.some(x=>x.id===contractPath.recruit?.id)?
    '<p>Задача руководителя: '+(s.coins-total>=450?'контракт подойдёт, остаток не меньше 450 ◈.':'контракт не зачтётся, остаток меньше 450 ◈.')+'</p>':'';
  const terms='<footer class="market-final"><div>'+budgetNote+'<p class="market-terms">'+(mine?'Продажа':'Подписание')+' · <b>'+total+' ◈</b></p>'+(q.ok?'<small>Остаток после операции: <b>'+(s.coins+(mine?q.fee:-q.fee)).toLocaleString('ru-RU')+' ◈</b></small>':'<p role="status">'+q.reason+'</p>')+'</div>'+
  (q.ok?btn((mine?'offersell:':'offersign:')+o.id,(mine?'Подтвердить продажу':'Подписать контракт'),'primary'):'')+'</footer>';
- root.insertAdjacentHTML('beforeend','<dialog id="market-contract" aria-labelledby="offer-title"><div class="market-sheet"><header class="market-sheet-head"><div><span class="eyebrow">'+(mine?'Контракт клуба':'Отчёт скаута')+'</span><h2 id="offer-title">'+p.name+'</h2></div><button type="button" class="quiet" data-action="offercancel" autofocus>Закрыть</button></header><div class="market-sheet-detail" tabindex="0" role="region" aria-label="Отчёт и сравнение">'+details+'</div>'+terms+'</div></dialog>');
+ root.insertAdjacentHTML('beforeend','<dialog id="market-contract" aria-labelledby="offer-title"><div class="market-sheet"><header class="market-sheet-head"><div><span class="eyebrow">'+(mine?'Контракт клуба':'Отчёт скаута')+'</span><h2 id="offer-title">'+p.name+'</h2></div><button type="button" class="quiet" data-action="offercancel" autofocus>Закрыть</button></header><div class="market-sheet-detail" tabindex="0" role="region" aria-label="Отчёт и сравнение">'+details+trialControl+'</div>'+terms+'</div></dialog>');
  const dialog=$('#market-contract');dialog.addEventListener('cancel',()=>{offerId=null;dialog.remove();root.querySelector('[data-action="offer:'+o.id+'"]')?.focus()});dialog.showModal();
 }
 const academyIcons={
@@ -2267,6 +2273,7 @@ function finalizeMatch(g){
    if(report?.kind==='district'){Story.settleOpenDistrict(next,report);Story.settleAudition(next,report);}
    if(report?.kind==='league'){Academy.settleYardDebut(next,match,report);Story.settleCityAcademy(next,report,terminal);WorldFinal.settlePath(next,report);WorldFinal.settleManager(next,match,report);WorldFinal.settleCoach(next,match,report);WorldFinal.settleMentorTrack(next,report);}
    if(report&&match.official===true&&next.league?.results?.at(-1)?.matchId===report.id)PairDrill.followup(next,report);
+   if(report?.kind==='league')Market.finishCityTrialLoan(next,match,report);
    return reward+(report?.kind==='league'?Story.settleCitySponsor(next,match,report):0);
   });
   if(!matchWrite(false))return null;
@@ -4285,6 +4292,12 @@ if(k==='scoutenroll'&&candidate===v){
 if(k==='marketrole'&&Object.hasOwn(positionNames,v)){marketRole=v;render();return}
 if(k==='offer'&&Market.find(v)){offerId=v;render();return}
 if(k==='offercancel'){const trigger=offerId;offerId=null;$('#market-contract')?.close();$('#market-contract')?.remove();root.querySelector('[data-action="offer:'+trigger+'"]')?.focus();return}
+if(k==='offertrial'&&tab==='market'&&offerId===v&&!MatchSave.read(s)&&!TurnView.active()){
+ const next=structuredClone(s),p=Market.takeCityTrialLoan(next,v,League.next(next));
+ if(p&&save(next)){s=next;offerId=null;render();toast(p.name+' в запасе на один тур. Добавь его в старт или выпусти со скамейки.');}
+ else toast('Пробная аренда не оформлена. Бюджет не изменился.');
+ return;
+}
 if((k==='offersign'||k==='offersell')&&tab==='market'&&offerId===v){
  const next=structuredClone(s),entry=k==='offersign'?Market.sign(next,v):Market.sell(next,v);
  if(entry&&k==='offersign'){Market.recordCityRecruit(next,entry,'market');WorldFinal.managerRecruit(next,entry,'market');}

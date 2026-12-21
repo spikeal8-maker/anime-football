@@ -129,7 +129,7 @@
   const c=state(s);if(!c||c.loan||s.pendingMatch||!next(s))return [];
   Squad.ensure(s);const slots=Squad.sheet(s),pool=Squad.pool(s);
   const recalled=c.loanRecalls?.season===season(c)&&Array.isArray(c.loanRecalls.ids)?c.loanRecalls.ids:[];
-  return s.reserve.filter(p=>!recalled.includes(p.id)&&Object.hasOwn(rolesRu,p.role)&&!slots.includes(p.id)&&!F.inRehab(p,s.day)&&!Squad.suspension(s,p.id)&&
+  return s.reserve.filter(p=>!p.cityTrialLoan&&!recalled.includes(p.id)&&Object.hasOwn(rolesRu,p.role)&&!slots.includes(p.id)&&!F.inRehab(p,s.day)&&!Squad.suspension(s,p.id)&&
    p.networkPlayedDay!==s.day&&pool.filter(x=>x.role===p.role).length>Math.max(...Object.values(Squad.form).map(f=>f.slots.filter(y=>y.role===p.role).length))&&
    !c.players.some(x=>x.id===p.id));
  }
