@@ -244,16 +244,20 @@
  function fieldClock(state){
   return 'Тайм '+state.half+' · '+(state.coop?'Раунд ':'Ход ')+displayedTurn(state.turn,state.coop)+'/'+(state.coop?state.limit/2:state.limit);
  }
- function fieldTackleCandidate(players,actor,owner){
-  if(!actor||!owner||actor.side===owner.side||gap(actor,owner)<=2.15)return null;
-  return players.filter(p=>p.side===actor.side&&gap(p,owner)<=2.15)
+ function fieldTakeAllowed(actor,owner,quote){
+  if(!actor||!owner||actor.side===owner.side)return false;
+  return quote?.owner===owner.id&&Array.isArray(quote.eligible)?quote.eligible.includes(actor.id):gap(actor,owner)<=2.15;
+ }
+ function fieldTackleCandidate(players,actor,owner,quote){
+  if(!actor||!owner||actor.side===owner.side||fieldTakeAllowed(actor,owner,quote))return null;
+  return players.filter(p=>p.side===actor.side&&fieldTakeAllowed(p,owner,quote))
    .sort((a,b)=>gap(a,owner)-gap(b,owner)||a.id-b.id)[0]??null;
  }
  function fieldDecision({allowed,ours,withRivals,fieldLength,actor,owner,take,pass,nearby}){
   if(!allowed||!actor||!owner)return '';
   if(ours)return '№'+owner.number+' с мячом. '+(fieldLength<=6?(pass?'Можно пробить или отдать пас.':'Можно пробить; адресата паса рядом нет.'):(pass?'Для удара подойди ближе или отдай пас.':'Для удара подойди ближе. Адресата паса рядом нет.'));
   if(!withRivals)return 'Мяч у своего №'+owner.number+'.';
-  return 'Мяч у соперника №'+owner.number+'. '+(take?'Отбор доступен.':nearby?'Товарищ уже в радиусе отбора.':'Подведи защитника ближе для отбора.');
+  return 'Мяч у соперника №'+owner.number+'. '+(take?'Отбор заберёт мяч, если позиция не изменилась.':nearby?'Товарищ уже в радиусе отбора.':'Подведи защитника ближе для отбора.');
  }
  function fieldFinal(state){
   if(!state?.done||!state.joined||!Array.isArray(state.score)||state.score.length!==2||
@@ -461,9 +465,9 @@
    b.disabled=!allowed||blocked;
    b.title=allowed&&blocked?'Край поля или занятая позиция':rangeSteps.includes(b.dataset.move)?'Шаг на дистанцию удара':tackleSteps.includes(b.dataset.move)?'Шаг на дистанцию отбора':'';
   }
-  $('take').disabled=!allowed||!withRivals||gap(actor,owner)>2.15;
+  $('take').disabled=!allowed||!withRivals||!fieldTakeAllowed(actor,owner,v.takePreview);
   const passOptions=players.filter(p=>p.id!==actor.id&&gap(p,actor)<=8.1);
-  const cover=allowed&&withRivals?fieldTackleCandidate(players,actor,owner):null;
+  const cover=allowed&&withRivals?fieldTackleCandidate(players,actor,owner,v.takePreview):null;
   const decision=$('field-decision'),tip=fieldDecision({allowed,ours,withRivals,fieldLength,actor,owner,take:!$('take').disabled,pass:passOptions.length>0,nearby:!!cover});
   const ownerChoice=$('field-select-owner');
   ownerChoice.hidden=!(allowed&&!ours&&!withRivals||cover);
@@ -920,7 +924,7 @@
  function selectTackleCandidate(state,actor,target,redraw){
   if(!state?.joined||state.done||state.side!==state.sideToAct||actor.disabled)return false;
   const player=state.players.find(p=>String(p.id)===actor.value&&p.side===fieldTeam(state));
-  const owner=state.players.find(p=>p.id===state.owner),picked=fieldTackleCandidate(state.players,player,owner);
+  const owner=state.players.find(p=>p.id===state.owner),picked=fieldTackleCandidate(state.players,player,owner,state.takePreview);
   if(!picked||!Array.from(actor.options).some(p=>p.value===String(picked.id)))return false;
   actor.value=String(picked.id);target.value='0';redraw();actor.focus();return true;
  }

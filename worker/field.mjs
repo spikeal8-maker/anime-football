@@ -45,6 +45,15 @@ function fieldShot(z,a,lane){
  const chance=fClamp(.86-distance*.055-(closed?.34:0)-(covered?.28:0)+Math.min(.11,Math.abs(keeper.x-edge)*.025),.08,.91);
  return {chance,closed,covered,keeper,blocker};
 }
+function fieldMayTake(a,owner){
+ return !!a&&!!owner&&a.side!==owner.side&&fDistance(a,owner)<=2.15;
+}
+function fieldTakePreview(z,seat,activeSeat){
+ if(!z.join||z.done||seat!==activeSeat)return null;
+ const owner=z.players.find(p=>p.id===z.owner),team=z.coop?0:seat;
+ if(!owner||owner.side===team)return null;
+ return {owner:owner.id,eligible:z.players.filter(p=>p.side===team&&fieldMayTake(p,owner)).map(p=>p.id)};
+}
 function fieldShotPreview(z,seat,activeSeat){
  if(!z.join||z.done||seat!==activeSeat)return null;
  const actor=z.players.find(p=>p.id===z.owner&&p.side===(z.coop?0:seat));
@@ -75,7 +84,7 @@ function submitField(z,side,c){
   if(stat){stat.passes++;if(passCompleted)stat.completedPasses++;}
   z.owner=blocker?.id??b.id;z.last=blocker?'Перехват: '+fieldPlayerName(z,blocker)+' забрал пас от '+fieldPlayerName(z,a)+'.':'Пас в ноги: '+fieldTeamName(z,side)+' №'+a.number+' → №'+b.number+'.';
  }else if(c.action==='take'){
-  if(owner.side===side||fDistance(a,owner)>2.15)return false;
+  if(!fieldMayTake(a,owner))return false;
   if(stat)stat.tackles++;
   z.owner=a.id;z.last='Отбор: '+fieldPlayerName(z,a)+' забрал мяч у '+fieldPlayerName(z,owner)+'.';
  }else if(c.action==='shot'){
