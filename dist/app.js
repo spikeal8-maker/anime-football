@@ -559,12 +559,15 @@ function career(){
   const open=s.campaign.route==='open'&&roadPlay.districtKey==='D-G1'?
    '<p class="road-choice-receipt"><b>Задача открытой тренировки:</b> отдай героем точный пас двум разным партнёрам. Если получится, оба выйдут увереннее в следующий тур.</p>':'';
   const achieved=roadPlay.districtKey==='D-G2'?MatchReport.districtOpenArchive(s):null;
+  const missed=Story.openDistrictMiss(s,roadPlay,report);
+  const openMiss=missed?'<p class="road-choice-receipt"><b>Открытая тренировка: '+missed.count+'/2 партнёров.</b> '+
+   (missed.receiver?'Точный пас принял '+reportEscape(missed.receiver)+'. ':'')+'Бонуса уверенности нет, но команда играет второй тур.</p>':'';
   const ready=achieved&&achieved.report.id===previous?.matchId?
    '<p class="road-choice-receipt"><b>Двое получили мяч в первом туре:</b> '+achieved.targets.map(x=>reportEscape(x.name)+' · уверенность '+fmt(x.before)+' → '+fmt(x.after)).join('; ')+'.</p>':'';
   const read=MatchReport.districtOpponentRead(s,roadPlay);
   const signal=read?'<p class="road-choice-receipt"><b>Соперник разобрал первый матч.</b> '+read.count+' из '+read.total+
    (read.kind==='short'?' точных передач были короткими. Теперь он поднимает прессинг.':' точных передач шли на ход или навесом. Теперь он садится глубже.')+'</p>':'';
-  root.innerHTML=(roadPlay.districtKey==='D-G1'?openingFrame(districtScene):districtScene)+open+ready+signal+districtResetCard(roadPlay)+(ready&&!waiting?btn('openDistrictOpenReport','Два паса в протоколе','quiet'):'')+
+  root.innerHTML=(roadPlay.districtKey==='D-G1'?openingFrame(districtScene):districtScene)+open+ready+openMiss+signal+districtResetCard(roadPlay)+(ready&&!waiting?btn('openDistrictOpenReport','Два паса в протоколе','quiet'):'')+
    '<details class="yard-district-more"><summary>Таблица и результаты</summary>'+districtCard()+'</details>';mountPracticeArt();return;
  }
  if(!waiting&&['city','city-debut'].includes(roadState)){

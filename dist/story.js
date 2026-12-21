@@ -111,8 +111,8 @@ const road=[
  {id:'owner',title:'Два клуба, одна идея',brief:'Первый клуб остаётся дома. Второй приходится выкупать и поднимать: свой состав, бюджет и тренер. Дальше — сеть клубов и выпускники общей академии.'}
 ];
 const routes={
- open:{title:'Открыть тренировки для двора',effect:{bond:8,mot:5},result:'Команда открыла тренировку для двора и готовится к первой районной игре.'},
- trial:{title:'Договориться о просмотре',effect:{conf:8,focus:5,energy:-5},result:'Алекс договорился, чтобы тренер посмотрел первую районную игру. Подготовка придала ему уверенности, но отняла силы.'}
+ open:{title:'Открыть тренировки для двора',firstTask:'В первом туре ищи двух разных партнёров под пас. Оба получат уверенность к следующей игре.',effect:{bond:8,mot:5},result:'Команда открыла тренировку для двора и готовится к первой районной игре.'},
+ trial:{title:'Договориться о просмотре',firstTask:'В первом туре тренер смотрит, заметишь ли ты хотя бы одного открывшегося партнёра. Счёт для этой задачи не важен.',effect:{conf:8,focus:5,energy:-5},result:'Алекс договорился, чтобы тренер посмотрел первую районную игру. Подготовка придала ему уверенности, но отняла силы.'}
 };
 const soloTargets=['left','right','middle'], soloLabels={left:'левый угол',middle:'центр',right:'правый угол'};
 const invites={
@@ -1031,6 +1031,15 @@ function openDistrictObjective(s,g){
  const count=openDistrictPasses(s,g.timeline).length;
  return count===2?'Открытая тренировка: два разных партнёра получили твои передачи':'Открытая тренировка: отдай точный пас двум разным партнёрам · '+count+'/2';
 }
+function openDistrictMiss(s,fixture,report){
+ const first=districtPrevious(s,fixture),record=s.campaign?.district?.group?.[0];
+ if(s.campaign?.route!=='open'||fixture?.districtKey!=='D-G2'||record?.key!=='D-G1'||record.matchId!==first?.matchId||
+   !first.matchId||report?.id!==first.matchId||report.kind!=='district'||report.districtKey!=='D-G1'||
+   report.partial!==false||report.opponent!==first.opponent||report.day!==record.day||!Array.isArray(report.turns)||!report.turns.length||
+   !Array.isArray(report.score)||report.score.length!==2||!first.score.every((v,i)=>v===report.score[i]))return null;
+ const touched=openDistrictPasses(s,report.turns);
+ return touched.length<2?{count:touched.length,receiver:touched[0]?.name??null}:null;
+}
 function settleOpenDistrict(s,report){
  const c=s.campaign,first=c?.district?.group?.[0];
  if(c?.route!=='open'||c.openDistrict||first?.key!=='D-G1'||report?.kind!=='district'||report.districtKey!=='D-G1'||report.partial===true||
@@ -1110,5 +1119,5 @@ function recordRoad(s,m){
  F.log(s,id==='yard'?'Дворовой матч сыгран. Пора выбрать, что делать с командой.':'Кубок районов сыгран. Начинается путь городского клуба.');
  return true;
 }
-return {chapters,find,entry,hero,normalizeHeroName,heroAlias,nameHero,heroCopy,status,next,chapterProgress,effects,choicePreview,choose,callback,road,routes,beginRoad,prepareRoadIntro,firstBalls,pickFirstBall,pumpFirstBall,yardBallReceipt,deferYardBallReceipt,dismissYardBallReceipt,borrowedBallReturn,yardMatchBall,giveBackBall,roadStage,roadFixture,chooseRoad,roadRouteText,roadRoutePreview,openDistrictObjective,settleOpenDistrict,auditionPlans,auditionChoice,pickAudition,auditionObjective,settleAudition,auditionArchive,recordRoad,soloTargets,soloLabels,soloChallenge,soloReading,soloWind,soloGoalLanes,soloShot,soloMastery,applySoloMastery,savedSoloShot,soloShotLayout,invites,invitePreview,inviteRoad,cityRoutes,cityGearPreview,cityDecision,cityDebutTask,cityDebutObjective,cityDebutPlans,cityDebutPlan,pickCityDebutPlan,applyCityDebutPlan,recordCity,cityDebrief,cityTrialProgress,cityRoleObjective,cityMatchObjective,cityRoleMilestones,cityMatchCredit,recordCityTraining,recordCityFollowup,cityTrainingBoost,matchCityTraining,stationFixture,awayPrepPlans,awayPrep,pickAwayPrep,applyAwayPrep,nationalEntry,friendPrep,helpFriend,pairScene,savedPairPass,pairChoice,pairFinishNote,pairReceipt,yardTrainingLink,yardSupport,yardFinishDrill,settleYardLink,yardLinkGrowth,yardCaptains,yardRoles,yardRoleGoal,yardRoleProgress,yardRoleReview,yardRecruits,yardRecruitPreview,yardCaptainChoices,pickYard,canReviseYardRole,reviseYardRole,reviseYardCaptain,yardDebrief,pickYardDebrief,yardNet,tieYardNet,applyYardSetup,districtSaveValid,districtTable,districtQualification,districtCalendar,districtArrival,districtResetPlans,districtReset,pickDistrictReset,applyDistrictReset,districtOpeningPreview,districtPrevious,districtNext,districtFinish};
+return {chapters,find,entry,hero,normalizeHeroName,heroAlias,nameHero,heroCopy,status,next,chapterProgress,effects,choicePreview,choose,callback,road,routes,beginRoad,prepareRoadIntro,firstBalls,pickFirstBall,pumpFirstBall,yardBallReceipt,deferYardBallReceipt,dismissYardBallReceipt,borrowedBallReturn,yardMatchBall,giveBackBall,roadStage,roadFixture,chooseRoad,roadRouteText,roadRoutePreview,openDistrictObjective,openDistrictMiss,settleOpenDistrict,auditionPlans,auditionChoice,pickAudition,auditionObjective,settleAudition,auditionArchive,recordRoad,soloTargets,soloLabels,soloChallenge,soloReading,soloWind,soloGoalLanes,soloShot,soloMastery,applySoloMastery,savedSoloShot,soloShotLayout,invites,invitePreview,inviteRoad,cityRoutes,cityGearPreview,cityDecision,cityDebutTask,cityDebutObjective,cityDebutPlans,cityDebutPlan,pickCityDebutPlan,applyCityDebutPlan,recordCity,cityDebrief,cityTrialProgress,cityRoleObjective,cityMatchObjective,cityRoleMilestones,cityMatchCredit,recordCityTraining,recordCityFollowup,cityTrainingBoost,matchCityTraining,stationFixture,awayPrepPlans,awayPrep,pickAwayPrep,applyAwayPrep,nationalEntry,friendPrep,helpFriend,pairScene,savedPairPass,pairChoice,pairFinishNote,pairReceipt,yardTrainingLink,yardSupport,yardFinishDrill,settleYardLink,yardLinkGrowth,yardCaptains,yardRoles,yardRoleGoal,yardRoleProgress,yardRoleReview,yardRecruits,yardRecruitPreview,yardCaptainChoices,pickYard,canReviseYardRole,reviseYardRole,reviseYardCaptain,yardDebrief,pickYardDebrief,yardNet,tieYardNet,applyYardSetup,districtSaveValid,districtTable,districtQualification,districtCalendar,districtArrival,districtResetPlans,districtReset,pickDistrictReset,applyDistrictReset,districtOpeningPreview,districtPrevious,districtNext,districtFinish};
 });

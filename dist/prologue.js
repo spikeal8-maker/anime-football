@@ -659,7 +659,7 @@ window.YardPrologue=(()=>{
    const items=Object.entries(routePreview?.[id]??{}).filter(([k,v])=>Object.hasOwn(effectsLabel,k)&&Number.isFinite(v)&&v!==0);
    const effects=items.map(([k,v])=>'<span>'+effectsLabel[k]+' '+(v>0?'+':'−')+Math.abs(v).toLocaleString('ru-RU',{maximumFractionDigits:1})+'</span>');
    const hint=routePreview&&routePreview[id]?(effects.length?effects.join(''):'<span>Показатели уже на пределе</span>'):'';
-   return '<button type="button" data-action="roadChoice:'+id+'" title="'+routes[id].title+'">'+icons[icon]+'<span><b>'+title+'</b><small class="yard-route-story">'+routeStory[id]+'</small>'+(hint?'<small class="yard-route-effects">'+hint+'</small>':'')+'</span></button>';
+   return '<button type="button" data-action="roadChoice:'+id+'" title="'+routes[id].title+'">'+icons[icon]+'<span><b>'+title+'</b><small class="yard-route-story">'+routeStory[id]+'</small>'+(routes[id].firstTask?'<small class="yard-route-story">'+escapeText(routes[id].firstTask)+'</small>':'')+(hint?'<small class="yard-route-effects">'+hint+'</small>':'')+'</span></button>';
   };
   const score=result.score,win=score[0]>score[1],draw=score[0]===score[1],tone=win?'win':draw?'draw':'loss';
 
