@@ -170,7 +170,7 @@ function playOpeningPass(){
   const saved=Story.openingBallReturn(s),returned=saved?.lines?.[saved.selected],play=animatedOpeningReturn===saved?.selected&&returned;
   YardPrologue.mountOpeningPass(root.querySelector('[data-opening-pass]'),prefs.lite||yardMotionReduced(prefs)||!!returned&&!play,kind=>{
    if(openingStep!==1||document.hidden)return;
-   if(play&&kind==='pass')Presentation.play('touch',prefs.volume,()=>openingStep===1&&!document.hidden);
+   if(play)Presentation.play(kind==='trap'?'ballHandoff':'touch',prefs.volume,()=>openingStep===1&&!document.hidden);
    else if(openingNarrator?.reading()||openingPlaying&&openingAudioState==='playing')openingMusic.openingContact?.(kind);
   },play?returned:null);
   animatedOpeningReturn=null;
@@ -184,6 +184,9 @@ function preserveOpeningFrame(markup,step,host,doc){
  const nextCopy=draft.content.querySelector('.story-opening-copy');
  if(!nextCopy)return false;
  copy.replaceWith(nextCopy);
+ const targets=frame.querySelector('.opening-pass-targets'),nextTargets=draft.content.querySelector('.opening-pass-targets');
+ if(!targets&&nextTargets)frame.append(nextTargets);
+ if(targets&&!nextTargets)targets.remove();
  const replay=frame.querySelector('[data-action="replayOpeningPass"]'),nextReplay=draft.content.querySelector('[data-action="replayOpeningPass"]');
  if(!replay&&nextReplay){
   const canvas=frame.querySelector('[data-opening-pass]');

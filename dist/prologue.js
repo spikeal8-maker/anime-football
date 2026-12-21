@@ -180,18 +180,19 @@ window.YardPrologue=(()=>{
   if(previous<.66&&now>=.66&&now<.86)return 'pass';
   return null;
  }
- const openingReturnContact=.24;
+ const openingReturnContact=.24,openingReturnArrive=1.02;
  function openingReturnFrame(sec,end){
   const t=Math.max(0,Number(sec)||0),u=Math.max(0,Math.min(1,(t-openingReturnContact)/.78)),v=1-(1-u)**1.55;
   const windup=t<openingReturnContact,contact=!windup&&t<openingReturnContact+.14;
   // Same left-facing teal character in all three frames; the extended boot points at the ball.
-  return {red:end.received&&u>.88?0:4,teal:windup?2:contact?3:5,
+  return {red:end.received&&t>=.94?(t<1.17?1:0):4,teal:windup?2:contact?3:5,
    tealLean:windup?5*Math.sin(Math.PI*t/openingReturnContact):contact?0:-Math.max(0,4-12*(t-openingReturnContact-.14)),
-   contact,done:u>=1,dust:Math.max(0,1-(t-openingReturnContact)*4)*(windup?0:1),
+   contact,done:t>=(end.received?1.19:openingReturnArrive),dust:Math.max(0,1-(t-openingReturnContact)*4)*(windup?0:1),
    ball:{x:604+(end.x-604)*v,y:397+(end.y-397)*v,angle:-11*v}};
  }
- function openingReturnCue(last,now){
-  return last<openingReturnContact&&now>=openingReturnContact&&now-openingReturnContact<.18?'pass':null;
+ function openingReturnCue(last,now,end){
+  if(last<openingReturnContact&&now>=openingReturnContact&&now-openingReturnContact<.18)return 'pass';
+  return end?.received&&last<openingReturnArrive&&now>=openingReturnArrive&&now-openingReturnArrive<.16?'trap':null;
  }
  const openingPassReplays=new WeakMap();
  function replayOpeningPass(canvas){
@@ -234,7 +235,7 @@ window.YardPrologue=(()=>{
     if(document.hidden){pause();return;}
     start??=ts;
     const elapsed=(ts-start)/1000,f=returned?openingReturnFrame(elapsed,returned):openingPassFrame(elapsed),b=f.ball,
-      cue=returned?openingReturnCue(last,elapsed):openingPassCue(last,elapsed);
+      cue=returned?openingReturnCue(last,elapsed,returned):openingPassCue(last,elapsed);
     last=elapsed;
     if(cue&&typeof onContact==='function')onContact(cue);
     c.drawImage(back,0,0,960,540);
@@ -293,6 +294,19 @@ window.YardPrologue=(()=>{
     return '<button type="button" data-action="homeTouch:'+id+'"><span aria-hidden="true">'+arrow+'</span><span>'+title+'</span></button>';
    }).join('')+'</div>')+'</div><p class="home-touch-feedback" role="status">'+res+'</p></section>';
  }
+ function openingFieldTargets(returnPass){
+  if(!returnPass?.lines||returnPass.lines[returnPass.selected]?.received)return '';
+  const choices=[['partner','Игрок',-39],['line','Бровка',-35]];
+  return '<svg class="opening-pass-targets" viewBox="0 0 960 540" preserveAspectRatio="xMidYMid slice" aria-hidden="true">'+choices.map(([id,label,dy])=>{
+   const line=returnPass.lines[id];if(!line||id===returnPass.selected)return '';
+   const tone=id==='partner'?'partner':'sideline',x=line.x,y=line.y;
+   return '<g data-action="openingBallReturn:'+id+'" class="opening-pass-target '+tone+'">'+
+    '<path d="M604 397L'+x+' '+y+'" stroke-dasharray="7 8" stroke-width="2.5"/>'+
+    '<circle cx="'+x+'" cy="'+y+'" r="20" stroke-width="3"/><circle cx="'+x+'" cy="'+y+'" r="8" stroke-width="2"/>'+
+    '<text x="'+x+'" y="'+(y+dy)+'" text-anchor="middle">'+label+'</text>'+
+    '<rect class="opening-target-hit" x="'+(x-60)+'" y="'+(y-60)+'" width="120" height="114" rx="20" fill="transparent"/></g>';
+  }).join('')+'</svg>';
+ }
  function opening(coins,choices,step,playing,audioState,volume=0,name=null,draft=null,home=null,homeMotion=false,intention=null,returnPass=null){
   const selected=intention?.options&&Object.hasOwn(intention.options,intention.selected??'')?intention.options[intention.selected]:null;
   const reply=intention?.options?'<div class="opening-yard-answer" aria-label="Зачем тебе этот матч?"><p><b>Для чего ты хочешь сыграть?</b></p><div role="group" aria-label="Выбрать цель">'+Object.entries(intention.options).map(([id,x])=>
@@ -312,13 +326,13 @@ window.YardPrologue=(()=>{
   const replay=playable&&!playing?'<button type="button" hidden class="story-opening-replay" data-action="replayOpeningPass" aria-label="Повторить передачу" title="Повторить передачу">'+icons.replay+'</button>':'';
   const play=returnPass?.selected&&returnPass?.lines?.[returnPass.selected];
   const returnControls=i===1&&!playing&&returnPass?'<div class="opening-return-controls" aria-label="Вернуть мяч">'+
-   '<p role="status">'+(play?(play.received?'Игрок принял пас: «Спасибо! В следующий раз сыграешь с нами?»':'Мяч ушёл к бровке, не к игроку. Можно попробовать ещё раз или пойти за своим мячом.'):'Мяч у тебя. Игрок слева ждёт передачу.')+'</p>'+
+   '<p role="status">'+(play?(play.received?'Игрок принял пас: «Спасибо! В следующий раз сыграешь с нами?»':'Мяч ушёл к бровке, не к игроку. Можно попробовать ещё раз или пойти за своим мячом.'):'Мяч у тебя. Нажми на игрока на поле или выбери передачу ниже.')+'</p>'+
    (!play?.received?'<div class="story-opening-controls">'+Object.entries(returnPass.lines).filter(([id])=>id!==returnPass.selected).map(([id,line])=>
     '<button type="button" class="story-opening-sound" data-action="openingBallReturn:'+id+'">'+escapeText(line.label)+'</button>').join('')+'</div>':'')+'</div>':'';
   const fallback=i===1&&play?'<svg class="opening-return-fallback" viewBox="0 0 960 540" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M604 397 L'+play.x+' '+play.y+'" fill="none" stroke="#f8dfa1" stroke-width="4" stroke-dasharray="9 9"/><circle cx="'+play.x+'" cy="'+play.y+'" r="13" fill="#f3deb0" stroke="#3b372b" stroke-width="4"/></svg>':'';
   const poster=i===1?'<aside class="opening-yard-poster" aria-label="Объявление у поля"><b>Что будет с площадкой?</b><small>Расписание решим после дерби</small></aside>':'';
   return '<section class="story-opening" data-opening-frame data-opening-step="'+i+'" aria-labelledby="opening-title">'+
-   '<div class="story-opening-frame">'+backdrop+picture+motion+'<div class="story-opening-scrim" aria-hidden="true"></div><div class="story-opening-kicker" aria-hidden="true"><span>RISING STARS</span><b>ГЛАВА 01 / ДВОР</b></div>'+poster+fallback+replay+'</div>'+
+   '<div class="story-opening-frame">'+backdrop+picture+motion+'<div class="story-opening-scrim" aria-hidden="true"></div><div class="story-opening-kicker" aria-hidden="true"><span>RISING STARS</span><b>ГЛАВА 01 / ДВОР</b></div>'+poster+fallback+(i===1&&!playing?openingFieldTargets(returnPass):'')+replay+'</div>'+
    '<div class="story-opening-copy"><div class="story-opening-line"><span>'+beat[0]+'</span><span aria-label="Сцена '+(i+1)+' из 3">'+(i+1)+' / 3</span></div>'+
    '<h1 id="opening-title" tabindex="-1">'+beat[1]+'</h1><p>'+escapeText(openingBeatLine(i,name))+'</p>'+(i===0&&!playing?homeTouchBoard(home,homeMotion):'')+(ready&&home?.last?.hit?'<p class="home-touch-bridge">Дома получилось. Теперь нужен настоящий мяч, чтобы сыграть с другом.</p>':'')+
    (beat[4]?'<p class="story-opening-dialogue"><strong>'+beat[3]+'</strong><span>«'+beat[4]+'»</span></p>':'')+
