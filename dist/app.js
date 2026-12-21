@@ -2793,7 +2793,10 @@ if(['pickFirstBall','pumpFirstBall'].includes(k)&&tab==='career'&&!MatchSave.rea
  const changed=k==='pickFirstBall'?Story.pickFirstBall(next,v):Story.pumpFirstBall(next);
  if(changed){
   Story.deferYardBallReceipt(next);
-  if(save(next)){stopOpening();openingNameDraft=null;s=next;yardBallArrival=k==='pickFirstBall'&&v==='repair'?v:null;render();$('[data-action="pumpFirstBall"], [data-action="leaveYardRoute"], .yard-aim-pick, .road-target')?.focus({preventScroll:true});}
+  if(save(next)){stopOpening();openingNameDraft=null;s=next;yardBallArrival=k==='pickFirstBall'&&v==='repair'?v:null;render();
+   const route=k==='pumpFirstBall'?'repair':v;
+   Presentation.firstBallSound(k,route,Presentation.read(s).volume,()=>tab==='career'&&s===next&&!document.hidden&&Story.yardBallReceipt(s)===route);
+   $('[data-action="pumpFirstBall"], [data-action="leaveYardRoute"], .yard-aim-pick, .road-target')?.focus({preventScroll:true});}
   else toast('Выбор не сохранился. Попробуй ещё раз.');
  }return;
 }

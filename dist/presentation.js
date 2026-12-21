@@ -2,6 +2,9 @@
  const tones={
   boot:[['triangle',102,52,.06,0,.30],['sine',63,39,.043,.008,.16]],
   touch:[['triangle',145,65,.11,0,.7]],
+  ballHandoff:[['triangle',132,62,.085,0,.38],['sine',69,45,.11,.012,.23]],
+  ballMarket:[['sine',1050,720,.09,0,.16],['triangle',132,62,.10,.17,.35]],
+  ballPump:[['triangle',188,109,.13,0,.12],['triangle',170,94,.14,.18,.14],['sine',115,53,.12,.35,.27]],
   net:[['triangle',218,143,.12,0,.24],['sine',132,77,.08,.032,.21]],
   glove:[['triangle',104,49,.075,0,.24],['sine',70,43,.06,.008,.19]],
   shot:[['triangle',190,53,.17,0,.85],['sine',90,45,.11,.015,.42]],
@@ -43,6 +46,12 @@
    if(context.state==='running')render();else context.resume().then(render,()=>{});
    return true;
   }catch(_){return false;}
+ }
+ function firstBallSound(action,route,volume,current,emit=play){
+  if(!values.includes(volume)||!volume||!current())return false;
+  const cue=action==='pumpFirstBall'&&route==='repair'?'ballPump':action==='pickFirstBall'&&route==='buy'?'ballMarket':
+   action==='pickFirstBall'&&route==='borrow'?'ballHandoff':null;
+  return cue?emit(cue,volume,current):false;
  }
  const yardBeats=Object.freeze([Object.freeze(['touch',1170]),Object.freeze(['touch',3218]),Object.freeze(['touch',5324]),Object.freeze(['shot',6120])]);
  function unlockEffects(){
@@ -129,5 +138,5 @@
  function graphics(lite,dpr){
   return {dpr:lite?1:Math.max(1,Math.min(2,dpr||1)),crowd:!lite,grass:!lite,weather:!lite,cinema:!lite};
  }
- return {values,practiceTempos,read,setting,practiceElapsed,cue,play,unlockEffects,yardReplaySound,yardShotSound,playWeather,stopWeather,graphics,contrastColors,marker,goalChanges,offlineStatus};
+ return {values,practiceTempos,read,setting,practiceElapsed,cue,play,firstBallSound,unlockEffects,yardReplaySound,yardShotSound,playWeather,stopWeather,graphics,contrastColors,marker,goalChanges,offlineStatus};
 });
