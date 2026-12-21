@@ -365,7 +365,7 @@ window.YardPrologue=(()=>{
    squad('theo','Тео',theoX,theoY,'#77b2b0',midfield?'forward':'midfield')+squad('ren','Рен',298,270,'#db765d','forward')+(friend==='leo'?squad('leo','Лео',341,226,'#b9a0dc','midfield'):'')+
    squad(chosen==='dan'?'nikita':'kai',chosen==='dan'?'Никита':'Кай',162,217,chosen==='dan'?'#a88cc3':'#e2ad65','keeper')+
    squad(chosen==='kai'?'sasha':'dan',chosen==='kai'?'Саша':'Дан',204,246,chosen==='kai'?'#b5a86e':'#81b882','defender')+'</g>'+
-   '<g class="yard-enter-rivals">'+player(431,234,'#e4836a','yard-enter-rival','',false,'rival-a')+player(480,223,'#be626b','yard-enter-rival','',false,'rival-b')+'</g>'+
+   '<g class="yard-enter-rivals"><g class="yard-rival-lane">'+player(431,234,'#e4836a','yard-enter-rival','',false,'rival-a')+'</g><g class="yard-rival-lane">'+player(480,223,'#be626b','yard-enter-rival','',false,'rival-b')+'</g></g>'+
    '<g transform="translate('+(alexX+13)+' '+(alexY+15)+')"><g class="yard-enter-ball"'+(matchBall?' data-yard-match-ball="'+matchBall+'"':'')+'>'+ballFace+teamTrim+'</g></g>'+
    '<path class="yard-enter-light" d="M105 175 282 258 135 314 75 180Z" fill="#f3c789" opacity=".10"/>';
   const sky=yardForecast(weather,effects);

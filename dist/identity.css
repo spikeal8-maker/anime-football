@@ -2052,3 +2052,31 @@ body:has(#root>.story-opening):not(:has(#yard-mobile-nav[aria-expanded=true]))>#
  @keyframes yard-after-nod{0%,100%{transform:none}48%{transform:rotate(var(--yard-nod)) scaleY(.975)}}
  @keyframes yard-notebook-listen{0%,100%{transform:none}55%{transform:rotate(-3deg)}}
 }
+
+/* Each player takes a separate path to their actual starting spot. */
+@media(prefers-reduced-motion:no-preference){
+ .yard-kickoff:not(.yard-short) :is(.yard-enter-team,.yard-enter-rivals){animation:none}
+ .yard-kickoff:not(.yard-short) .yard-enter-team>[data-yard-kickoff-player]{
+  --yard-walk-x:-40px;--yard-walk-y:12px;animation:yard-kickoff-walk .87s var(--yard-step-delay,0s) ease-out both
+ }
+ .yard-kickoff:not(.yard-short) .yard-enter-team>[data-yard-kickoff-player=alex]{--yard-walk-x:-64px;--yard-walk-y:18px}
+ .yard-kickoff:not(.yard-short) .yard-enter-team>[data-yard-position=keeper]{--yard-walk-x:-22px;--yard-walk-y:2px}
+ .yard-kickoff:not(.yard-short) .yard-enter-team>[data-yard-kickoff-player=leo]{--yard-walk-x:-32px;--yard-walk-y:17px;--yard-step-delay:.20s}
+ .yard-kickoff:not(.yard-short) .yard-rival-lane{--yard-walk-x:44px;--yard-walk-y:-10px;animation:yard-kickoff-walk 1.03s .08s ease-out both}
+ .yard-kickoff:not(.yard-short) .yard-rival-lane+.yard-rival-lane{--yard-walk-x:38px;--yard-walk-y:5px;animation-delay:.19s}
+ .yard-kickoff:not(.yard-short) .yard-enter-ball{animation:yard-kickoff-ball 1.1s ease-out both}
+ @keyframes yard-kickoff-walk{
+  0%{transform:translate(var(--yard-walk-x),var(--yard-walk-y));opacity:.48}
+  24%{transform:translate(calc(var(--yard-walk-x)*.66),calc(var(--yard-walk-y)*.66 - 2px));opacity:1}
+  41%{transform:translate(calc(var(--yard-walk-x)*.47),calc(var(--yard-walk-y)*.47))}
+  59%{transform:translate(calc(var(--yard-walk-x)*.29),calc(var(--yard-walk-y)*.29 - 1.5px))}
+  74%{transform:translate(calc(var(--yard-walk-x)*.15),calc(var(--yard-walk-y)*.15))}
+  89%,100%{transform:none;opacity:1}
+ }
+ @keyframes yard-kickoff-ball{
+  0%{transform:translate(-66px,18px) rotate(0deg)}
+  26%{transform:translate(-39px,12px) rotate(178deg)}
+  57%{transform:translate(-13px,3px) rotate(345deg)}
+  85%,100%{transform:translate(0,0) rotate(425deg)}
+ }
+}
