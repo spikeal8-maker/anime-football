@@ -888,7 +888,7 @@ window.YardPrologue=(()=>{
     (lesson===2&&effect[id]?'<small class="yard-pair-effect">'+effect[id]+'</small>':'')+'</span></button>').join('')+'</div>'+
    '<div class="yard-pair-feedback">'+feedbackBox+replay+'</div><details class="yard-pair-hint"><summary>Подсказка</summary><p>'+q.text+'</p></details>'+extra+'</div></section>';
  }
- function lineup(step,title,ask,list,friend,finish,note,short,chosen,arrival,loan,returned,captain,captainArrival,pairReceipt=null,recruitPreview=null,alias=null){
+ function lineup(step,title,ask,list,friend,finish,note,short,chosen,arrival,loan,returned,captain,captainArrival,pairReceipt=null,recruitPreview=null,alias=null,roleStakes=null){
   const [a,b]=pairXY(finish?.from??[48,68]),[f,g]=pairXY(finish?.friend??[66,60]);
   const [x,y]=finish?pairXY(finish.goal):[a+19,b+19];
   const label=friend?.name?.split(' ')[0]??'Товарищ';
@@ -918,6 +918,11 @@ window.YardPrologue=(()=>{
   const captainHint={kai:'Вратарь',dan:'Защитник',ren:'Нападающий'};
   const who=escapeText(alias||'Алекс');
   const roleHint={forward:who+' впереди · Тео в центре',midfield:who+' в центре · Тео впереди'};
+  const roleStakeText=id=>{
+   const q=roleStakes?.[id];if(!q)return '';
+   const task=id==='forward'?'Гол с игры':'Точный пас с игры';
+   return '<small class="yard-role-stake">'+task+' · '+escapeText(q.label)+' '+(q.after>q.before?q.before+' → '+q.after:'уже 100')+'</small>';
+  };
   const rolePanel=step==='role'?'<g class="yard-role-map">'+Object.entries(yardKickoffSlots).map(([id,[sx,sy]])=>
    Object.hasOwn(list,id)?'<g data-yard-role-target="'+id+'" data-action="yardSetup:role:'+id+'" transform="translate('+sx+' '+sy+')"><circle r="12"/><path d="M-3 0h6m-3-3v6"/><text y="-17" text-anchor="middle">'+(id==='forward'?'Атака':'Центр')+'</text><circle class="yard-candidate-hit" r="31" fill="transparent" stroke="none"/></g>':'').join('')+'</g>':'';
 
@@ -940,7 +945,7 @@ window.YardPrologue=(()=>{
     '<div class="yard-scrim"></div><div class="yard-title">'+titleBox+'</div>'+
     (finish?'<p class="yard-lineup-goal" role="status">'+(layoff?label+' забивает с твоего паса.':'Гол! Связка получилась.')+'</p>':'')+'</div>')+
    '<div class="yard-pair-controls">'+(step==='captain'&&recruit?'<p class="yard-captain-receipt"><b>В команде: '+recruit.label+'</b></p>':'')+(normalCaptain?'<p class="yard-captain-receipt"><b>Капитан: '+captainNames[normalCaptain]+'</b></p>':'')+
-   (step==='recruit'&&pairReceipt?'<p class="road-choice-receipt"><b>Связка с '+(pairReceipt.friend===friend?.name&&friend?.player==='P10'?'Реном':'Лео')+': сыгранность '+(pairReceipt.delta?pairReceipt.before+' → '+pairReceipt.after+' из 6':'уже 6 из 6')+'.</b> Этот показатель учитывается для их совместных приёмов в матче.</p>':'')+'<p>'+ask+'</p><div class="yard-places">'+Object.entries(list).map(([id,c])=>'<button type="button" data-action="yardSetup:'+step+':'+id+'" title="'+c.line.replace(/&/g,'&amp;').replace(/"/g,'&quot;')+'">'+(step==='recruit'?recruitIcon(id):icons[icon])+(step==='recruit'?'<span><b>'+c.name+'</b><small>'+shortRecruit(id)+'</small>'+ratings(id)+'</span>':step==='captain'?'<span><b>'+c.name+'</b><small>'+captainHint[id]+'</small></span>':step==='role'?'<span><b>'+c.name+'</b><small>'+roleHint[id]+'</small></span>':'<b>'+c.name+'</b>')+'</button>').join('')+'</div>'+
+   (step==='recruit'&&pairReceipt?'<p class="road-choice-receipt"><b>Связка с '+(pairReceipt.friend===friend?.name&&friend?.player==='P10'?'Реном':'Лео')+': сыгранность '+(pairReceipt.delta?pairReceipt.before+' → '+pairReceipt.after+' из 6':'уже 6 из 6')+'.</b> Этот показатель учитывается для их совместных приёмов в матче.</p>':'')+'<p>'+ask+'</p><div class="yard-places">'+Object.entries(list).map(([id,c])=>'<button type="button" data-action="yardSetup:'+step+':'+id+'" title="'+c.line.replace(/&/g,'&amp;').replace(/"/g,'&quot;')+'">'+(step==='recruit'?recruitIcon(id):icons[icon])+(step==='recruit'?'<span><b>'+c.name+'</b><small>'+shortRecruit(id)+'</small>'+ratings(id)+'</span>':step==='captain'?'<span><b>'+c.name+'</b><small>'+captainHint[id]+'</small></span>':step==='role'?'<span><b>'+c.name+'</b><small>'+roleHint[id]+'</small>'+roleStakeText(id)+'</span>':'<b>'+c.name+'</b>')+'</button>').join('')+'</div>'+
    '<details><summary>Что изменит выбор</summary>'+Object.values(list).map(c=>'<p><strong>'+c.name+'</strong> · '+c.line+'</p>').join('')+'</details>'+(note?'<p class="road-choice-receipt">'+note+'</p>':'')+
    (loan==='available'?'<button type="button" class="yard-give-back quiet" data-action="giveBackYardBall">'+icons.replay+'Вернуть мяч соседу</button>':
     loan==='returned'?'<p class="road-choice-receipt" role="status">Мяч вернулся соседу. На матч команда принесёт свой.</p>'+(returnArt?'':yardReturnReceipt(alias)):'')+'</div></section>';

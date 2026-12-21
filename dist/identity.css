@@ -1990,3 +1990,4 @@ body:has(#root>.story-opening):not(:has(#yard-mobile-nav[aria-expanded=true]))>#
 .match-resume-objective{margin:.2rem 0 0;font-size:.81rem;line-height:1.27;color:#e8e4ba}
 .yard-goal-credit{display:flex;flex-wrap:wrap;gap:.22rem .45rem;align-items:center;margin:.26rem 0;color:#e8f4c9;font-size:.81rem}
 .yard-goal-credit p{margin:0}.yard-goal-credit button{min-height:44px}
+.yard-lineup .yard-role-stake{display:block;color:#ffdea6;font-size:.73rem;line-height:1.2}
