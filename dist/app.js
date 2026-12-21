@@ -939,7 +939,7 @@ function networkPage(){
  }
  const x=ClubNetwork.offers[c.id],f=ClubNetwork.next(s),mustWait=f&&s.day<f.day, sameDay=c.results.at(-1)?.day===s.day;
  const lineupStatus=ClubNetwork.lineupStatus(s,c),conditions=ClubNetwork.fixtureConditions(s);
- const forecast=conditions?'<p class="network-forecast"><strong>'+reportEscape(conditions.venue)+' · '+F.weather[conditions.weather].icon+' '+cap(conditions.weather)+'</strong><br><small>'+reportEscape(conditions.tip)+'</small></p>':'';
+ const forecast=conditions?'<p class="network-forecast"><strong>'+reportEscape(conditions.venue)+' · '+F.weather[conditions.weather].icon+' '+cap(conditions.weather)+'</strong><br><small>'+reportEscape(conditions.place)+' · '+reportEscape(F.surface(conditions.surface).name)+'</small><br><small>'+reportEscape(conditions.tip)+'</small></p>':'';
  const map=ClubNetwork.lineupPreview(s);
  const lineBoard=map.length===11?'<div class="lineup-map second-club-board" role="img" aria-label="Стартовые 11 на своей половине поля. Имена под полем."><span class="lineup-map-goal" aria-hidden="true"></span>'+
   map.map(p=>'<span class="lineup-token" aria-hidden="true" data-tone="'+(p.trained?'ready':p.loan?'risk':'normal')+'" style="--lineup-x:'+(8+p.x/56*84)+'%;--lineup-y:'+(8+p.y/68*84)+'%">'+p.number+'</span>').join('')+'</div>':'';
