@@ -315,7 +315,7 @@
  async function req(tail,method='GET',cmd){
   return fieldJSON(seat?'/api/field/'+seat.id+tail:'/api/field'+tail,{method,cache:'no-store',headers:{...(seat?.token?{Authorization:'Bearer '+seat.token}:{}),...(cmd?{'Content-Type':'application/json'}:{})},body:cmd?JSON.stringify(cmd):undefined});
  }
- function schedule(){clearTimeout(timer);if(seat&&!v?.done&&!terminal&&navigator.onLine!==false)timer=setTimeout(refresh,1750);}
+ function schedule(){clearTimeout(timer);timer=0;if(!globalThis.document?.hidden&&seat&&!v?.done&&!terminal&&navigator.onLine!==false)timer=setTimeout(refresh,1750);}
  function paintRetry(){
   const retry=$('field-retry');
   if(!retry)return;
@@ -335,11 +335,12 @@
   syncing=true;notice(message);render();
  }
  function resumeSync(){
+  if(globalThis.document?.hidden){clearTimeout(timer);timer=0;return;}
   if(!seat){if(navigator.onLine!==false)void accountRooms();return;}
   if(terminal||v?.done)return;
   if(navigator.onLine===false){clearTimeout(timer);lost('Нет связи. Ходы недоступны до синхронизации.');return;}
   clearTimeout(timer);if(committed){schedule();return;}
-  lost('Сверяем ход с сервером…');void refresh();
+  lost('Сверяем ход с сервером…');return refresh();
  }
  function adjacentViews(a,b){
   return a?.joined&&b?.joined&&b.turn>a.turn&&b.turn-a.turn<=(a.coop?2:1)&&
@@ -423,7 +424,7 @@
    lastMotion=motion||steps.length||goals.length?{seat,turn:d.turn,motion,steps,goals}:null;
    playerMotion=steps.length?{time:performance.now(),steps}:null;
   }
-  v=d;status();render(fresh);if(fresh){flyBall(motion);showGoals(goals);}
+  v=d;status();render(fresh);if(fresh&&!globalThis.document?.hidden){flyBall(motion);showGoals(goals);}
  }
  async function missingAccountSession(before){
   if(!before?.accounts||before.token)return false;
@@ -433,7 +434,7 @@
   }catch{return null;}
  }
  async function refresh(){
-  if(!seat||busy||committed||terminal||navigator.onLine===false)return;
+  if(globalThis.document?.hidden||!seat||busy||committed||terminal||navigator.onLine===false)return;
   const before=seat,epoch=fieldWriteEpoch,current=()=>seat===before&&epoch===fieldWriteEpoch;
   busy=true;if(syncing)paintRetry();
   try{
@@ -659,6 +660,6 @@
  $('field-retry').onclick=retryMatch;
  addEventListener('offline',resumeSync);
  addEventListener('online',resumeSync);
- document.addEventListener('visibilitychange',()=>{if(!document.hidden)resumeSync();});
+ document.addEventListener('visibilitychange',resumeSync);
  $('mode').onchange=describeMode;describeMode();render();if(seat)void refresh();else void accountRooms();
 })();
