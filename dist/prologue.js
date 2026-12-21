@@ -390,6 +390,8 @@ window.YardPrologue=(()=>{
    (outlet?.name?'<p class="yard-kickoff-plan"><b>'+esc(outlet.name)+':</b> «Если удержишь мяч, подойду ближе под короткий пас».</p>':'')+
    (mayRevise?'<button type="button" class="quiet yard-revise-role" data-action="reviseYardRole">Изменить '+(alias?'свою позицию':'позицию Алекса')+'</button>':'')+
    (mayRevise&&['kai','dan'].includes(recruitSwap?.id)?'<details class="yard-revise-captain yard-revise-recruit"><summary>Изменить состав</summary>'+
+    '<p class="yard-recruit-line"><b>Сейчас:</b> '+esc(recruitSwap.current.keeperName)+' в воротах, '+esc(recruitSwap.current.defenderName)+' в защите.</p>'+
+    '<p class="yard-recruit-line"><b>После замены:</b> '+esc(recruitSwap.stats.keeperName)+' в воротах, '+esc(recruitSwap.stats.defenderName)+' в защите.</p>'+
     '<p>Сейв '+recruitSwap.current.save+' → '+recruitSwap.stats.save+' · отбор '+recruitSwap.current.tackle+' → '+recruitSwap.stats.tackle+'</p>'+
     (recruitSwap.needsCaptain?'<p>После замены нужно выбрать капитана заново. Твоя позиция сохранится.</p>':'<p>Капитан и твоя позиция сохранятся.</p>')+
     '<div class="yard-places"><button type="button" data-action="reviseYardRecruit:'+recruitSwap.id+'">'+icons.borrow+'<b>'+esc(recruitSwap.name)+'</b></button></div></details>':'')+

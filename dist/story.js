@@ -733,7 +733,7 @@ function yardRecruitPreview(s,id){
  const keeper=p.role==='GK'?p:local,defender=p.role==='DF'?p:local;
  const save=keeper.skills?.save,tackle=defender.skills?.tackle;
  return [keeper.ovr,defender.ovr,save,tackle].every(v=>Number.isFinite(v)&&v>=0&&v<=100)?
-  {keeper:keeper.ovr,defender:defender.ovr,save,tackle}:null;
+  {keeper:keeper.ovr,defender:defender.ovr,keeperName:keeper.name,defenderName:defender.name,save,tackle}:null;
 }
 function yardRecruitSwap(s){
  if(!canReviseYardRole(s))return null;
