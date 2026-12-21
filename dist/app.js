@@ -239,11 +239,14 @@ async function installGame(){
 let backupIntent=null,backupMessage='',backupInspectEpoch=0,backupExportEpoch=0,exportUrl=null;
 function careerBackupPanel(){
  const saved=MatchSave.backupInfo(s);
- const label=saved?'Сезон '+saved.season+' · день '+saved.day+(saved.pending?' · матч на паузе: '+reportEscape(saved.pending):''):'Контрольной копии пока нет.';
+ const label=info=>'Сезон '+info.season+' · день '+info.day+(info.pending?' · '+reportEscape(info.pending)+
+  (info.score?' '+info.score.join(' : '):'')+' · '+info.phase:' · без открытого матча');
+ const summary=saved?'<dl class="career-copy-compare"><div><dt>Сейчас играешь</dt><dd>'+label(MatchSave.careerInfo(s))+'</dd></div>'+
+  '<div><dt>В контрольной копии</dt><dd>'+label(saved)+'</dd></div></dl>':'<p>Контрольной копии пока нет.</p>';
  let controls=saved?btn('backupPreview:restore','Переключиться на копию','quiet')+btn('backupPreview:replace','Заменить копию','quiet'):btn('backupCreate','Сохранить контрольную копию','quiet');
  if(backupIntent==='restore')controls='<p>Текущая карьера останется в копии. Можно переключиться обратно.</p>'+btn('backupSwap','Переключить карьеры','primary')+btn('backupCancel','Отмена','quiet');
  if(backupIntent==='replace')controls='<p>Старая контрольная копия будет заменена текущей карьерой.</p>'+btn('backupCreate','Заменить старую копию','primary')+btn('backupCancel','Отмена','quiet');
- return '<div><h2>Контрольная копия карьеры</h2><p>'+label+'</p><p class="muted">Копия хранится только в этом браузере, вместе с матчем на паузе. Очистка данных удалит обе версии.</p><div class="row">'+controls+'</div><div class="row">'+btn('backupExport','Подготовить файл карьеры','quiet')+'<a id="career-download" class="career-file-link" hidden>Скачать файл карьеры</a></div><p class="muted">Файл содержит текущую карьеру и матч на паузе. Его можно проверить ниже, но импорт пока недоступен.</p><label>Проверить скачанный файл <input id="career-inspect-file" type="file" accept=".json,application/json"></label><p id="career-inspect-status" role="status">Проверка не заменяет карьеру.</p><p id="backup-status" role="status">'+backupMessage+'</p></div>';
+ return '<div><h2>Контрольная копия карьеры</h2>'+summary+'<p class="muted">Копия хранится только в этом браузере, вместе с матчем на паузе. Очистка данных удалит обе версии.</p><div class="row">'+controls+'</div><div class="row">'+btn('backupExport','Подготовить файл карьеры','quiet')+'<a id="career-download" class="career-file-link" hidden>Скачать файл карьеры</a></div><p class="muted">Файл содержит текущую карьеру и матч на паузе. Его можно проверить ниже, но импорт пока недоступен.</p><label>Проверить скачанный файл <input id="career-inspect-file" type="file" accept=".json,application/json"></label><p id="career-inspect-status" role="status">Проверка не заменяет карьеру.</p><p id="backup-status" role="status">'+backupMessage+'</p></div>';
 }
 function clearPreparedCareer(){
  backupExportEpoch++;backupInspectEpoch++;

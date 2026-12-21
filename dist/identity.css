@@ -1976,3 +1976,8 @@ body:has(#root>.story-opening):not(:has(#yard-mobile-nav[aria-expanded=true]))>#
 .club-fixture-budget ul{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;list-style:none;padding:0}.club-fixture-budget li{min-width:0;padding:5px;background:var(--soft);border-radius:4px}.club-fixture-budget :is(b,small){display:block;overflow-wrap:anywhere}
 
 .pass-link-receipt{display:block;margin-top:.2rem;color:var(--muted);overflow-wrap:anywhere}
+
+.career-copy-compare{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:.5rem;margin:.5rem 0}
+.career-copy-compare>div{min-width:0;padding:.55rem .65rem;border:1px solid #ffffff24;border-radius:.5rem}
+.career-copy-compare dt{font-weight:750}
+.career-copy-compare dd{margin:.15rem 0 0;overflow-wrap:anywhere}

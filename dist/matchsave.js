@@ -134,8 +134,14 @@ async function checkPortable(body,engine){
 function backupInfo(s){
  const old=s.careerBackup;
  if(old?.version!==1||old.career?.v!==1||!Array.isArray(old.career.p)||old.career.p.length!==11||old.career.careerBackup)return null;
- const pending=read(old.career);
- return {day:old.career.day,season:old.career.league?.number??1,pending:pending?pending.g.m.opponentName??'Норд Юнайтед':null};
+ return careerInfo(old.career);
+}
+function careerInfo(s){
+ const pending=read(s),g=pending?.g,score=g?.m.score;
+ return {day:s.day,season:s.league?.number??1,
+  pending:g?.m.opponentName??(g?'Соперник':null),
+  phase:g?portablePhases[g.phase]:null,
+  score:Array.isArray(score)&&score.length===2&&score.every(n=>Number.isSafeInteger(n)&&n>=0)?[...score]:null};
 }
 function createBackup(s){
  const next=snapshot(s);
@@ -148,5 +154,5 @@ function swapBackup(s){
  next.careerBackup={version:1,career:snapshot(s)};
  return next;
 }
-return {read,begin,update,replayRecord,previousReplay,settle,clear,portableCareer,inspectPortable,sealPortable,checkPortable,portableMaxBytes,backupInfo,createBackup,swapBackup};
+return {read,begin,update,replayRecord,previousReplay,settle,clear,portableCareer,inspectPortable,sealPortable,checkPortable,portableMaxBytes,careerInfo,backupInfo,createBackup,swapBackup};
 });
