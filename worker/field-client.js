@@ -596,6 +596,7 @@
    if(typeof d?.signedIn!=='boolean'||!Array.isArray(d.rooms))throw Error('account rooms');
    signedIn=d.signedIn;
    $('signin').hidden=signedIn;
+   $('lobby-signout').hidden=!signedIn;
    const rooms=signedIn?d.rooms.filter(x=>/^[a-f0-9]{24}$/.test(x?.id??'')&&Array.isArray(x.score)&&x.score.length===2&&x.score.every(Number.isSafeInteger)):[];
    const turns=rooms.filter(x=>x.joined===true&&x.done===false&&x.yourTurn===true);
    const openRoom=x=>{if(!current())return;seat={id:x.id,accounts:true};terminal=false;v=null;keep();render();void refresh();};
@@ -610,7 +611,7 @@
     b.onclick=()=>openRoom(x);li.append(b);return li;
    }));
   }catch{
-   if(current()){ $('account-rooms').hidden=true;note.textContent='Не удалось загрузить список матчей. Обнови его вручную.'; }
+   if(current()){ $('account-rooms').hidden=true;$('lobby-signout').hidden=true;note.textContent='Не удалось загрузить список матчей. Обнови его вручную.'; }
   }finally{if(request===roomsRequest)reload.disabled=false;}
  }
  $('rooms-refresh').onclick=()=>void accountRooms();
