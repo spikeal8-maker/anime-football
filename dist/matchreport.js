@@ -137,6 +137,14 @@ function turnLinkGain(turn){
     x.levels[0]<0||x.levels[1]!==x.levels[0]+1||x.levels[1]>6)return null;
  return {before:x.levels[0],after:x.levels[1],name:x.name};
 }
+function yardCaptainOdds(report,turn){
+ const q=turn?.captainOdds;
+ const moves={pass:['pass','loft','through','cross'],tackle:['tackle','slide'],save:['save']};
+ if(report?.kind!=='yard'||!q||!Object.hasOwn(moves,q.skill)||!moves[q.skill].includes(q.move)||
+    typeof q.captain!=='string'||!q.captain||q.captain.length>80||!Number.isInteger(q.turn)||q.turn<1||q.turn>4||
+    !Number.isInteger(q.from)||!Number.isInteger(q.to)||q.from<0||q.to>100||q.to<=q.from)return null;
+ return {name:q.captain,from:q.from,to:q.to};
+}
 function yardReport(s,result){
  if(typeof result?.matchId!=='string'||!Array.isArray(result.score)||result.score.length!==2)return null;
  const r=find(s,result.matchId);
@@ -344,5 +352,5 @@ function all(s){
  return Array.isArray(club)&&club.length?[...ordinary,...club].sort((a,b)=>b.day-a.day):ordinary;
 }
 const find=(s,id)=>all(s).find(x=>x.id===id)??null;
-return {record,all,find,awayPreparation,managerReport,cityReport,leagueReport,nationalDebutReport,recruitReport,seriesRows,goalMap,turnLinkGain,yardReport,districtScout,districtScoutArchive,districtCoachPrep,applyDistrictCoachPrep,districtOpenArchive,districtHalfReceipt,formationReview,districtOpponentRead,districtScoutObjective,districtPassPending,districtPassMap,yardBypassMap,yardBypassMoment,yardReadMap,yardRolePass,yardFirstGoal,yardLearning,practiceKey,practiceSeed,practiceSample,practiceReceipt,savePractice}
+return {record,all,find,awayPreparation,managerReport,cityReport,leagueReport,nationalDebutReport,recruitReport,seriesRows,goalMap,turnLinkGain,yardCaptainOdds,yardReport,districtScout,districtScoutArchive,districtCoachPrep,applyDistrictCoachPrep,districtOpenArchive,districtHalfReceipt,formationReview,districtOpponentRead,districtScoutObjective,districtPassPending,districtPassMap,yardBypassMap,yardBypassMoment,yardReadMap,yardRolePass,yardFirstGoal,yardLearning,practiceKey,practiceSeed,practiceSample,practiceReceipt,savePractice}
 });
