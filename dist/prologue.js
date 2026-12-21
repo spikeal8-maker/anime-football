@@ -768,6 +768,14 @@ window.YardPrologue=(()=>{
   const ballTag=goals===0&&!hasAim&&!lastLane&&!finished&&Object.hasOwn(firstBallLabels,ballId)?
    '<p class="yard-first-ball-tag">'+icons[ballId]+'<span>'+firstBallLabels[ballId]+'</span></p>':'';
   const completed=new Set(Array.isArray(steps)?steps.slice(0,goals).filter(id=>Object.hasOwn(pos,id)):[]);
+  const zone=(id,name)=>{
+   const coverage=tactics?(id===tactics.keeper?'keeper':id===tactics.barrier?'barrier':'open'):null;
+   const mark=coverage?{keeper:['Вратарь','⊘'],barrier:['Барьер','▰'],open:['Свободный угол','◎']}[coverage]:null;
+   const targetNow=!tactics&&id===target,done=!tactics&&completed.has(id);
+   const desc=mark?', '+mark[0].toLowerCase():done?', цель пройдена':targetNow?', текущая цель':'';
+   return '<button type="button" data-action="roadAim:'+id+'" style="--yard-zone:'+100*pos[id]/640+'%" class="yard-zone'+(targetNow?' road-target':'')+(done?' yard-zone-done':'')+'"'+
+    (mark?' data-yard-coverage="'+coverage+'" title="'+mark[0]+'"':'')+' aria-label="Целиться: '+name+desc+'" aria-pressed="'+(aim===id)+'"><span aria-hidden="true">'+(mark?mark[1]:done?'✓':'◎')+'</span></button>';
+  };
   const previous=last?.reason??null;
   const end=lastLane&&previous==='wide'?[last.drift<0?155:499,226]:lastLane&&previous==='keeper'?[pos[landing],230]:lastLane&&previous==='barrier'?[pos[landing],253]:lastLane&&previous==='high'?[pos[landing],173]:lastLane?(last.hit?[pos[landing],207]:[lastLane==='left'?170:lastLane==='right'?486:328,246]):[230,313];
   const [x,y]=end;
@@ -823,7 +831,7 @@ window.YardPrologue=(()=>{
    (finished?'':'<button class="yard-drill-audio" type="button" data-action="yardEffects" aria-label="Звуки игры" aria-pressed="'+(volume>0)+'" title="'+(volume>0?'Выключить звуки игры':'Включить звуки игры')+'">'+svg('<path d="M4 9v6h4l5 4V5L8 9z"/>'
     +(volume>0?'<path d="M17 9q4 3 0 6m2-9q6 6 0 12"/>':'<path d="m17 10 4 4m0-4-4 4"/>'))+'</button>')+
    (borrowed?'<p class="yard-handoff-line" aria-hidden="true"><b>Сосед:</b> «'+(alias?escapeText(alias)+', вот мяч.':introduced?'Алекс, вот мяч.':'Вот мяч.')+' Попробуй попасть в левый угол».</p>':'')+
-   (finished?'':'<div class="yard-goal-hotspots" role="group" aria-label="Зоны ворот">'+Object.entries(labels).map(([id,name])=>'<button type="button" data-action="roadAim:'+id+'" style="--yard-zone:'+100*pos[id]/640+'%" class="yard-zone'+(!tactics&&id===target?' road-target':'')+(completed.has(id)?' yard-zone-done':'')+'" aria-label="Целиться: '+name+(completed.has(id)?', цель пройдена':!tactics&&id===target?', текущая цель':'')+'" aria-pressed="'+(aim===id)+'"'+'><span aria-hidden="true">'+(completed.has(id)?'✓':'◎')+'</span></button>').join('')+'</div>')+'</div>'+
+   (finished?'':'<div class="yard-goal-hotspots" role="group" aria-label="Зоны ворот">'+Object.entries(labels).map(([id,name])=>zone(id,name)).join('')+'</div>')+'</div>'+
    '<div class="yard-drill-bar"><div class="yard-drill-progress"><p class="yard-training-goal" id="yard-training-goal">'+objective+'</p><b aria-label="Попадания: '+goals+' из 3">'+goals+'/3</b></div>'+
    '<div class="yard-drill-controls">'+control+(finished||tactics?'':'<button type="button" data-action="roadKick" class="yard-kick"'+(!aim?' disabled hidden':'')+'>'+icons.shot+'<span>Удар</span></button>')+'</div>'+
    '<div class="yard-drill-feedback"><p role="status" class="yard-drill-cue"><strong>'+instruction+'</strong><small>'+cue+(savedNote?' · '+savedNote:'')+'</small></p>'+

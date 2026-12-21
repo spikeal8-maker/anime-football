@@ -1396,6 +1396,9 @@ body:has(#root>[data-opening-frame]):not(:has(#yard-mobile-nav[aria-expanded=tru
 .yard-drill .yard-zone.yard-zone-done:not([aria-pressed=true])>span{border-color:#a4d587;color:#d1efab;background:#1f443999}
 .yard-drill .yard-zone[aria-pressed=true]>span{border:2px solid #b8f3ae;color:#daffba;background:#234d36cf}
 .yard-drill .yard-zone:focus-visible{outline:2px solid #fff2c6;outline-offset:1px}
+.yard-drill [data-yard-coverage=keeper]:not([aria-pressed=true])>span{border-color:#f5ae9e;color:#ffe1d8;background:#482920bd}
+.yard-drill [data-yard-coverage=barrier]:not([aria-pressed=true])>span{border-color:#e9c477;color:#ffe5ae;background:#46361bbd}
+
 
 /* The returning pass is cushioned at the boot, not just left next to a sliding player. */
 .yard-first-touch:not(.yard-short) .yard-runner .yard-leg-front{
