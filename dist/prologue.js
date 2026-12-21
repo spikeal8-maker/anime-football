@@ -259,14 +259,15 @@ window.YardPrologue=(()=>{
   const ball='<g transform="translate(120 70)"><circle class="home-touch-sock" cx="0" cy="0" r="6.7" style="--home-end-x:'+dx+'px;--home-end-y:'+(last?-47:0)+'px" fill="#fbdfad" stroke="#fff1d2" stroke-width="1.5"/></g>';
   return '<section class="home-touch" aria-label="Первый удар дома"'+(last?' data-home-touch-result="'+(last.hit?'hit':last.aim)+'"':'')+(last&&animate?' data-home-touch-animate':'')+'>'+
    '<div class="home-touch-top"><b>Первый удар дома</b><span>Без монет и расхода сил</span></div>'+
-   '<svg class="home-touch-map" viewBox="0 0 240 86" aria-hidden="true"><rect x="2" y="2" width="236" height="82" rx="10" fill="#253b32" stroke="#748a6b"/>'+
-   '<path d="M18 13h204M18 36h204M18 59h204M18 78h204" stroke="#78937e" opacity=".15"/>'+
-   '<path d="M96 14q-10 3-10 12v6l14-2v-11zm48 0q10 3 10 12v6l-14-2v-11z" fill="#95b8a0" stroke="#c7debd"/>'+
+   '<div class="home-touch-board"><svg class="home-touch-map" viewBox="0 0 240 86" preserveAspectRatio="none" aria-hidden="true"><rect x="2" y="2" width="236" height="82" rx="10" fill="#513e30" stroke="#9f8061"/>'+
+   '<path d="M12 17h216M12 36h216M12 55h216M12 74h216M42 17v19m57 0v19m71-38v19m31 19v19" stroke="#cfaf81" opacity=".22"/>'+
+   '<path d="M96 14q-10 3-10 12v6l14-2v-11zm48 0q10 3 10 12v6l-14-2v-11z" fill="#95b8a0" stroke="#def0c6"/>'+
    '<path d="M101 23h38" stroke="#fce2a6" stroke-width="2" stroke-dasharray="3 3"/>'+
-   (last?'<path d="M120 70L'+land+' 23" stroke="'+(last.hit?'#bae0a1':'#d98d72')+'" stroke-width="2" stroke-dasharray="4 4"/>':'')+ball+'</svg>'+
-   '<p class="home-touch-feedback" role="status">'+res+'</p>'+
-   (last?.hit?'':'<div class="home-touch-actions" role="group" aria-label="Направление удара">'+Object.keys(positions).map(id=>
-    '<button type="button" data-action="homeTouch:'+id+'">'+({left:'Влево',middle:'По центру',right:'Вправо'})[id]+'</button>').join('')+'</div>')+'</section>';
+   (last?'<path d="M120 70L'+land+' 23" stroke="'+(last.hit?'#bae0a1':'#eaa58e')+'" stroke-width="2" stroke-dasharray="4 4"/>':'')+ball+'</svg>'+
+   (last?.hit?'':'<div class="home-touch-actions" role="group" aria-label="Направление удара">'+Object.keys(positions).map(id=>{
+    const title={left:'Влево',middle:'По центру',right:'Вправо'}[id],arrow={left:'↖',middle:'↑',right:'↗'}[id];
+    return '<button type="button" data-action="homeTouch:'+id+'"><span aria-hidden="true">'+arrow+'</span><span>'+title+'</span></button>';
+   }).join('')+'</div>')+'</div><p class="home-touch-feedback" role="status">'+res+'</p></section>';
  }
  function opening(coins,choices,step,playing,audioState,volume=0,name=null,draft=null,home=null,homeMotion=false,intention=null){
   const selected=intention?.options&&Object.hasOwn(intention.options,intention.selected??'')?intention.options[intention.selected]:null;

@@ -2244,3 +2244,13 @@ body:has(#root>.story-opening):not(:has(#yard-mobile-nav[aria-expanded=true]))>#
 .story-trail li{padding:4px 0;line-height:1.36;overflow-wrap:anywhere}
 .story-trail li+li{border-top:1px solid #83918248}
 .story-trail .quiet{min-height:44px}
+
+.home-touch-board{position:relative;min-height:116px}
+.home-touch-board .home-touch-map{position:absolute;inset:0;width:100%;height:calc(100% - 45px)}
+[data-home-touch-result=hit] .home-touch-board{min-height:71px}
+[data-home-touch-result=hit] .home-touch-board .home-touch-map{height:100%}
+.home-touch-board .home-touch-actions{position:absolute;inset:auto 8px 4px;gap:4px}
+.story-opening .home-touch-board .home-touch-actions button{background:#241c15df;border-color:#b89a73;border-radius:7px;min-height:44px;color:#fff0cf;padding:2px;display:flex;align-items:center;justify-content:center;gap:3px;line-height:1.1}
+.story-opening .home-touch-board .home-touch-actions button:hover{background:#4d3a2a}
+.home-touch-board .home-touch-actions button span:first-child{font-size:17px}
+@media(max-width:360px){.story-opening .home-touch-board .home-touch-actions button{font-size:11px}}
