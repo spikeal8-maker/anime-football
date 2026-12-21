@@ -191,6 +191,11 @@ function yardMatchCue(g,options,allOptions=options,expanded=false){
   const pass=visible.find(usable);
   if(pass)return early?'Нажми «'+((expanded?pass.label:quickText[pass.id]?.[1])??pass.label??'Пас')+'» для передачи':'';
   if(all.some(usable))return 'Передача этому партнёру есть в других действиях';
+  const lanes=all.filter(x=>x.to===g.target);
+  if(lanes.length&&lanes.every(x=>x.offside))return 'Адресат в офсайде: не отдать пас. Выбери партнёра ближе или сзади.';
+  const legal=lanes.filter(x=>!x.offside&&!x.returnFlag);
+  if(legal.length&&legal.every(x=>x.tired))return 'До адресата можно пасовать, но не хватает сил. Поищи более короткий пас.';
+  if(lanes.some(x=>x.returnFlag)&&!legal.length)return 'Ответный пас в этой связке попал бы в офсайд. Выбери другого партнёра.';
   if(early)return 'Выбери другого адресата: этому игроку сейчас не отдать пас';
   return 'Этому партнёру сейчас не отдать пас. Выбери другого или сыграй сам.';
  }
