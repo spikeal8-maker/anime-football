@@ -886,16 +886,18 @@ function reply(g,guard,anchorId=null,laneRead=null){
    const si=replyShotChance(g,o,dst,guard);awaySpend(g,o,7);
    if(rand(g)<si){goal(g,1);return note(g,1,'Удар соперника','гол',si)}
    const roll=rand(g),goalie=keeper(m,0),edge={x:dst.x===105?106:-1,y:o.y<34?26:42};
-   const saveMotion=kind=>({kind:'kick',actor:o.id,contact:{id:goalie.id,point:{x:goalie.x,y:goalie.y},kind:'save',saveKind:kind}});
+   const footBlock=m.storyFixture==='yard-duo'&&goalie.role!=='GK';
+   const stopMotion=kind=>({kind:'kick',actor:o.id,contact:{id:goalie.id,point:{x:goalie.x,y:goalie.y},...(footBlock?{kind:'block'}:{kind:'save',saveKind:kind})}});
    if(roll<.52){
-    if(roll>=.32)Stats.mark(m,goalie,'saves');
-    const replay=roll>=.32?saveMotion('parry'):null;
-    const cause=roll<.32?'мимо':'отражён за лицевую',to=ballOut(g,o,edge,roll<.32?1:goalie.team);
-    const n=note(g,1,'Удар соперника',cause+' · '+to,si);
+    if(roll>=.32&&!footBlock)Stats.mark(m,goalie,'saves');
+    const replay=roll>=.32?stopMotion('parry'):null;
+    const cause=roll<.32?'мимо':footBlock?goalie.name+' заблокировал удар за лицевую':'отражён за лицевую';
+    const to=ballOut(g,o,edge,roll<.32?1:goalie.team),n=note(g,1,'Удар соперника',cause+' · '+to,si);
     return replay&&to?{...n,replay}:n;
    }
-   Stats.mark(m,goalie,'saves');owner(g,goalie);
-   return {...note(g,1,'Удар соперника','мяч у нашего вратаря',si),replay:saveMotion('catch')};
+   if(!footBlock)Stats.mark(m,goalie,'saves');
+   owner(g,goalie);
+   return {...note(g,1,'Удар соперника',footBlock?'мяч после блока у игрока: '+goalie.name:'мяч у нашего вратаря',si),replay:stopMotion('catch')};
  }
  if(Math.abs(o.x-(dir(m,o)>0?0:105))<29&&Math.min(o.y,68-o.y)<12&&dist(p,o)<8&&awayCanSpend(g,o,2)&&rand(g)<.55){
    awaySpend(g,o,2);return note(g,1,'Вынос соперника',ballOut(g,o,{x:o.x,y:o.y<34?-1:69},o.team));
