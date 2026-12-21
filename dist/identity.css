@@ -2213,3 +2213,4 @@ body:has(#root>.story-opening):not(:has(#yard-mobile-nav[aria-expanded=true]))>#
  .yard-duo-brief{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(195px,1fr);align-items:center}
  .yard-duo-brief .yard-places{grid-template-columns:1fr}
 }
+.yard-meet .yard-places button[aria-pressed=true]{border-color:#f7d39a;color:#fff1ca;background:#405849}

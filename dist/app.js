@@ -421,12 +421,21 @@ function pairStory(){
  const extra=prep?.receipt?'<p class="road-choice-receipt">'+prep.receipt+(prep.applied?' <small>'+effect(prep.applied)+'</small>':'')+'</p>'+replayPrep:prep?.can?'<details class="form-details"><summary>Помочь другу перед тренировкой</summary><p class="muted">Личная помощь даёт больше доверия. Совместная подготовка сильнее улучшает сыгранность. Монеты и силы не тратятся.</p><div class="road-choices">'+choice('friend',prep.plan.task)+choice('together',prep.plan.joint)+'</div></details>':'';
  return YardPrologue.pair(q,story.lesson,friend,extra,pairMotion?.lesson===story.lesson&&pairMotion.friend===story.invite?pairMotion:null,pairFeedback,Presentation.read(s).reduce,s.campaign.firstBall?.id,Story.savedPairPass(s),F.forecastWeather(s.day),Presentation.read(s).weatherFX,Story.heroAlias(s),pairRoutesStayOpen(root,friend.player,story.lesson));
 }
+function yardMeetCard(){
+ const q=Story.yardMeet(s);if(!q)return '';
+ const fmtDelta=n=>n===0?'без изменений':(n>0?'+':'−')+Math.round(Math.abs(n)*10)/10;
+ return '<details class="yard-meet form-details"'+(q.choice?' open':'')+'><summary>О чём договориться с новичком</summary><p>'+reportEscape(q.name)+
+  ' не знает эту площадку. Показать ему поле заранее или поберечь силы перед дерби?</p><div class="yard-places">'+
+  Object.entries(q.options).map(([id,x])=>'<button type="button" data-action="yardMeet:'+id+'" aria-pressed="'+(q.choice===id)+'"><span><b>'+x.label+
+  '</b><small>Твои силы: '+fmtDelta(x.energy)+' · концентрация новичка: '+fmtDelta(x.focus)+'</small></span></button>').join('')+
+  '</div><small>Влияет только на дерби. Можно ничего не менять.</small></details>';
+}
 function yardHuddle(stage){
  const prep=Story.friendPrep(s),recruit=stage==='yard-recruit',captain=stage==='yard-captain',list=recruit?Story.yardDuoRecruitList(s):captain?Story.yardCaptainChoices(s):Story.yardRoles;
  const step=recruit?'recruit':captain?'captain':'role', title=recruit?'Кого позвать в команду?':captain?'Кто поведёт команду?':Story.heroAlias(s)?'Где ты сыграешь?':'Где сыграет Алекс?';
  const ask=recruit?'Нужны вратарь и защитник. Выбери, кто придёт первым.':captain?'Кому доверить подсказки во время матча?':Story.heroAlias(s)?'Выбери: завершать атаки или вести розыгрыш.':'Выбери: Алекс завершает атаки или ведёт розыгрыш.';
  return YardPrologue.lineup(step,title,ask,list,Story.invites[s.campaign.solo?.invite],pairMotion?.finish?pairMotion.finish:null,recruit?[prep?.receipt?prep.plan.later:'',Story.pairFinishNote(s)].filter(Boolean).join(' '):'',Presentation.read(s).reduce,s.campaign.yardSettings?.recruit,pairMotion?.recruit,Story.borrowedBallReturn(s),pairMotion?.returned===true,s.campaign.yardSettings?.captain,pairMotion?.captain,recruit?Story.pairReceipt(s):null,recruit?Object.fromEntries(Object.keys(list).map(id=>[id,Story.yardRecruitPreview(s,id)])):null,Story.heroAlias(s),
-  step==='role'&&!yardPreview&&!derbyPreview?Object.fromEntries(Object.keys(list).map(id=>[id,Story.yardRoleStake(s,id)])):null,recruit&&!!Story.pairFinishReplay(s));
+  step==='role'&&!yardPreview&&!derbyPreview?Object.fromEntries(Object.keys(list).map(id=>[id,Story.yardRoleStake(s,id)])):null,recruit&&!!Story.pairFinishReplay(s),captain?yardMeetCard():'');
 }
 function districtResetReport(state){
  const first=state.campaign?.district?.group?.[0];
@@ -2077,6 +2086,7 @@ function start(first=false,fixture=null,cup=false,road=null){
  const practice=Story.matchCityTraining(s,m);if(practice)m.cityPractice=practice;
  if(first)s.chapterSeen=true;
  if(road){m.storyFixture=road.id;if(road.id==='yard'&&!yardPreview&&!derbyPreview)m.yardCaptainCallEnabled=true;if(road.districtKey){m.storyDistrictKey=road.districtKey;m.storyDistrictKnockout=road.knockout===true;}m.homeName='Двор Рэя';m.opponentName=road.rival;m.venue=road.place;m.surface=road.arena;if(road.id==='yard'||road.districtKey)Story.applyYardSetup(s,m);if(road.id==='street'){m.rivalPlan=roadRivalPlan(road);Tactics.applyDistrict(s,road,m);const pitch=Story.auditionChoice(s,road);if(pitch&&pitch!=='none')m.audition=pitch;}}
+ if(road?.id==='yard')Story.applyYardMeet(s,m);
  if(road?.districtKey==='D-G1')Story.applyDistrictYardBoost(s,road,m);
  if(road?.districtKey==='D-G2'){Story.applyDistrictReset(s,road,districtResetReport(s),m);MatchReport.applyDistrictCoachPrep(s,road,m);}
  const kickoff=Tactical.create(m,{short:first,energyRules:2,weatherRules:1,groundRoll:1,weatherFair:1,windFlight:1,experienceCurve:1,experienceTwoRules:1,experienceThreeRules:1,focusCurve:1,willCurve:1,controlCurve:1,rhythmTwoRules:1,rhythmThreeRules:1,balanceTwoRules:1,afterPassRules:1,willThreeRules:1,defensiveHandoffRules:2,retreatRules:1,shadowRules:1,laneReadRules:1});
@@ -3311,6 +3321,14 @@ if(k==='districtReset'&&tab==='career'&&!MatchSave.read(s)&&!TurnView.active()){
  return;
 }
 if(k==='yardDuoMatch'&&tab==='career'&&(!v||v==='rematch')){startYardDuo(v==='rematch');return;}
+if(k==='yardMeet'&&tab==='career'&&!TurnView.active()&&!MatchSave.read(s)){
+ const next=structuredClone(s);
+ if(Story.pickYardMeet(next,v)){
+  if(save(next)){s=next;render();$('[data-action="yardMeet:'+v+'"]')?.focus({preventScroll:true});}
+  else toast('Договорённость с новичком не сохранилась.');
+ }
+ return;
+}
 if(k==='yardDuoPlan'&&tab==='career'&&!TurnView.active()&&!MatchSave.read(s)){
  const next=structuredClone(s);
  if(Story.chooseYardDuoPlan(next)){
