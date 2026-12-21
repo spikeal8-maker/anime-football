@@ -175,6 +175,15 @@ function restartDisplay(restart){
  return '<div class="turn-whistle turn-restart-notice" role="status"><strong>'+info.title+'</strong>'+
   (info.owner?'<span class="turn-restart-owner" data-side="'+info.team+'">'+info.owner+'</span>':'')+'</div>';
 }
+function plannedMoveText(g,options){
+ if(g.phase!=='choose'||g.restart||!g.plan)return '';
+ const choice=options.find(x=>(x.id==='run'||x.id==='cover')&&Number.isFinite(x.d)&&Number.isFinite(x.p));
+ if(!choice)return '';
+ const metres=(Math.round(choice.d*10)/10).toLocaleString('ru-RU')+' м';
+ const label=choice.id==='cover'?'Сдвиг':choice.label==='Обводка'?'Обводка':'Бег';
+ const chance=choice.tired?'мало энергии':choice.p<1?'шанс '+Math.round(choice.p*100)+'%':'без борьбы';
+ return label+' · '+metres+' · '+chance;
+}
 function goalOrderAvailable(g){return ['yard','street'].includes(g?.m?.storyFixture)&&!g.restart;}
 function currentPassOrder(g,order){return order==='goal'&&!goalOrderAvailable(g)?'distance':order;}
 function yardMatchCue(g,options,allOptions=options,expanded=false){
@@ -1675,7 +1684,8 @@ function ui(){
  const nearest=!R.picker&&!attacking?nearestDefender(g):null;
  const defenceHint=nearest?'<button type="button" class="turn-target-mini match-clear-target match-nearest" data-turn="target:'+buttonText(nearest.id)+'" aria-label="Выбрать ближайшего: '+buttonText(nearest.name)+'" title="Выбрать ближайшего к мячу"><span>Ближе: №'+nearest.number+' · '+Math.round(F.dist(nearest,o))+' м</span></button>':'';
  const nearText=!b?defenceHint:g.target&&!R.picker?'<button type="button" class="'+targetClass+' match-clear-target" data-turn="clearTarget" aria-label="Снять выбор адресата: '+buttonText(b.name)+'" title="Снять выбор адресата"><span>'+targetText+'</span><b aria-hidden="true">×</b></button>':'<span class="'+targetClass+'">'+targetText+'</span>';
- const distLabel=g.plan?'<span class="turn-distance" role="status">'+Math.round(Math.hypot(g.plan.x-a.x,g.plan.y-a.y)*10)/10+' м</span>'+mini('clearPlan','close','Снять точку движения'):'';
+ const planned=plannedMoveText(g,act);
+ const distLabel=planned?'<span class="turn-distance" role="status">'+buttonText(planned)+'</span>'+mini('clearPlan','close','Снять точку движения'):'';
  const extraToggle=variants||g.restart?.kind==='pen'?'':mini('analysis','analysis',R.analysis?'Скрыть подробности':'Подробности хода','aria-controls="turn-analysis" aria-expanded="'+R.analysis+'"');
  const nextPage=variants&&paging.total>1?mini('morePage','next','Другие действия: стр. '+(paging.page+1)+'/'+paging.total+'. Следующая страница','aria-controls="match-command-list"'):'';
  const energyMark='<span class="match-energy-mini" aria-label="Энергия '+fatigue+'" title="Энергия '+fatigue+'"><span aria-hidden="true">ϟ</span> '+fatigue+'</span>';
