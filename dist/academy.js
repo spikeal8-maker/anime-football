@@ -50,6 +50,31 @@ function fundYardProspect(s){
  F.log(s,'Тим Орлов получил приглашение из двора на просмотр в академию.');
  return true;
 }
+function yardDebut(s){
+ const q=yardProspectOffer(s),player=Squad.known(s,yardProspect.id);
+ if(!q?.paid||!player?.academyEntry)return null;
+ return {player,first:s.yardAcademyInvitation.debut??null,linked:s.yardAcademyInvitation.linked??null};
+}
+function settleYardDebut(s,m,r){
+ const d=yardDebut(s),row=s.league?.results?.at(-1);
+ if(!d||d.linked||m?.official!==true||m.phase!=='FINISHED'||r?.kind!=='league'||r.partial!==false||r.fixture!==m.fixture||
+    r.id!==m.matchId||row?.matchId!==r.id||row.key!==r.fixture||row.day!==r.day||!validScore(r.score)||
+    !validScore(m.score)||!m.score.every((n,i)=>n===r.score[i])||r.day<d.player.academyEntry.joinedDay)return false;
+ const p=[...(m.players??[]),...(m.exited??[])].find(x=>x.team===0&&x.id===yardProspect.id&&Number.isSafeInteger(x.entered)&&x.entered>=0);
+ if(!p)return false;
+ const saved=s.yardAcademyInvitation,base={id:r.id,score:[...r.score],start:p.entered===0};
+ if(!d.first){saved.debut=base;r.timDebut=base;}
+ const pass=r.turns?.find(t=>Number.isSafeInteger(t.event)&&t.event>0&&Number.isSafeInteger(t.minute)&&t.minute>=0&&t.minute<=150&&
+  ['pass','through','cross'].includes(t.completedPass?.move)&&(
+  t.actorId==='P09'&&t.completedPass.to===p.id||t.actorId===p.id&&t.completedPass.to==='P09'));
+ if(pass){
+  const key=F.pairKey('P09',p.id);s.links??={};
+  const before=Number.isSafeInteger(s.links[key])?Math.min(6,Math.max(0,s.links[key])):0;
+  s.links[key]=Math.min(6,before+1);
+  saved.linked={id:r.id,event:pass.event,minute:pass.minute,gain:s.links[key]-before};r.timLink=saved.linked;
+ }
+ return true;
+}
 function candidates(s){return yardProspectOffer(s)?.paid?[...prospects,yardProspect]:prospects;}
 const find=id=>id===yardProspect.id?yardProspect:prospects.find(p=>p.id===id);
 const attempt=(s,id)=>s.academyScouting?.[id]??null;
@@ -86,5 +111,5 @@ function enroll(s,id){
  const p=find(id),a=attempt(s,id),q={...F.profile(p.row),potential:p.potential,last:s.day,energy:90,conf:points(a)===3?80:74,academy:true,academyEntry:{trialDay:a.day,joinedDay:s.day,score:points(a)}};
  Squad.ensure(s);s.reserve.push(q);F.log(s,q.name+' зачислен в резерв из академии · '+points(a)+' из 3');return q;
 }
-return {prospects,candidates,yardProspectOffer,fundYardProspect,find,attempt,points,passed,status,start,options,choose,enroll};
+return {prospects,candidates,yardProspectOffer,fundYardProspect,yardDebut,settleYardDebut,find,attempt,points,passed,status,start,options,choose,enroll};
 });

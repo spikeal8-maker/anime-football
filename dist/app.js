@@ -855,6 +855,14 @@ function worldArmbandCard(){
 function worldYardLegacyCard(){
  const q=Academy.yardProspectOffer(s);
  if(!q)return '';
+ const d=Academy.yardDebut(s);
+ if(d){
+  const r=d.linked&&MatchReport.find(s,d.linked.id),valid=r?.timLink?.event===d.linked?.event;
+  return '<section class="panel" aria-label="Возвращение Тима"><h2>Тим Орлов: из соперников в партнёры</h2>'+
+   (d.first?'<p>Дебют '+(d.first.start?'в стартовом составе':'со скамейки')+' · '+d.first.score.join(':')+'.</p>':'<p>Тим прошёл просмотр. Поставь его в состав или выпусти на замену в матче лиги.</p>')+
+   (d.linked?'<p>Первый точный пас между вами: '+d.linked.minute+'′'+(d.linked.gain?' · сыгранность +'+d.linked.gain:'')+'.</p>'+
+    (valid?btn('worldYardLegacy:pass','Посмотреть передачу','quiet'):''):'<p>Первый точный пас между вами улучшит сыгранность. Победа не обязательна.</p>'+btn('goteam','Открыть состав','quiet'))+'</section>';
+ }
  return '<section class="panel" aria-label="Вернуться во двор"><h2>Вернуться во двор</h2><p>Тим Орлов играл против тебя в 2×2 ('+q.score.join(':')+'). Теперь можно помочь ему добраться до просмотра. Место в составе не обещано: надо решить хотя бы два эпизода из трёх.</p>'+
   (q.paid?btn('worldYardLegacy:trial','Открыть просмотр Тима','quiet'):
    '<button type="button" class="quiet" data-action="worldYardLegacy:fund"'+(q.eligible?'':' disabled')+'>Оплатить дорогу · '+q.cost+' ◈</button><p class="muted">После оплаты должно остаться хотя бы '+q.reserve+' ◈.</p>')+'</section>';
@@ -1344,6 +1352,14 @@ function reportSubstitutionForecast(q){
  if(!q||!Object.hasOwn(names,q.skill)||![q.stay,q.replace].every(n=>Number.isFinite(n)&&n>=0&&n<=100))return '';
  return ' · '+names[q.skill]+' при решении: '+Math.round(q.stay)+' → '+Math.round(q.replace);
 }
+function timReportCard(r){
+ const e=r.timLink;
+ if(r.kind!=='league'||e?.id!==r.id||!Number.isSafeInteger(e.event)||!Number.isSafeInteger(e.minute)||![0,1].includes(e.gain))return '';
+ const turn=r.turns?.find(x=>x.event===e.event&&x.minute===e.minute&&['pass','through','cross'].includes(x.completedPass?.move)&&
+  (x.actorId==='P09'&&x.completedPass.to==='P139'||x.actorId==='P139'&&x.completedPass.to==='P09'));
+ if(!turn)return '';
+ return '<p class="road-choice-receipt" data-tim-link-turn tabindex="-1"><b>Первый точный пас с Тимом · '+e.minute+'′.</b> '+(e.gain?'Сыгранность +1.':'Сыгранность уже на пределе.')+'</p>';
+}
 function intlSponsorReportCard(r){
  const q=MatchReport.intlSponsorDetail(r);
  if(!q)return '';
@@ -1402,7 +1418,7 @@ function reportsPage(){
  const bypassMoment=MatchReport.yardBypassMoment(r),openingMoment=MatchReport.yardOpeningMoment(r);
  const crowdMoment=r.turns.find(x=>MatchReport.districtCrowdHold(r,x));
  const shortcuts=(crowdMoment?btn('reportCrowdHold:'+crowdMoment.event,'Поддержка двора · '+crowdMoment.minute+'′','quiet'):'')+(openingMoment?btn('reportYardOpening:'+openingMoment.event,'Открывание · '+openingMoment.minute+'′','quiet'):'')+(bypassMoment?btn('reportYardBypass:'+bypassMoment.event,'Обход защитника · '+bypassMoment.minute+'′','quiet'):'')+(firstAction!==null?btn('reportRecruitAction','Первый ход новичка · '+recruitProof.minute+'′','quiet'):'')+(r.turns.length?btn('reportJump:turns','Ходы · '+r.turns.length,'quiet'):'')+(r.series?.length?btn('reportJump:series','Серия пенальти','quiet'):'');
- root.innerHTML=seasonNav(null)+'<section class="panel report-sheet"><header class="report-overview">'+btn('openReports','К списку','quiet')+(managerMatch?btn('backManagerDebut','К задаче руководителя','quiet'):nationalDebutReportId===r.id?btn('backNationalDebutChapter','К главе о дебюте','quiet'):r.kind==='yard'&&Story.roadStage(s)==='decision'?btn('backYardStory','К истории','quiet'):r.kind==='district'?btn('backDistrict','К Кубку районов','quiet'):r.kind==='network'?btn('backClubRound','К управлению клубом','quiet'):cityRoleReportId===r.id?btn('backCityRole','К зачёту Алекса','quiet'):calendarReportId===r.id?btn('backCalendar','К календарю','quiet'):MatchReport.cityReport(s,Story.cityDebrief(s))?.id===r.id?btn('backCityStory','К городскому дебюту','quiet'):sameRecruit?btn('backRecruitStory','К новичку','quiet'):'')+'<div><div class="eyebrow">'+kind[r.kind]+' · сезон '+r.season+' · день '+r.day+'</div><h1 tabindex="-1">'+e(r.home||'Атлетик Рэй')+' <b>'+r.score.join(' : ')+'</b> '+e(r.opponent)+'</h1><p class="muted">'+e(r.venue)+' · '+e(r.weather)+'</p></div></header>'+guestGateLine(Stadium.guestGateReceipt(s,r),'actual')+cityAcademyReceipt(r)+awayPreparationCard(r)+intlSponsorReportCard(r)+managerSummary+openPasses+shiftCard+shape +pathCard+derbyGrowth+lesson+(shortcuts?'<div class="report-shortcuts" role="group" aria-label="Разделы протокола">'+shortcuts+'</div>':'')+(r.stormDelay&&Number.isInteger(r.stormDelay.minute)?'<p class="fixture-weather-guide"><b>'+r.stormDelay.minute+'′ · Пауза из-за грозы.</b> Матч продолжился с того же счёта.</p>':'')+(r.penalties?'<p><b>Пенальти: '+r.penalties.join(' : ')+'</b></p>':'')+(r.partial?'<p class="muted">Начало матча было до этой версии. Показаны только сохранённые ходы.</p>':'')+
+ root.innerHTML=seasonNav(null)+'<section class="panel report-sheet"><header class="report-overview">'+btn('openReports','К списку','quiet')+(managerMatch?btn('backManagerDebut','К задаче руководителя','quiet'):nationalDebutReportId===r.id?btn('backNationalDebutChapter','К главе о дебюте','quiet'):r.kind==='yard'&&Story.roadStage(s)==='decision'?btn('backYardStory','К истории','quiet'):r.kind==='district'?btn('backDistrict','К Кубку районов','quiet'):r.kind==='network'?btn('backClubRound','К управлению клубом','quiet'):cityRoleReportId===r.id?btn('backCityRole','К зачёту Алекса','quiet'):calendarReportId===r.id?btn('backCalendar','К календарю','quiet'):MatchReport.cityReport(s,Story.cityDebrief(s))?.id===r.id?btn('backCityStory','К городскому дебюту','quiet'):sameRecruit?btn('backRecruitStory','К новичку','quiet'):'')+'<div><div class="eyebrow">'+kind[r.kind]+' · сезон '+r.season+' · день '+r.day+'</div><h1 tabindex="-1">'+e(r.home||'Атлетик Рэй')+' <b>'+r.score.join(' : ')+'</b> '+e(r.opponent)+'</h1><p class="muted">'+e(r.venue)+' · '+e(r.weather)+'</p></div></header>'+guestGateLine(Stadium.guestGateReceipt(s,r),'actual')+cityAcademyReceipt(r)+awayPreparationCard(r)+intlSponsorReportCard(r)+timReportCard(r)+managerSummary+openPasses+shiftCard+shape +pathCard+derbyGrowth+lesson+(shortcuts?'<div class="report-shortcuts" role="group" aria-label="Разделы протокола">'+shortcuts+'</div>':'')+(r.stormDelay&&Number.isInteger(r.stormDelay.minute)?'<p class="fixture-weather-guide"><b>'+r.stormDelay.minute+'′ · Пауза из-за грозы.</b> Матч продолжился с того же счёта.</p>':'')+(r.penalties?'<p><b>Пенальти: '+r.penalties.join(' : ')+'</b></p>':'')+(r.partial?'<p class="muted">Начало матча было до этой версии. Показаны только сохранённые ходы.</p>':'')+
  (r.goalMind?.length?'<details class="form-details"><summary>Как гол изменил состояние игроков</summary><ul>'+r.goalMind.map(x=>'<li>'+e(x.name)+': '+Presentation.goalChanges(x.change).map(c=>c.name.toLowerCase()+' '+c.text).join(' · ')+'</li>').join('')+'</ul></details>':'')+
  (r.missMind?.length?'<details class="form-details"><summary>Упущенные верные моменты</summary><p>Первый такой промах за матч влияет на состояние игрока. Сейв вратаря и блок защитника не считаются промахом.</p><ul>'+r.missMind.map(x=>'<li>'+e(x.name)+' · уверенность −'+fmt(x.lost)+'</li>').join('')+'</ul></details>':'')+
  (r.leagueSlump?.length?'<details class="form-details"><summary>Три поражения подряд: снижение мотивации</summary><p>В городе доступны отдых и спортивный психолог. Следующее поражение в этой серии не повторяет штраф.</p><ul>'+r.leagueSlump.map((x,i)=>'<li><div class="row spread"><span>'+e(x.name)+' · −'+fmt(x.loss)+' мотивации</span>'+(slumpPlayer(x)?btn('slumpRoute:'+i,'К спортивному психологу','quiet'):'')+'</div></li>').join('')+'</ul></details>':'')+
@@ -2066,7 +2082,7 @@ function finalizeMatch(g){
    const report=MatchReport.record(next,terminal,kind);
    if(report?.kind==='yard'){Story.settleYardLink(next,report);Story.settleYardRoleReward(next,report);}
    if(report?.kind==='district'){Story.settleOpenDistrict(next,report);Story.settleAudition(next,report);}
-   if(report?.kind==='league'){Story.settleCityAcademy(next,report,terminal);WorldFinal.settlePath(next,report);WorldFinal.settleManager(next,match,report);WorldFinal.settleCoach(next,match,report);WorldFinal.settleMentorTrack(next,report);}
+   if(report?.kind==='league'){Academy.settleYardDebut(next,match,report);Story.settleCityAcademy(next,report,terminal);WorldFinal.settlePath(next,report);WorldFinal.settleManager(next,match,report);WorldFinal.settleCoach(next,match,report);WorldFinal.settleMentorTrack(next,report);}
    if(report&&match.official===true&&next.league?.results?.at(-1)?.matchId===report.id)PairDrill.followup(next,report);
    return reward;
   });
@@ -3544,6 +3560,11 @@ if(k==='worldYardLegacy'&&tab==='league'&&!TurnView.active()&&!MatchSave.read(s)
   if(!Academy.fundYardProspect(next))return;
   if(!save(next)){toast('Приглашение не сохранилось. Монеты не списаны.');return;}
   s=next;render();$('[data-action="worldYardLegacy:trial"]')?.focus({preventScroll:true});
+ }else if(v==='pass'){
+  const d=Academy.yardDebut(s),r=d?.linked&&MatchReport.find(s,d.linked.id);
+  if(r?.timLink?.event!==d?.linked?.event||!r?.turns?.some(x=>x.event===d.linked.event))return;
+  reportId=r.id;nav('reports');const target=$('[data-tim-link-turn]');
+  target?.focus({preventScroll:true});target?.scrollIntoView({block:'center'});
  }else if(v==='trial'){
   const q=Academy.yardProspectOffer(s);if(!q?.paid)return;
   academyTab='scout';candidate=null;nav('academy');
