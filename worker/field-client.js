@@ -448,6 +448,13 @@
   }
  }
  function ballTransition(a,b){
+  if(a?.joined&&b?.joined&&b.turn>a.turn&&b.turn-a.turn<=(a.coop?2:1)&&Array.isArray(b.events)){
+   const e=b.events.slice(a.turn,b.turn).reverse().find(e=>e?.action==='shot'&&e.goalFlight&&[0,1].includes(e.side)&&
+    e.turn>a.turn&&e.turn<=b.turn&&b.score[e.side]===a.score[e.side]+1);
+   const start=e?.goalFlight.start,end=e?.goalFlight.end;
+   if(start&&end&&Number.isFinite(start.x)&&start.x>=.5&&start.x<=19.5&&Number.isFinite(start.y)&&start.y>=.5&&start.y<=11.5&&
+     [.1,19.9].includes(end.x)&&[4.7,6,7.3].includes(end.y))return {start,end,goal:true};
+  }
   if(!adjacentViews(a,b))return null;
   const start=a.players.find(p=>p.id===a.owner),end=b.players.find(p=>p.id===b.owner);
   if(!start||!end||gap(start,end)<.08)return null;
@@ -457,11 +464,11 @@
   const layer=$('ball-flight');if(!layer)return;
   layer.replaceChildren();
   if(!motion||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-  const {start,end}=motion,b=document.createElementNS(NS,'circle');
-  for(const [k,v] of Object.entries({cx:end.x+.39,cy:end.y+.38,r:.19,fill:'#fff2a0',stroke:'#534b27','stroke-width':.07}))b.setAttribute(k,v);
+  const {start,end,goal}=motion,b=document.createElementNS(NS,'circle');
+  for(const [k,v] of Object.entries({cx:end.x+(goal?0:.39),cy:end.y+(goal?0:.38),r:.19,fill:'#fff2a0',stroke:'#534b27','stroke-width':.07}))b.setAttribute(k,v);
   for(const [attr,d,offset] of [['cx','x',.39],['cy','y',.38]]){
    const a=document.createElementNS(NS,'animate');
-   for(const [k,v] of Object.entries({attributeName:attr,from:start[d]+offset,to:end[d]+offset,dur:'280ms',begin:'indefinite',fill:'freeze'}))a.setAttribute(k,v);
+   for(const [k,v] of Object.entries({attributeName:attr,from:start[d]+offset,to:end[d]+(goal?0:offset),dur:'280ms',begin:'indefinite',fill:'freeze'}))a.setAttribute(k,v);
    b.append(a);
   }
   layer.append(b);

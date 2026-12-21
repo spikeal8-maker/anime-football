@@ -58,6 +58,7 @@ function submitField(z,side,c){
  const a=z.players.find(p=>p.id===c.actor&&p.side===side),owner=z.players.find(p=>p.id===z.owner);
  if(!a||!owner)return false;
  const withBall=a===owner,stat=z.stats?.[side],op=z.players.filter(p=>p.side!==side);
+ let goalFlight=null;
  if(c.action==='move'){
   const p=fieldMovePoint(z,a,c.direction);
   if(!p)return false;
@@ -78,7 +79,10 @@ function submitField(z,side,c){
   const {chance,closed,keeper}=shot;
   if(stat)stat.shots++;
   z.seed=(Math.imul(z.seed,1664525)+1013904223)>>>0;
-  if(z.seed/4294967296<chance){z.score[side]++;fieldReset(z,1-side);z.last='Гол: '+fieldTeamName(z,side)+'.';}
+  if(z.seed/4294967296<chance){
+   goalFlight={start:{x:a.x,y:a.y},end:{x:fDir(z,side)===1?19.9:.1,y:{left:4.7,center:6,right:7.3}[c.lane]}};
+   z.score[side]++;fieldReset(z,1-side);z.last='Гол: '+fieldTeamName(z,side)+'.';
+  }
   else {z.owner=keeper.id;z.last=closed?'Удар заблокирован. Мяч у вратаря.':'Вратарь поймал удар.';}
  }else if(c.action==='hold'){
   if(!withBall)return false;z.last=fieldPlayerName(z,a)+' сохранил мяч.';
@@ -87,7 +91,7 @@ function submitField(z,side,c){
  if(z.turn===14){fieldReset(z,1);z.last+=' Перерыв: команды поменялись сторонами.';}
  if(z.turn>=fieldLimit)z.done=true;
  if(Array.isArray(z.events)&&z.events.length===z.turn-1)
-  z.events.push({turn:z.turn,side,action:c.action,line:z.last});
+  z.events.push({turn:z.turn,side,action:c.action,line:z.last,...(goalFlight?{goalFlight}:{})});
  return true;
 }
 
