@@ -1678,6 +1678,17 @@ function blockedPassAlternative(g,nearby){
  const choices=T.receiverChoices(g,null,false,'distance').filter(r=>!nearby.includes(r.id)&&r.best&&!r.best.offside&&!r.best.returnFlag);
  return choices.find(r=>r.open)??choices[0]??null;
 }
+function focusMatchNotes(panel,selector){
+ const node=panel.querySelector(selector);
+ if(!node||node.hidden)return false;
+ const notes=panel.querySelector('.match-action-details');
+ if(notes?.contains(node)&&notes.clientHeight>0&&notes.scrollHeight>notes.clientHeight){
+  const window=notes.getBoundingClientRect(),target=node.getBoundingClientRect();
+  if(target.top<window.top||target.bottom>window.bottom)notes.scrollTop+=target.top-window.top;
+ }
+ node.focus({preventScroll:true});
+ return true;
+}
 function ui(){
  if(!R)return;const {g,m,opts}=R,a=T.active(g),o=T.own(g),P=R.panel;const feed=byId('turn-feed');
  R.alternativeTarget=null;R.readDemoTarget=null;
@@ -1861,7 +1872,7 @@ function ui(){
   (!aimedStrike&&!variants&&!restartAims&&shotButtons?'<div class="match-aim-strip">'+shotButtons+'</div>':'')+(aimedStrike?'':shotHint)+distanceHint+
   (g.restart||R.picker||R.moreActions||aimedStrike?'':'<p class="match-keys" aria-label="Горячие клавиши"><kbd>Q</kbd> '+(attacking?'адресат':'защитник')+(quick.some(x=>quickShortcut(x)==='E')?' · <kbd>E</kbd> '+(quick.some(x=>passKeyReady(g,x))?'пас':'выбрать адресата'):'')+(quick.some(x=>quickShortcut(x)==='R')?' · <kbd>R</kbd> удар':'')+(g.plan?' · <kbd>Пробел</kbd> движение':'')+'</p>')+
 
-  '<div id="turn-analysis" class="turn-extras"'+(R.analysis&&!variants?'':' hidden')+'><p class="turn-context-hint">'+(R.hint||desc)+'</p>'+(g.restart?.kind==='pen'?'':'<div class="turn-choicebar turn-tools">'+button('profile',R.profile?'Скрыть карточку':'Карточка игрока','turn-pick')+'</div>')+movement+moveLegend+(retreat&&!R.picker?'<p class="turn-move-preview">□ Голубая линия: отход на '+Math.round(retreat.d*10)/10+' м к своим воротам.</p>':'')+(shadow&&!R.picker?'<p class="turn-move-preview">○ Зелёная линия: сопровождение, позиция со стороны ворот.</p>':'')+rhythm+(anchor&&!R.picker?'<p class="turn-move-preview anchor-preview"><span><b aria-hidden="true">△</b> Якорь I: позиция в '+Math.round(anchor.metres*10)/10+' м. Не отбирает мяч сразу.</span></p>':'')+(lane&&!lane.offside&&lane.blockers.length?'<p class="pass-route-hint">Прямую линию закрывают: <b>'+lane.blockers.map(x=>buttonText(x.name)).join(', ')+'</b>. Можно выбрать другой пас.</p>':'')+ballHint+(receive?'<p class="pass-route-hint">Пас на ход: пунктир отмечает точку приёма в '+Math.round(receive.metres)+' м впереди.</p>':'')+(act.some(x=>x.id==='header')?'<p class="pair-hint"><b>Мяч после навеса:</b> можно пробить головой этим ходом.</p>':'')+(gust&&!R.picker?'<p class="pass-route-hint">Ветер: ромб показывает, где принять верховой пас. Снос '+Number(gust.metres.toFixed(1)).toLocaleString('ru-RU')+' м.</p>':'')+(fog&&!R.picker?'<p class="pass-route-hint">Туман: пунктирный круг показывает '+fog.passRange+' м. '+(fog.outside?'Адресат дальше круга, пас менее точен. ':'За кругом пас менее точен. ')+'Удары сложнее с расстояния больше '+fog.shotRange+' м.</p>':'')+pairHint+profile+(g.restart?.kind==='pen'?'':'<button class="turn-pick turn-odds-toggle" data-turn="odds" aria-expanded="'+(R.odds===true)+'">'+(R.odds?'Скрыть объяснение':'Из чего складывается шанс?')+'</button>'+(R.odds?oddsPanel(g,act):''))+'</div>'+(quickDock?'</div>':'');
+  '<div id="turn-analysis" class="turn-extras" tabindex="-1" aria-label="Подробности хода"'+(R.analysis&&!variants?'':' hidden')+'><p class="turn-context-hint">'+(R.hint||desc)+'</p>'+(g.restart?.kind==='pen'?'':'<div class="turn-choicebar turn-tools">'+button('profile',R.profile?'Скрыть карточку':'Карточка игрока','turn-pick')+'</div>')+movement+moveLegend+(retreat&&!R.picker?'<p class="turn-move-preview">□ Голубая линия: отход на '+Math.round(retreat.d*10)/10+' м к своим воротам.</p>':'')+(shadow&&!R.picker?'<p class="turn-move-preview">○ Зелёная линия: сопровождение, позиция со стороны ворот.</p>':'')+rhythm+(anchor&&!R.picker?'<p class="turn-move-preview anchor-preview"><span><b aria-hidden="true">△</b> Якорь I: позиция в '+Math.round(anchor.metres*10)/10+' м. Не отбирает мяч сразу.</span></p>':'')+(lane&&!lane.offside&&lane.blockers.length?'<p class="pass-route-hint">Прямую линию закрывают: <b>'+lane.blockers.map(x=>buttonText(x.name)).join(', ')+'</b>. Можно выбрать другой пас.</p>':'')+ballHint+(receive?'<p class="pass-route-hint">Пас на ход: пунктир отмечает точку приёма в '+Math.round(receive.metres)+' м впереди.</p>':'')+(act.some(x=>x.id==='header')?'<p class="pair-hint"><b>Мяч после навеса:</b> можно пробить головой этим ходом.</p>':'')+(gust&&!R.picker?'<p class="pass-route-hint">Ветер: ромб показывает, где принять верховой пас. Снос '+Number(gust.metres.toFixed(1)).toLocaleString('ru-RU')+' м.</p>':'')+(fog&&!R.picker?'<p class="pass-route-hint">Туман: пунктирный круг показывает '+fog.passRange+' м. '+(fog.outside?'Адресат дальше круга, пас менее точен. ':'За кругом пас менее точен. ')+'Удары сложнее с расстояния больше '+fog.shotRange+' м.</p>':'')+pairHint+profile+(g.restart?.kind==='pen'?'':'<button class="turn-pick turn-odds-toggle" data-turn="odds" aria-expanded="'+(R.odds===true)+'">'+(R.odds?'Скрыть объяснение':'Из чего складывается шанс?')+'</button>'+(R.odds?oddsPanel(g,act):''))+'</div>'+(quickDock?'</div>':'');
  if(noteScroll){const notes=P.querySelector('.match-action-details');if(notes)notes.scrollTop=noteScroll;}
 
  }else if(g.phase==='show'){
@@ -2240,7 +2251,15 @@ function action(value){
   if(value==='morePage'&&R.moreActions&&!R.picker&&R.morePages>1){
    R.morePage=(R.morePage+1)%R.morePages;ui();R.panel.querySelector('[data-turn="morePage"]')?.focus({preventScroll:true});return;
   }
-  if(value==='moreActions'||value==='analysis'){const k=value==='analysis'?'analysis':'moreActions';R[k]=!R[k];if(k==='moreActions'){R.morePage=0;if(R.panel.parentElement)R.panel.parentElement.scrollTop=0;}ui();paint();R.panel.querySelector('[data-turn="'+value+'"]')?.focus({preventScroll:true});return;}
+  if(value==='analysis'){
+   R.analysis=!R.analysis;ui();paint();
+   if(!R.analysis||!focusMatchNotes(R.panel,'#turn-analysis'))R.panel.querySelector('[data-turn="analysis"]')?.focus({preventScroll:true});
+   return;
+  }
+  if(value==='moreActions'){
+   R.moreActions=!R.moreActions;R.morePage=0;if(R.panel.parentElement)R.panel.parentElement.scrollTop=0;
+   ui();paint();R.panel.querySelector('[data-turn="moreActions"]')?.focus({preventScroll:true});return;
+  }
   if(value==='movePad'&&!g.restart&&!R.picker&&T.setMovePad(g,!R.movePad)){R.movePad=T.movePadOpen(g);R.opts.store?.(g);ui();R.panel.querySelector('[data-turn="movePad"]')?.focus({preventScroll:true});return;}
   if(selected[0]==='nudge'&&R.movePad&&!R.picker&&T.nudgePlan(g,selected[1],R.size.portrait)){
    R.hint='';R.opts.store?.(g);ui();paint();R.panel.querySelector('[data-turn="'+value+'"]')?.focus({preventScroll:true});return;
