@@ -647,7 +647,7 @@ window.YardPrologue=(()=>{
   const art=yardReturnArt(alias,after);
   return art?'<details class="yard-return-memory"><summary>Сцена возврата мяча</summary>'+art+'</details>':'';
  }
- function aftermath(result,routes,short,debrief,report,friend,net,netMotion,lesson,weather,effects,routePreview,heroAlias,nextDistrict,loan=null,growth=null,firstGoal=null,rolePass=null,roleReview=null){
+ function aftermath(result,routes,short,debrief,report,friend,net,netMotion,lesson,weather,effects,routePreview,heroAlias,nextDistrict,loan=null,growth=null,firstGoal=null,rolePass=null,roleReview=null,bypass=null){
   const sky=yardForecast(weather,effects);
   const effectsLabel={bond:'Связь с командой',mot:'Мотивация',conf:'Уверенность',focus:'Концентрация',energy:'Силы'};
   const name=friend==='leo'?'Лео':friend==='ren'?'Рен':'Товарищ';
@@ -674,7 +674,8 @@ window.YardPrologue=(()=>{
    (win?'<path class="yard-result-sparks" d="M296 218v-8m-5 9-7-5m18 5 7-5" fill="none" stroke="#ffe3a4" stroke-width="1.7" stroke-linecap="round"/>':'')+'</g>';
   const knot=net?.done?'<g class="yard-net-repair-knot"'+(netMotion&&!short?' data-net-fresh="yes"':'')+' stroke="#fbdb93" fill="none" stroke-linecap="round"><path d="M276 182q19 7 31 14m-20-15-4 11m13-9-4 13" stroke-width="2.4"/><circle cx="289" cy="189" r="6" stroke-width="1.1"/></g>':'';
   const highlight=report&&firstGoal?'<button class="yard-episode quiet" type="button" data-action="openYardGoal">'+icons.shot+'<span><b>Первый гол двора</b><small>'+firstGoal.minute+'′ · '+escapeText(firstGoal.scorer)+'</small></span></button>':'';
-  const roleProof=report&&rolePass?'<button class="yard-episode quiet" type="button" data-action="openYardRolePass">'+icons.lead+'<span><b>Точный пас с игры</b><small>'+rolePass.minute+'′ · '+escapeText(rolePass.receiver)+'</small></span></button>':'';
+  const bypassProof=report&&Number.isSafeInteger(bypass?.event)&&Number.isSafeInteger(bypass?.minute)?'<button class="yard-episode quiet" type="button" data-action="openYardBypass"><b>Пас мимо защитника</b><small>'+bypass.minute+'′ · посмотреть схему</small></button>':'';
+  const roleProof=bypassProof|| (report&&rolePass?'<button class="yard-episode quiet" type="button" data-action="openYardRolePass">'+icons.lead+'<span><b>Точный пас с игры</b><small>'+rolePass.minute+'′ · '+escapeText(rolePass.receiver)+'</small></span></button>':'');
   const review=report&&Number.isSafeInteger(lesson?.event)&&Number.isSafeInteger(lesson?.minute)
    ?'<button class="yard-episode quiet" type="button" data-action="openYardReview">'+icons.replay+'<span><b>Разобрать эпизод</b><small>'+lesson.minute+'′ · '+lesson.title+'</small></span></button>':'';
   const netAction=net?.done?'<p class="yard-net-receipt" role="status">Сетка на месте.'+(net.bond?' Поддержка команды +'+net.bond+'.':'')+'</p>':net&&net.done===false?'<button class="yard-give-back quiet" type="button" data-action="tieYardNet">'+icons.hold+'Натянуть сетку</button>':'';
