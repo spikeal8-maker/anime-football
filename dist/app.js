@@ -2018,6 +2018,7 @@ function start(first=false,fixture=null,cup=false,road=null){
  const practice=Story.matchCityTraining(s,m);if(practice)m.cityPractice=practice;
  if(first)s.chapterSeen=true;
  if(road){m.storyFixture=road.id;if(road.id==='yard'&&!yardPreview&&!derbyPreview)m.yardCaptainCallEnabled=true;if(road.districtKey){m.storyDistrictKey=road.districtKey;m.storyDistrictKnockout=road.knockout===true;}m.homeName='Двор Рэя';m.opponentName=road.rival;m.venue=road.place;m.surface=road.arena;if(road.id==='yard'||road.districtKey)Story.applyYardSetup(s,m);if(road.id==='street'){m.rivalPlan=roadRivalPlan(road);Tactics.applyDistrict(s,road,m);const pitch=Story.auditionChoice(s,road);if(pitch&&pitch!=='none')m.audition=pitch;}}
+ if(road?.districtKey==='D-G1')Story.applyDistrictYardBoost(s,road,m);
  if(road?.districtKey==='D-G2'){Story.applyDistrictReset(s,road,districtResetReport(s),m);MatchReport.applyDistrictCoachPrep(s,road,m);}
  const kickoff=Tactical.create(m,{short:first,energyRules:2,weatherRules:1,groundRoll:1,weatherFair:1,windFlight:1,experienceCurve:1,experienceTwoRules:1,experienceThreeRules:1,focusCurve:1,willCurve:1,controlCurve:1,rhythmTwoRules:1,rhythmThreeRules:1,balanceTwoRules:1,afterPassRules:1,willThreeRules:1,defensiveHandoffRules:2,retreatRules:1,shadowRules:1,laneReadRules:1});
  if(m.storyCity===true&&m.official===true)kickoff.shotAimRules=2;

@@ -141,13 +141,19 @@ function yardCaptainBonus(g,p,key){
  const q=yardCaptainSupport(g);
  return q&&p.team===0&&!p.sentOff&&q.skill===key&&q.roles.includes(p.role)?q.bonus:0;
 }
+function districtYardSupport(g){
+ const m=g?.m,r=g?.round;
+ return m?.storyFixture==='street'&&m.storyDistrictKey==='D-G1'&&m.districtYardBoost===2&&Number.isSafeInteger(r)&&r>=0&&r<2?
+  {bonus:2,remaining:2-r}:null;
+}
 function ef(g,p,k){
  const m=g.m,base=F.skill(p,k,m.weather,p.spent),n=m.homeSupport,v=m.cityPractice;
  const home=p.team===0&&m.stadium&&Number.isInteger(n)&&n>=1&&n<=4&&['pass','shot','save'].includes(k)?n:0;
  const trained=v&&p.team===0&&p.id==='P09'&&p.role===v?.role&&v.skill===k&&Object.hasOwn(trainedRoleSkill,p.role)&&trainedRoleSkill[p.role]===k&&
    v.bonus===3&&!g.short&&m.official===true&&!m.storyCity&&typeof m.fixture==='string'&&m.fixture===v.fixture?3:0;
  const captain=yardCaptainBonus(g,p,k);
- return home||trained||captain?Math.min(100,base+home+trained+captain):base;
+ const crowd=k==='hold'&&p.id==='P09'&&p.team===0?(districtYardSupport(g)?.bonus??0):0;
+ return home||trained||captain||crowd?Math.min(100,base+home+trained+captain+crowd):base;
 }
 function blockersOn(p,q,enemy){const dx=q.x-p.x,dy=q.y-p.y,z=dx*dx+dy*dy||1;return enemy.filter(e=>{const t=((e.x-p.x)*dx+(e.y-p.y)*dy)/z;return t>.08&&t<.96&&Math.hypot(e.x-p.x-dx*t,e.y-p.y-dy*t)<2.4})}
 const blockOn=(p,q,enemy)=>blockersOn(p,q,enemy).length;
@@ -1263,5 +1269,5 @@ function half(g){
  }
  return flip(g,2,1)
 }
-return {create,yardCaptainSupport,plan,movePadOpen,setMovePad,nudgePlan,clearPlan,target,clearTarget,opts,movementAlternatives,anchorPreview,actionEnergy,attackDistance,shotAimValue,setShotAim,shotAimChoices,shotLane,defendingShotChoices,explainOption,canAffordAction,learnedAvailability,receivers,receiverChoices,stageYardPartner,suggestYardPartner,passingGuide,yardOutletPassChance,yardOpenedReceiver,directPassLane,openPassFilter,setOpenPassFilter,fogView,windPreview,receivingPreview,availableReceiver,commit,complete,resumeStorm,half,halftimeEnergy,halftimeFitness,halftimeRoleSkill,snap,active,own,restartInfo,fieldStepLabel,auditionWindow,speed,minutes,shooter,firstKickerOptions,chooseFirstKicker,shootoutPreview,seriesStake,kickout};
+return {create,yardCaptainSupport,districtYardSupport,plan,movePadOpen,setMovePad,nudgePlan,clearPlan,target,clearTarget,opts,movementAlternatives,anchorPreview,actionEnergy,attackDistance,shotAimValue,setShotAim,shotAimChoices,shotLane,defendingShotChoices,explainOption,canAffordAction,learnedAvailability,receivers,receiverChoices,stageYardPartner,suggestYardPartner,passingGuide,yardOutletPassChance,yardOpenedReceiver,directPassLane,openPassFilter,setOpenPassFilter,fogView,windPreview,receivingPreview,availableReceiver,commit,complete,resumeStorm,half,halftimeEnergy,halftimeFitness,halftimeRoleSkill,snap,active,own,restartInfo,fieldStepLabel,auditionWindow,speed,minutes,shooter,firstKickerOptions,chooseFirstKicker,shootoutPreview,seriesStake,kickout};
 });
