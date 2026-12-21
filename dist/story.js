@@ -672,7 +672,7 @@ function yardRoleReview(report){
   timeline:report.turns,timelinePartial:report.partial!==false});
  if(!progress.done)return progress.known?{label:progress.label,done:false}:null;
  const rows=report.turns.filter(x=>x.event===progress.event),minute=rows[0]?.minute;
- return rows.length===1&&Number.isSafeInteger(minute)&&minute>=0&&minute<=150?{label:progress.label,done:true,minute}:null;
+ return rows.length===1&&Number.isSafeInteger(minute)&&minute>=0&&minute<=150?{label:progress.label,done:true,minute,event:progress.event}:null;
 }
 function yardRecruitPreview(s,id){
  if(roadStage(s)!=='yard-recruit'||s.campaign.yardSettings?.recruitRules!==1||!Object.hasOwn(yardRecruits,id))return null;

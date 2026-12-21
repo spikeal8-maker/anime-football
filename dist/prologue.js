@@ -709,7 +709,8 @@ window.YardPrologue=(()=>{
     (o.line?'<small>«'+escapeText(o.line)+'»</small>':'')+
     (Number.isInteger(o.delta)?'<small>'+o.statLabel+': '+(o.delta?o.before+' → '+o.after:'без изменения')+'</small>':'')+'</button>').join('')+'</div></details>':'';
   const roleResult=roleReview?'<p class="yard-match-chemistry" data-yard-role-result="'+(roleReview.done?'met':'missed')+'"><b>Личная задача: '+escapeText(roleReview.label)+'</b><br>'+
-   (roleReview.done?'Выполнена на '+roleReview.minute+'′.':'Не выполнена в этом матче. Путь в Кубок открыт.')+'</p>':'';
+   (roleReview.done?'Выполнена на '+roleReview.minute+'′.':'Не выполнена в этом матче. Путь в Кубок открыт.')+'</p>'+
+   (roleReview.done&&Number.isSafeInteger(roleReview.event)?'<button class="yard-episode quiet" type="button" data-action="openYardRoleMoment">'+icons.replay+'<b>Разобрать ход личной задачи</b></button>':''):'';
   const resultTitle='<div class="yard-title"><span>Глава 01 · Финальный свисток</span><h2 id="yard-title">'+(win?'Победа двора':draw?'Ничья':'Двор уступил')+' <span class="yard-final-score">'+score.join(':')+'</span></h2></div>';
   const voice='<p class="yard-aftermath-voice"><b>София</b> «'+callout+'»</p>';
   const picture=art(true,drawing,knot+sky.overlay,true,sky.backdrop+duskArt,!!painted);
