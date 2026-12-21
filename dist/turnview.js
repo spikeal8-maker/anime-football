@@ -1785,6 +1785,10 @@ function focusMatchNotes(panel,selector){
  node.focus({preventScroll:true});
  return true;
 }
+// A point selected on the pitch changes the command, not the action panel's scroll ownership.
+function usesActionDock(r,g,variants,aimedStrike){
+ return !r.picker&&!variants&&!aimedStrike&&!g.restart;
+}
 function ui(){
  if(!R)return;const {g,m,opts}=R,a=T.active(g),o=T.own(g),P=R.panel;const feed=byId('turn-feed');
  R.alternativeTarget=null;R.readDemoTarget=null;
@@ -1973,7 +1977,7 @@ function ui(){
  const matchObjectives=captainEffect+(yardStand?'<p class="yard-captain-effect"><b>Поддержка двора · +2 к контролю героя</b><small>'+
   (crowdHold?'Удержание: '+crowdHold.without+'% без поддержки → '+crowdHold.withSupport+'% сейчас · ':'')+'Ходов: '+yardStand.remaining+'</small></p>':'')+(districtCue?'<p class="district-live-cue" role="status">'+buttonText(districtCue)+(scoutHint?' <small>'+buttonText(scoutHint)+'</small>':'')+'</p>':'')+
   (yardCue?'<p class="yard-match-cue" role="status">'+buttonText(yardCue)+'</p>':'');
- const quickDock=!R.picker&&!variants&&!aimedStrike&&!R.movePad&&!g.plan&&!g.restart;
+ const quickDock=usesActionDock(R,g,variants,aimedStrike);
  const noteScroll=quickDock?P.querySelector('.match-action-details')?.scrollTop:0;
  P.innerHTML=(quickDock?'<div class="match-action-dock">':'')+actionScore(g,clock)+(R.playError?'<p role="alert">Ход не сохранился. Можно повторить действие.</p>':'')+restartDisplay(g.restart)+toolbar+directions+(restartAims?'<div class="match-restart-aims">'+shotButtons+'</div>':'')+
   '<div class="turn-live-actions">'+(R.picker?'<section class="turn-picker" aria-label="'+pickText+'"><h3>'+(R.nearby?'Игроки рядом':pickText)+'</h3>'+(R.nearby?'<p class="muted">'+(R.nearby.length===1?'Этому игроку сейчас нельзя отдать пас.'+(alternative?' Можешь выбрать другого здесь.':''):'Точки пересеклись. Выбери игрока по номеру и имени.')+'</p>':'')+targetFilters+'<div class="turn-player-grid">'+(list||'<p class="muted">Открытых адресатов нет. Посмотри все варианты.</p>')+'</div>'+(R.nearby?button('allTargets','Показать всех','quiet'):'')+'</section>': aimedStrike?derbyAimDock(shotAimButtons,command(aimedStrike,0),shotHint,R.aimError):'<div id="match-command-list" class="turn-buttons match-command-grid'+(R.moreActions?' match-variants':'')+'">'+

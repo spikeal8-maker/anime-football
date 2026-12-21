@@ -2287,3 +2287,8 @@ body:has(#root>.story-opening):not(:has(#yard-mobile-nav[aria-expanded=true]))>#
 .story-opening:has([data-opening-handoff="incoming"]) .opening-incoming-label{display:block;color:#e6c27b}
 .story-opening:has([data-opening-handoff="incoming"]) .opening-return-controls{display:none}
 .story-opening:has([data-opening-handoff="incoming"]) .opening-pass-targets{display:none}
+
+@media (max-width:760px) and (min-height:330px),(max-width:1000px) and (max-height:520px) and (min-height:300px){
+ #turn-panel .match-action-dock>.match-direction{column-gap:4px;row-gap:2px}
+ #turn-panel .match-action-dock>.match-direction .turn-distance{max-width:100%;overflow-wrap:anywhere}
+}
