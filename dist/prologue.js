@@ -761,9 +761,12 @@ window.YardPrologue=(()=>{
    shot.reason==='high'&&tactics.read&&!shot.read?'Вратарь закрыл тот угол. Посмотри, куда он сместился.':
    shot.reason==='wide'?'Низовой удар не сносит ветром.':
    shot.reason==='barrier'?'Барьер можно перебросить верхом.':''):'';
+  const laneCover=id=>id===tactics?.keeper?'там вратарь':id===tactics?.barrier?'там барьер':'угол открыт';
+  const aimedCoverage=tactics&&hasAim?laneCover(aim):'';
+  const windCoverage=tactics&&hasAim&&predicted&&predicted!==aim?' · '+laneCover(predicted):'';
   const routeCue=drift&&hasAim?'Низом: '+labels[aim]+' · Верхом: '+(predicted?labels[predicted]:'мимо ворот'):'';
   const instruction=tactics?(hasAim?'Теперь выбери тип удара':tacticalNote||(tactics.read?'Сосед сместился. Выбери другую линию.':'Прочитай ворота и выбери направление')):finished?'Тренировка завершена':wrongAim?'Это не отмеченная зона':hasAim?'Теперь нажми «Удар»':lastLane&&!last.hit?'Мимо. Попробуй ещё раз':'Нажми на отмеченную зону ворот';
-  const cue=tactics?(hasAim?(routeCue||'Прицел: '+labels[aim]):adjustment||(tactics.read?'Сосед переместился: ':'Сосед закрыл ')+labels[tactics.keeper]+' · барьер: '+labels[tactics.barrier]):finished?'Три попадания':hasAim?'Прицел: '+labels[aim]+(wrongAim?' · Цель: '+labels[target]:''):lastLane&&!last.hit?'Удар: '+labels[lastLane]+' · Цель: '+labels[target]:(lastLane?'Попадание! · Следующая цель: ':'Цель: ')+labels[target];
+  const cue=tactics?(hasAim?(routeCue?routeCue+windCoverage:'Прицел: '+labels[aim]+' · '+aimedCoverage):adjustment||(tactics.read?'Сосед переместился: ':'Сосед закрыл ')+labels[tactics.keeper]+' · барьер: '+labels[tactics.barrier]):finished?'Три попадания':hasAim?'Прицел: '+labels[aim]+(wrongAim?' · Цель: '+labels[target]:''):lastLane&&!last.hit?'Удар: '+labels[lastLane]+' · Цель: '+labels[target]:(lastLane?'Попадание! · Следующая цель: ':'Цель: ')+labels[target];
   const firstBallLabels={borrow:'Одолженный мяч',repair:'Починенный мяч',buy:'Купленный мяч'};
   const ballTag=goals===0&&!hasAim&&!lastLane&&!finished&&Object.hasOwn(firstBallLabels,ballId)?
    '<p class="yard-first-ball-tag">'+icons[ballId]+'<span>'+firstBallLabels[ballId]+'</span></p>':'';
