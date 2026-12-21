@@ -259,6 +259,16 @@ function readDemoAlternative(g){
  const p=r&&F.get(g.m,r.id);
  return p&&Number.isFinite(r.best.p)?{id:p.id,number:p.number,chance:r.best.p}:null;
 }
+function readLaneCue(g,lane,moves){
+ const penalty=lane?.read?.penalty;
+ if(!Number.isFinite(penalty)||penalty<=0)return '';
+ const lead=moves.some(x=>x.id==='through'&&x.to===g.target&&!x.tired&&!x.offside&&!x.returnFlag);
+ const other=readDemoAlternative(g);
+ return '<div class="yard-read-lane"><p role="status"><b aria-hidden="true">∕∕</b> Защита ждёт короткий пас: −'+
+  Math.round(penalty*100)+' п. п.'+(lead?' На доступный пас на ход этот штраф не действует.':'')+'</p>'+
+  (other?'<button type="button" class="turn-pick yard-read-alternative" data-turn="target:'+buttonText(other.id)+'">Сравнить №'+
+   other.number+' · '+Math.round(other.chance*100)+'%</button>':'')+'</div>';
+}
 function yardKickoffGuide(g,moves){
  if(g.m?.storyFixture!=='yard'||g.phase!=='choose'||g.round!==0||g.serial!==1||g.restart&&g.restart.kind!=='kickoff'||!g.target||T.own(g)?.team!==0)return null;
  const player=F.get(g.m,g.target);
@@ -1741,7 +1751,7 @@ function ui(){
  const directions=(!g.restart&&!R.picker&&!variants)?'<div id="turn-direction" class="match-direction"'+(R.movePad||g.plan?'':' hidden')+'>'+pad+distLabel+'</div>':'';
  const restartAims=!variants&&g.restart?.kind==='free'&&shots.length;
 
- const readCue=!R.picker&&lane?.read?'<p class="yard-read-lane" role="status"><b aria-hidden="true">∕∕</b> Защита ждёт короткий пас по этой линии. На передачу на ход этот штраф не действует.</p>':'';
+ const readCue=!R.picker&&lane?.read?readLaneCue(g,lane,act):'';
  const yardCue=aimedStrike?'':defenderForecast&&!variants?'Соперник может пробить. Шанс гола зависит от твоей позиции.':firstPass?'Выбери, что важнее: сохранить мяч, продвинуться или сыграть на партнёра. Соперник ответит только после твоего действия.':!R.picker?yardMatchCue(g,R.visibleMoves,act,variants):'';
  const distance=!R.picker&&!variants&&m.storyFixture==='street'?T.attackDistance(g):null;
  const distanceHint=distance?'<p class="district-shot-range" aria-label="До ворот '+Math.ceil(distance.metres)+' м. Для удара нужно приблизиться на '+Math.ceil(distance.needed)+' м">До ворот <b>'+Math.ceil(distance.metres)+' м</b> · для удара ещё '+Math.ceil(distance.needed)+' м</p>':'';

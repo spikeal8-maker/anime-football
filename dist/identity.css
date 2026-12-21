@@ -1981,3 +1981,4 @@ body:has(#root>.story-opening):not(:has(#yard-mobile-nav[aria-expanded=true]))>#
 .career-copy-compare>div{min-width:0;padding:.55rem .65rem;border:1px solid #ffffff24;border-radius:.5rem}
 .career-copy-compare dt{font-weight:750}
 .career-copy-compare dd{margin:.15rem 0 0;overflow-wrap:anywhere}
+.yard-read-lane p{margin:0}.yard-read-alternative{min-height:44px;margin-block-start:.2rem;padding:.25rem .4rem;font-size:inherit}
