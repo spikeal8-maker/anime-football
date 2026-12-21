@@ -418,10 +418,16 @@ function districtResetReport(state){
 }
 function districtResetCard(f){
  const q=Story.districtReset(s,f,districtResetReport(s));if(!q)return '';
+ const p=s.p.find(x=>x.id===q.friend),shown=n=>String(Math.round(n*10)/10).replace('.',',');
+ const change=(name,before,after)=>name+' '+shown(before)+(shown(before)===shown(after)?' (без изменений)':' → '+shown(after));
+ const option=(id,plan)=>{
+  const effect=Story.districtResetImpact(p,id);
+  const numbers=effect?'<small>'+change('Силы',p.energy,effect.energy)+' · '+change('концентрация',p.focus,effect.focus)+'</small>':'';
+  return '<button class="quiet" type="button" data-action="districtReset:'+id+'" aria-pressed="'+(q.selected===id)+'">'+plan.label+numbers+'</button>';
+ };
  return '<details class="form-details district-reset"'+(q.selected?' open':'')+'><summary>'+reportEscape(q.name)+' · разговор перед вторым туром</summary>'+
    '<p>Первый тур не задался, но на '+q.minute+'′ вы нашли друг друга передачей. Как подготовиться к следующей встрече?</p>'+
-   '<div class="row">'+Object.entries(Story.districtResetPlans).map(([id,x])=>'<button class="quiet" type="button" data-action="districtReset:'+id+'" aria-pressed="'+(q.selected===id)+'">'+
-   x.label+' · '+(id==='film'?'больше концентрации, меньше сил':'больше сил, меньше концентрации')+'</button>').join('')+
+   '<div class="row district-reset-options">'+Object.entries(Story.districtResetPlans).map(([id,plan])=>option(id,plan)).join('')+
    (q.selected?btn('districtReset:none','Без особой подготовки','quiet'):'')+'</div><p class="muted">Влияет только на товарища во втором туре, если он выйдет на поле.</p></details>';
 }
 function districtCard(){

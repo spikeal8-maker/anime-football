@@ -1364,6 +1364,10 @@ body:has(#root>[data-opening-frame]):not(:has(#yard-mobile-nav[aria-expanded=tru
 .district-match-core .yard-places button{background:#2e5944;border-color:#86956a}
 .district-match-core>:is(.district-scout-goal,.district-open-goal){grid-column:1/-1;margin:0}
 .district-match-prep{min-width:0}
+.district-reset-options button{min-height:44px;text-align:start}
+.district-reset-options button small{display:block;color:inherit;opacity:.86;font-size:.73rem;margin-block-start:.15rem}
+.district-reset-options button[aria-pressed=true]{border-color:#e9cc91;color:#ffe9b6}
+
 .district-match-prep:focus-visible{outline:2px solid #e6de9b;outline-offset:-2px;border-radius:4px}
 
 @media(min-width:531px) and (min-height:521px){
