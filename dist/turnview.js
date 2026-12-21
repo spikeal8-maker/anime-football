@@ -1170,6 +1170,7 @@ function fieldGuides(view,ambient){
  const value={shot,threat,angles:shot&&view.shotGuide?.id==='shot'&&!view.moreActions?T.shotAimChoices(g,options):[],pass,target:opt?.id,
   guide:!shot?T.passingGuide(g):null,lane:!shot?T.directPassLane(g):null,
   yardHold:!shot&&!view.picker&&!view.moreActions&&!g.target?options.find(v=>v.id==='hold'&&!v.tired)?.yardHoldOutletSpot:null,
+  yardOpened:g.yardOutletUsed&&!shot&&!view.picker&&!view.moreActions?T.yardOpenedReceiver(g):null,
   fog:!shot&&!view.picker?T.fogView(g):null,
   dest:move?.dst,feint:move?.id==='run'&&move.label==='Обводка',
   moves:shot?[]:T.movementAlternatives(g,options),retreat:view.analysis&&!view.picker&&!view.moreActions?options.find(v=>v.id==='retreat'&&!v.tired)?.dst:null,
@@ -1311,6 +1312,15 @@ function drawYardHoldPreview(c,p,outlet,contrast=false){
  c.beginPath();c.arc(bx,by,6,0,Math.PI*2);c.stroke();c.restore();
  return true;
 }
+function drawYardOpenedMarker(c,p,mate,contrast=false){
+ if(!mate)return false;
+ const [x,y]=p.v(mate.x,mate.y);
+ if(!Number.isFinite(x)||!Number.isFinite(y)||x<17||y<17||x>p.w-17||y>p.h-17)return false;
+ c.save();c.beginPath();
+ for(const h of [-1,1]){c.moveTo(x+h*12,y-8);c.lineTo(x+h*16,y);c.lineTo(x+h*12,y+8);}
+ c.lineWidth=4;c.strokeStyle='#162c26';c.stroke();c.lineWidth=2;c.strokeStyle=contrast?'#fff':'#c1fad7';c.stroke();
+ c.restore();return true;
+}
 function drawYardSupportPath(c,p,fx,contrast=false,frame=null,still=false){
  const metro=fx?.metroOutletMove,id=metro??fx?.yardOutletMove;
  if(!(metro?/^[A-Za-z0-9_-]{1,32}$/.test(id):['P06','P10'].includes(id))||!(fx.duration>0)||!Number.isFinite(fx.elapsed))return false;
@@ -1445,6 +1455,7 @@ function paint(ambient=false){
   if(pass){c.save();c.setLineDash([2,4]);path(c,p,[[a.x,a.y],[pass.x,pass.y]],null,lane?.offside?'#ff8b89':lane?.read||lane?.blockers.length?'#ffcb71':'#abdcffbf',lane?2.1:1.25);c.restore();const [x,y]=p.v(pass.x,pass.y);c.strokeStyle=guide?.offside?'#ff8b89':'#a9eaff';c.lineWidth=2;c.beginPath();c.arc(x,y,9,0,7);c.stroke();}
   drawBypassPass(c,p,lane,R.opts.presentation?.contrast===true);
   drawReadPass(c,p,lane,R.opts.presentation?.contrast===true);
+  drawYardOpenedMarker(c,p,hints.yardOpened,R.opts.presentation?.contrast===true);
   if(!R.manual)drawAuditionMarker(c,p,T.auditionWindow(g),R.opts.presentation?.contrast===true);
   if(lane&&!lane.offside)for(const obstacle of lane.blockers){
    const [x,y]=p.v(obstacle.x,obstacle.y);c.save();c.lineWidth=2;c.strokeStyle='#ffcb71';c.setLineDash([3,3]);

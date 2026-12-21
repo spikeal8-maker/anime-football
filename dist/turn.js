@@ -345,6 +345,14 @@ function yardOutletPassChance(g){
  const pass=receiver?.options.find(x=>x.id==='pass'&&!x.offside&&!x.returnFlag&&canAffordAction(g,x));
  return Number.isFinite(pass?.p)&&pass.p>=0&&pass.p<=1?Math.round(pass.p*100):null;
 }
+function yardOpenedReceiver(g){
+ const row=g.timeline?.at(-1),q=row?.yardOpening,id=q?.id;
+ if(!g.yardOutletUsed||g.restart||g.serial!==row?.event+1||row.actorId!=='P09'||row.our?.label!=='Удержать мяч'||
+    id!==g.yardOutlet||g.target&&g.target!==id||yardOutletPassChance(g)===null)return null;
+ const mate=get(g.m,id);
+ if(!mate||Math.hypot(mate.x-q.to?.x,mate.y-q.to?.y)>.001||!Number.isFinite(q.to?.x)||!Number.isFinite(q.to.y))return null;
+ return {id,x:mate.x,y:mate.y};
+}
 function availableReceiver(g){
  const r=receivers(g), explicit=g.target;
  if(explicit)return r.find(t=>t.id===explicit&&t.options.length)??null;
@@ -1255,5 +1263,5 @@ function half(g){
  }
  return flip(g,2,1)
 }
-return {create,yardCaptainSupport,plan,movePadOpen,setMovePad,nudgePlan,clearPlan,target,clearTarget,opts,movementAlternatives,anchorPreview,actionEnergy,attackDistance,shotAimValue,setShotAim,shotAimChoices,shotLane,defendingShotChoices,explainOption,canAffordAction,learnedAvailability,receivers,receiverChoices,stageYardPartner,suggestYardPartner,passingGuide,yardOutletPassChance,directPassLane,openPassFilter,setOpenPassFilter,fogView,windPreview,receivingPreview,availableReceiver,commit,complete,resumeStorm,half,halftimeEnergy,halftimeFitness,halftimeRoleSkill,snap,active,own,restartInfo,fieldStepLabel,auditionWindow,speed,minutes,shooter,firstKickerOptions,chooseFirstKicker,shootoutPreview,seriesStake,kickout};
+return {create,yardCaptainSupport,plan,movePadOpen,setMovePad,nudgePlan,clearPlan,target,clearTarget,opts,movementAlternatives,anchorPreview,actionEnergy,attackDistance,shotAimValue,setShotAim,shotAimChoices,shotLane,defendingShotChoices,explainOption,canAffordAction,learnedAvailability,receivers,receiverChoices,stageYardPartner,suggestYardPartner,passingGuide,yardOutletPassChance,yardOpenedReceiver,directPassLane,openPassFilter,setOpenPassFilter,fogView,windPreview,receivingPreview,availableReceiver,commit,complete,resumeStorm,half,halftimeEnergy,halftimeFitness,halftimeRoleSkill,snap,active,own,restartInfo,fieldStepLabel,auditionWindow,speed,minutes,shooter,firstKickerOptions,chooseFirstKicker,shootoutPreview,seriesStake,kickout};
 });
