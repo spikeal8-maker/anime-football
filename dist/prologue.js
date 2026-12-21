@@ -336,7 +336,7 @@ window.YardPrologue=(()=>{
   return {overlay,backdrop:enabled!==false&&back?'<g class="yard-weather-backdrop">'+back+'</g>':'',label:'<p class="yard-weather-pin"><span aria-hidden="true">'+icon+'</span> '+name+'</p>'};
  }
  const yardKickoffSlots={forward:[313,232],midfield:[242,249]};
- function kickoff(fixture,captain,role,short,setup,weather,effects,friend,ballSource,mayRevise=false,trainingLink=null,captainChoices=null,alias=null,outlet=null,finish=null,personalGoal=null){
+ function kickoff(fixture,captain,role,short,setup,weather,effects,friend,ballSource,mayRevise=false,trainingLink=null,captainChoices=null,alias=null,outlet=null,finish=null,personalGoal=null,readTrial=false){
   const esc=v=>String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
   const chosen=setup?.recruit, midfield=setup?.role==='midfield', [alexX,alexY]=yardKickoffSlots[midfield?'midfield':'forward'];
   const [theoX,theoY]=yardKickoffSlots[midfield?'forward':'midfield'];
@@ -369,7 +369,7 @@ window.YardPrologue=(()=>{
   return '<section class="yard-intro yard-kickoff'+(short?' yard-short':'')+'" aria-labelledby="yard-title"><div class="yard-window"'+ballLook(matchBall)+(Object.hasOwn(yardForecasts,weather)?' data-yard-painted-weather="'+yardForecasts[weather][0]+'"':'')+'>'+art(true,figures,stakes+sky.overlay,false,sky.backdrop,true)+'<div class="yard-scrim"></div>'+sky.label+
    '<div class="yard-title"><span>Глава 01 · '+esc(fixture.place)+'</span><h2 id="yard-title">'+esc(fixture.title)+'</h2></div>'+
    '<p class="yard-kickoff-sign">Двор Рэя <span>×</span> '+esc(fixture.rival)+'</p>'+(motion(setup?.captain)?'<p class="yard-reader">'+signals[setup.captain][1]+'</p>':'')+'</div>'+
-   '<div class="yard-actions yard-derby-actions"><div class="yard-places"><button type="button" data-action="roadMatch:yard">'+icons.shot+'<b>Сыграть во дворе</b></button></div>'+
+   '<div class="yard-actions yard-derby-actions"><div class="yard-places"><button type="button" data-action="roadMatch:yard">'+icons.shot+'<b>'+(readTrial?'К третьему ходу':'Сыграть во дворе')+'</b></button></div>'+
    '<div class="yard-derby-context"><p>Площадку хотят закрыть. София пришла узнать, что команда сделает дальше.</p>'+
    (matchBall?'<p class="yard-kickoff-plan">'+ballOrigins[matchBall]+(ballPlay[matchBall]?' '+ballPlay[matchBall]:'')+'</p>':'')+
    (captain&&role?'<p class="yard-kickoff-plan"><b>'+esc(captain)+'</b> капитан. '+esc(role)+(alias?'. Ты начнёшь с мячом.':'. Алекс начнёт с мячом.')+'</p>':'')+
