@@ -16,12 +16,12 @@ const weatherTip=g=>g.groundRoll!==1&&g.m.weather==='дождь'?'Мокрое �
 const resultLine=x=>x?'<b>'+buttonText(x.label)+'</b>: '+buttonText(x.result)+(x.p!==null?' · '+Math.round(x.p*100)+'%':''):'';
 function receiptLabel(g){
  if(g.phase==='show')return ['Розыгрыш…',''];
- const {result,label}=g.last?.user??{},reply=g.last?.rival?.result;
+ const {result,label,bypassDecisive}=g.last?.user??{},reply=g.last?.rival?.result;
  if(typeof result!=='string')return ['Пока без ходов',''];
  let headline=result.split(' · ')[0];
  if(headline==='успех'&&typeof label==='string'){
   const [action,recipient]=label.split(' → ');
-  headline=recipient&&/пас|передача|навес/i.test(action)?'Пас дошёл → '+recipient:action+' · '+headline;
+  headline=recipient&&/пас|передача|навес/i.test(action)?(bypassDecisive===true&&action==='Пас на ход'?'Обошли защитника → ':'Пас дошёл → ')+recipient:action+' · '+headline;
  }
  return [headline,typeof reply==='string'?reply.split(' · ')[0]:''];
 }

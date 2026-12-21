@@ -929,7 +929,7 @@ function commit(g,version,id,expectedTo){
  m.playerStats??={};
  const cost=actionEnergy(g,option),auditionPress=auditionWindow(g)?.state==='press';
  const before=snap(g);let comboMid=null;let yes=true,res='успех',struck=false,shotResult=null,shotBlocker=null,goalMind=null,oldScore=m.score.join(), attack=o.team===0, interrupted=false;
- const extension=!!g.extension, restart=g.restart;g.air=null;let sentCross=null,completedPass=null,exitPoint=null,forcedReply=null,patternRead=false;g.extension=false;g.restart=null;
+ const extension=!!g.extension, restart=g.restart;g.air=null;let sentCross=null,completedPass=null,exitPoint=null,forcedReply=null,patternRead=false,bypassDecisive=false;g.extension=false;g.restart=null;
  if(option.combo){
    const b=get(m,option.to);Stats.mark(m,p,'passes');
    if(rand(g)>=option.p1){owner(g,foe);res='перехвачен первый пас';}
@@ -958,6 +958,7 @@ function commit(g,version,id,expectedTo){
   const roll=rand(g);yes=roll<option.p;
   if(!yes)res=attack?'потеря мяча':'неудачный отбор';
   patternRead=!yes&&id==='pass'&&option.patternPenalty>0&&roll<option.p+option.patternPenalty;
+  bypassDecisive=yes&&id==='through'&&m.storyFixture==='yard'&&!restart&&!option.offside&&option.patternBypass>0&&roll>=option.p-option.patternBypass;
  }
  if(id==='run'||id==='ghost'||id==='vortex'||id==='sprintburst'||id==='rocket'){if(yes){position(p,option.dst);owner(g,p)}else owner(g,foe)}
  if(option.to&&!option.combo){
@@ -1016,6 +1017,7 @@ function commit(g,version,id,expectedTo){
  if(miss)res+=' · упущенный момент'+confidenceNote(-miss.conf);
  if(goalMind?.conf>0)res+=' · уверенность +'+Number(goalMind.conf.toFixed(1));
  const user=note(g,0,option.label+(option.to?' → '+get(m,option.to).name:''),res,(option.offside||option.returnFlag)?null:option.p);
+ if(bypassDecisive&&completedPass?.move==='through')user.bypassDecisive=true;
  const mid=comboMid??snap(g); if(option.to)mid.intended=option.to;
  const shooting=option.pen?o:p, stopper=shotResult?.startsWith('блок')?shotBlocker:shotResult?.startsWith('сейв')?keeper(m,1-shooting.team):null;
  const contact=stopper&&before.p[stopper.id]?{id:stopper.id,point:{...before.p[stopper.id]},kind:shotBlocker?'block':'save'}:null;
