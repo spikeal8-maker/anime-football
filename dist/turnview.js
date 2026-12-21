@@ -208,9 +208,12 @@ function plannedMoveText(g,options){
  const chance=choice.tired?'мало энергии':choice.p<1?'шанс '+Math.round(choice.p*100)+'%':'без борьбы';
  return label+' · '+metres+' · '+chance;
 }
-function districtReceiverNote(progress,actor,receiver){
- if(actor?.id!=='P09'||progress?.length!==1||receiver?.id!==progress[0]?.id)return '';
- return ' · уже получил зачётный пас';
+function districtReceiverNote(progress,actor,receiver,members=null,move=null){
+ if(actor?.id!=='P09'||!Array.isArray(progress)||progress.length>=2||!receiver?.id)return '';
+ if(progress.some(x=>x.id===receiver.id))return ' · уже получил зачётный пас';
+ if(!members||!move||move.offside||move.returnFlag||move.tired)return '';
+ if(!members.has(receiver.id))return ' · этот игрок вне зачёта';
+ return ['pass','through','cross'].includes(move.id)?' · подходит для зачёта':'';
 }
 function goalOrderAvailable(g){
  const m=g?.m;
@@ -1764,9 +1767,10 @@ function ui(){
   R.readDemoTarget=!R.picker&&attacking?readDemoAlternative(g)?.id??null:null;
   const passTargets=alternative?[...targets,alternative]:targets;
   const openProgress=R.picker&&attacking?opts.districtOpenProgress?.(g):null;
+  const openMembers=openProgress&&openProgress.length<2?opts.districtOpenMembers?.(g):null;
   const list=attacking?passTargets.map(z=>{
    const p=F.get(m,z.id),best=z.best;
-   return pk(p,b?.id===p.id,(alternative===z?'Другой адресат · ':'')+Math.round(z.metres)+' м · '+((best?.offside||best?.returnFlag)?'офсайд при приёме':best?best.label+' '+Math.round(best.p*100)+'%'+((best.blocks??z.route)>0?' · линия перекрыта':''):z.reason==='energy'?'мало энергии':'слишком далеко')+(goalOrder&&R.targetOrder==='goal'&&z.goalMetres!==null&&z.goalMetres!==undefined?' · '+Math.ceil(z.goalMetres)+' м до ворот':'')+districtReceiverNote(openProgress,a,p),best?'':'disabled');
+   return pk(p,b?.id===p.id,(alternative===z?'Другой адресат · ':'')+Math.round(z.metres)+' м · '+((best?.offside||best?.returnFlag)?'офсайд при приёме':best?best.label+' '+Math.round(best.p*100)+'%'+((best.blocks??z.route)>0?' · линия перекрыта':''):z.reason==='energy'?'мало энергии':'слишком далеко')+(goalOrder&&R.targetOrder==='goal'&&z.goalMetres!==null&&z.goalMetres!==undefined?' · '+Math.ceil(z.goalMetres)+' м до ворот':'')+districtReceiverNote(openProgress,a,p,openMembers,best),best?'':'disabled');
   }).join(''):defendingPlayers(g,R.nearby).map(p=>pk(p,p.id===a.id,Math.round(F.dist(p,o))+' м до мяча · отбор '+Math.round(F.skill(p,'tackle',m.weather,p.spent)))).join('');
   const targetFilters=attacking&&!R.nearby?'<div class="turn-target-filters'+(goalOrder?' turn-target-goal-order':'')+'" role="group" aria-label="Фильтр адресатов"><button data-turn="targetFilter:all" aria-pressed="'+!R.openTargets+'">Все</button><button data-turn="targetFilter:open" aria-pressed="'+R.openTargets+'">Свободная линия</button><button data-turn="targetOrder:chance" aria-pressed="'+(R.targetOrder==='chance')+'">Выше шанс</button>'+(goalOrder?'<button data-turn="targetOrder:goal" aria-pressed="'+(R.targetOrder==='goal')+'">К воротам</button>':'')+'</div>':'';
 

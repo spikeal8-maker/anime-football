@@ -1954,6 +1954,7 @@ function openMatch(p,locked=false){
   networkObjective:p.kind==='network'?g=>networkLiveStake(s,g):null,
   districtPassPending:p.kind==='short'?g=>MatchReport.districtPassPending(s,g):null,
   districtOpenProgress:p.kind==='short'?g=>Story.openDistrictProgress(s,g):null,
+  districtOpenMembers:p.kind==='short'?g=>Story.openDistrictMembers(s,g):null,
   heroAlias:Story.heroAlias(s),
   cityObjective:p.kind==='league'?m=>Story.cityDebutObjective(s,m)??Story.cityMatchObjective(s,m):null,
   cityCredit:p.kind==='league'?m=>Story.cityMatchCredit(s,m.matchId):null,
