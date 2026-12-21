@@ -255,6 +255,16 @@ function yardMatchCue(g,options,allOptions=options,expanded=false){
   if(early)return 'Выбери другого адресата: этому игроку сейчас не отдать пас';
   return 'Этому партнёру сейчас не отдать пас. Выбери другого или сыграй сам.';
  }
+ const holdRoute=ready('hold');
+ if(holdRoute?.yardHoldOutletSpot&&['P10','P06'].includes(holdRoute.yardHoldOutlet)){
+  const name=holdRoute.yardHoldOutlet==='P10'?'Рен':'Лео';
+  return 'Можно удержать мяч: '+name+' попробует открыться. Или сыграй пасом сразу.';
+ }
+ if(g.yardOutletUsed&&g.last?.user?.label==='Удержать мяч'&&/^успех · (?:Рен Солнце|Лео Вега) приблизился под короткий пас$/.test(g.last.user.result??'')){
+  const p=visible.find(x=>x.id==='pass'&&x.to===g.yardOutlet&&!x.tired&&!x.offside&&!x.returnFlag);
+  const name=g.yardOutlet==='P10'?'Рен':g.yardOutlet==='P06'?'Лео':null;
+  if(p&&name&&Number.isFinite(p.p))return name+' открылся, но мяч ещё у тебя. Короткий пас: '+Math.round(p.p*100)+'%.';
+ }
  if(g.restart||g.round===0)return early?'Выбери партнёра на поле и отдай первый пас':'';
  if(ready('shot')&&T.shotAimValue(g))return 'Ты в зоне удара. Пробей или сравни углы в прицеле.';
  if(ready('shot',all)&&T.shotAimValue(g))return expanded?'Удар доступен в списке действий.':'Удар доступен в других действиях; угол можно выбрать в прицеле.';
