@@ -3732,6 +3732,15 @@ for(const event of ['pointerup','pointercancel','lostpointercapture'])root.addEv
   return;
  }
  if(e.target.closest('[data-charge]')){if(event==='pointerup')finishAim();else if(d)d.held=false}});
+function yardDrillKey(e){
+ if(e.defaultPrevented||e.repeat||e.isComposing||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||tab!=='career'||d||
+    Story.roadStage(s)!=='solo'||Story.yardBallReceipt(s)||MatchSave.read(s)||
+    !e.target.closest?.('.yard-drill:not(.yard-invitation) :is(.yard-drill-controls,.yard-goal-hotspots) button'))return;
+ const lane=/^[123]$/.test(e.key)?['left','middle','right'][Number(e.key)-1]:null;
+ if(!lane&&!(e.key==='Escape'&&roadAim))return;
+ e.preventDefault();act(lane?'roadAim:'+lane:'roadAimBack');
+}
+root.addEventListener('keydown',yardDrillKey);
 document.addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(e.target.matches('select,input,textarea,[contenteditable="true"]')||!d||d.done||d.interrupted||e.repeat||e.altKey||e.ctrlKey||e.metaKey)return;
 if(d.k==='penlab'){
  if(root.contains(e.target)&&!d.game.log[d.game.i]&&['1','2','3'].includes(k)){e.preventDefault();act('penLane:'+(+k-1));}

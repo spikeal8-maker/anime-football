@@ -2007,3 +2007,8 @@ body:has(#root>.story-opening):not(:has(#yard-mobile-nav[aria-expanded=true]))>#
 .season-review-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8.6rem),1fr));gap:.3rem;margin:.5rem 0}.season-review-stats>div{min-width:0;padding:.3rem .48rem;border:1px solid var(--line);border-radius:8px}.season-review-stats dt{color:var(--muted);font-size:.72rem;line-height:1.16}.season-review-stats dd{margin:.14rem 0 0;font-weight:800;font-variant-numeric:tabular-nums}
 
 .league-table-stakes ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));gap:.3rem;list-style:none;padding:0;margin:.35rem 0}.league-table-stakes li{display:grid;min-width:0;padding:.3rem .45rem;border:1px solid var(--line);border-radius:8px;font-size:.81rem}.league-table-stakes li span,.league-table-stakes small{color:var(--muted);overflow-wrap:anywhere}
+
+.yard-aim-pick kbd{display:none}
+@media(any-hover:hover) and (any-pointer:fine){
+ .yard-aim-pick kbd{display:inline-grid;place-items:center;min-width:1.15rem;min-height:1.15rem;border:1px solid currentColor;border-radius:.24rem;color:#c2d4d7;font:inherit;font-size:.69rem}
+}
