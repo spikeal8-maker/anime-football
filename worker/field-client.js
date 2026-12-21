@@ -210,8 +210,9 @@
   $('players').replaceChildren(...elements);
   if(playerMotion)animatePlayers(elements,playerMotion);
  }
- function fieldTurnBadge(state,{sending=false,reconciling=false,ended=false}={}){
+ function fieldTurnBadge(state,{sending=false,reconciling=false,ended=false,offline=false}={}){
   if(ended||!state?.joined||state.done||![0,1].includes(state.side)||![0,1].includes(state.sideToAct))return null;
+  if(offline)return {text:'Нет связи',kind:'offline'};
   if(reconciling)return {text:'Сверяем ход',kind:'pending'};
   if(sending)return {text:'Отправляем ход',kind:'pending'};
   return state.sideToAct===state.side?{text:'Твой ход',kind:'own'}:
@@ -376,7 +377,8 @@
    }
 
   }
-  const turnBadge=$('field-turn-badge'),turnNow=fieldTurnBadge(v,{sending:committed,reconciling:syncing,ended:terminal});
+  const offline=navigator.onLine===false;
+  const turnBadge=$('field-turn-badge'),turnNow=fieldTurnBadge(v,{sending:committed,reconciling:syncing,ended:terminal,offline});
   if(turnBadge){
    turnBadge.hidden=!turnNow;turnBadge.dataset.kind=turnNow?.kind??'';
    const label=turnNow?.text??'';if(turnBadge.textContent!==label)turnBadge.textContent=label;
@@ -398,7 +400,7 @@
   const auto=owner.side===myTeam()?owner:players.slice().sort((x,y)=>gap(x,owner)-gap(y,owner))[0];
   const actor=fresh&&(a?.id!==owner.id&&owner.side===myTeam())?auto:a??auto;
   if(fresh||!a)options($('actor'),players.map(p=>({id:p.id,label:'№'+p.number+' '+p.role})),actor.id);
-  const allowed=v.joined&&!v.done&&!committed&&!syncing&&!terminal&&v.sideToAct===v.side,ours=actor.id===owner.id, withRivals=owner.side!==myTeam();
+  const allowed=v.joined&&!v.done&&!committed&&!syncing&&!terminal&&!offline&&v.sideToAct===v.side,ours=actor.id===owner.id, withRivals=owner.side!==myTeam();
   const fieldLength=direction==='right'?20-actor.x:actor.x;
   $('actor').disabled=!allowed;
   const legalMovement=v.movement?.[actor.id];
@@ -435,7 +437,7 @@
   $('hint-controls').hidden=!suggest;
   $('hint-use').hidden=!(allowed&&v.hint&&v.hint.seat!==v.side);
   options($('hint-player'),hintTargets.map(p=>({id:p.id,label:'№'+p.number+' '+p.role})),Number($('hint-player').value));
-  $('hint-send').disabled=hintBusy||syncing||!hintTargets.length;
+  $('hint-send').disabled=hintBusy||syncing||offline||!hintTargets.length;
   const suggestion=v.hint&&players.find(p=>p.id===v.hint.player);
   const hintText=suggestion?(v.hint.seat===v.side?'Твоя подсказка: ':'Подсказка друга: ')+(v.hint.type==='pass'?'пас №':'прессинг игроком №')+suggestion.number+'.':suggest?(owner.side===0?'Предложи, кому пасовать.':'Подскажи, кем идти в прессинг.'):'';
   if($('hint-text').textContent!==hintText)$('hint-text').textContent=hintText;
