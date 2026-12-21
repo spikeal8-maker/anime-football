@@ -248,6 +248,27 @@
   return ['Удары: '+sides[0].shots+' : '+sides[1].shots,
    'Точные пасы: '+sides.map(x=>x.completedPasses+'/'+x.passes).join(' : '),'Отборы: '+sides[0].tackles+' : '+sides[1].tackles];
  }
+ function coopContributions(state){
+  if(!state?.coop||!fieldFinal(state)||state.turn!==28||!Array.isArray(state.events)||state.events.length!==28)return [];
+  const seats=[{shots:0,passes:0,takes:0,hints:0},{shots:0,passes:0,takes:0,hints:0}];
+  for(let i=0;i<28;i+=2){
+   const e=state.events[i],seat=(i/2)%2;
+   if(e?.turn!==i+1||e.side!==0||e.coachSeat!==seat||!['move','pass','shot','take','hold'].includes(e.action))return [];
+   if(e.action==='shot')seats[seat].shots++;
+   if(e.action==='pass')seats[seat].passes++;
+   if(e.action==='take')seats[seat].takes++;
+   if(fieldUsedHint(e))seats[1-seat].hints++;
+  }
+  return [state.side,1-state.side].map((seat,i)=>{
+   const q=seats[seat];
+   return (i===0?'Ты':'Товарищ')+': удары '+q.shots+' · попытки паса '+q.passes+' · отборы '+q.takes+' · принятые подсказки '+q.hints+'.';
+  });
+ }
+ function fieldUsedHint(e){
+  const hint=e?.side===0?e.usedHint:null;
+  return !!(hint&&Number.isInteger(hint.number)&&hint.number>=1&&hint.number<=11&&(
+   hint.type==='pass'&&e.action==='pass'||hint.type==='press'&&['move','take'].includes(e.action)));
+ }
  function fieldJournal(state){
   if(!state?.joined||!Array.isArray(state.events)||state.events.length!==state.turn||
      !Number.isInteger(state.turn)||state.turn<1||state.turn>28)return [];
@@ -255,8 +276,7 @@
   if(!state.events.every((e,i)=>e&&e.turn===i+1&&[0,1].includes(e.side)&&Object.hasOwn(labels,e.action)&&typeof e.line==='string'&&e.line.length>0&&e.line.length<=220))return [];
   return state.events.map(e=>{
    const hint=state.coop&&!e.side?e.usedHint:null;
-   const known=hint&&Number.isInteger(hint.number)&&hint.number>=1&&hint.number<=11&&(
-    hint.type==='pass'&&e.action==='pass'||hint.type==='press'&&['move','take'].includes(e.action));
+   const known=hint&&fieldUsedHint(e);
    const note=known?' По подсказке товарища: '+(hint.type==='pass'?'пас на №':'защищался №')+hint.number+'.':'';
    const actor=e.side?'ИИ':e.coachSeat===Math.floor((e.turn-1)/2)%2&&[0,1].includes(state.side)?
     (state.side===e.coachSeat?'Ты':'Товарищ'):'Вы';
@@ -328,6 +348,11 @@
    $('field-final-teams').textContent=final.teams;
    const stats=finalFieldStats(v),details=$('field-final-stats');
    details.hidden=!stats;details.textContent=stats?.join(' · ')??'';
+   const work=$('field-coop-final'),contributions=coopContributions(v);
+   if(work){
+    work.hidden=!contributions.length;
+    work.replaceChildren(...contributions.map(line=>{const p=document.createElement('p');p.textContent=line;return p;}));
+   }
 
   }
   if(!v?.joined||terminal)return;
