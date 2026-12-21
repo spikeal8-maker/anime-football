@@ -86,6 +86,16 @@
   return players.filter(p=>p.side===actor.side&&p.id!==actor.id&&p.id!==target&&distance(p)<=8.1&&
    !passInterception(players,actor,p)).sort((a,b)=>distance(a)-distance(b)||a.id-b.id)[0]??null;
  }
+ function fieldAlternativeGuide(ball,receiver){
+  if(!ball||!receiver||ball.id===receiver.id||ball.side!==receiver.side)return [];
+  const {x,y}=receiver;
+  const line=document.createElementNS(NS,'path'),mark=document.createElementNS(NS,'path');
+  line.setAttribute('d','M'+ball.x+' '+ball.y+'L'+x+' '+y);
+  mark.setAttribute('d','M'+(x-.70)+' '+(y-.42)+'v-.28h.28m.84 0h.28v.28m0 .84v.28h-.28m-.84 0h-.28v-.28');
+  line.classList.add('pass-alternative');mark.classList.add('pass-alternative-target');
+  for(const el of [line,mark])el.setAttribute('aria-hidden','true');
+  return [line,mark];
+ }
  function selectedPlayerCel(player,assets,focus=true,runs=false){
   const href=(assets??'').split(',')[(runs?4:0)+player.side*2+player.number%2];
   if(!/^\/runtime\/yard-art-[a-f0-9]{24}\.webp$/.test(href??''))return null;
@@ -93,7 +103,7 @@
   for(const [key,value] of Object.entries({href,x:focus?'-.51':'-.40',y:focus?'-1.14':'-.95',width:focus?'1.02':'.80',height:focus?'1.02':'.80','aria-hidden':'true','pointer-events':'none',class:'network-player-cel'+(focus?'':' network-team-cel')+(runs?' network-running-cel':'')}))cel.setAttribute(key,value);
   return cel;
  }
- function draw(x,owner,field,hint,target,steps,aim,lane,interceptor){
+ function draw(x,owner,field,hint,target,steps,aim,lane,interceptor,free){
 
 
   const elements=field.map(p=>{
@@ -133,6 +143,7 @@
     risk.classList.add('pass-mark','pass-contested');elements.push(risk);
    }
   }
+  if(interceptor&&free){const [line,mark]=fieldAlternativeGuide(ball,free);if(line){elements.unshift(line);elements.push(mark);}}
   const shot=$('field-shot-guide');
   if(aim&&ball){
    const ray=document.createElementNS(NS,'path'),dot=document.createElementNS(NS,'circle');
@@ -316,8 +327,8 @@
   const aim=shotPoint(direction,$('lane').value,actor,!$('shot').disabled&&!target);
   const interceptor=target?passInterception(v.players,actor,passOptions.find(p=>p.id===target)):null;
   const other=$('field-open-receiver');
+  const free=interceptor?fieldOpenReceiver(v.players,actor,target):null;
   if(other){
-   const free=interceptor?fieldOpenReceiver(v.players,actor,target):null;
    other.hidden=!free;
    other.textContent=free?'К №'+free.number+' · свободно':'';
    other.onclick=free?()=>{if(v?.sideToAct===v?.side&&!$('target').disabled&&$('target').value===String(target)&&selectPass(free.id))$('pass').focus();}:null;
@@ -325,7 +336,7 @@
   const cue=interceptor?'Осторожно: №'+interceptor.number+' соперника перекрывает пас.':tip;
   decision.hidden=!cue;
   if(decision.textContent!==cue)decision.textContent=cue;
-  draw(actor.id,v.owner,v.players,v.hint,target,allowed&&!target?legalMovement:null,aim,$('lane').value,interceptor);
+  draw(actor.id,v.owner,v.players,v.hint,target,allowed&&!target?legalMovement:null,aim,$('lane').value,interceptor,free);
  }
  const fieldRequestDeadline=7000;
  async function fieldJSON(path,init){
