@@ -189,6 +189,13 @@ function yardMatchCue(g,options,allOptions=options,expanded=false){
  }
  if(g.target){
   const usable=x=>x.to===g.target&&!x.tired&&!x.offside&&!x.returnFlag;
+  const feet=all.find(x=>x.id==='pass'&&usable(x)&&x.patternPenalty>0);
+  const lead=all.find(x=>x.id==='through'&&usable(x)&&x.patternBypass>0);
+  if(feet&&lead&&[feet.p,lead.p].every(p=>Number.isFinite(p)&&p>=0&&p<=1)){
+   const pc=x=>Math.round(x.p*100)+'%';
+   return 'Защитник читает пас в ноги ('+pc(feet)+'). Пас на ход обходит его ('+pc(lead)+').'+
+    (visible.includes(lead)?'':' Пас на ход есть в других действиях.');
+  }
   const pass=visible.find(usable);
   if(pass)return early?'Нажми «'+((expanded?pass.label:quickText[pass.id]?.[1])??pass.label??'Пас')+'» для передачи':'';
   if(all.some(usable))return 'Передача этому партнёру есть в других действиях';
