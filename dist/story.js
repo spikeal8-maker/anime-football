@@ -413,7 +413,7 @@ function cityAcademyOffer(s,report){
 }
 function pickCityAcademy(s,report,id){
  const q=cityAcademyOffer(s,report);
- if(!q||q.chosen||s.pendingMatch||!['academy','club'].includes(id))return false;
+ if(!q||q.chosen===id||s.pendingMatch||!['academy','club'].includes(id))return false;
  s.campaign.city.academyTrack={fixture:q.fixture,source:q.source,key:q.key,id};
  return true;
 }
@@ -453,7 +453,7 @@ function settleCityAcademy(s,report,g){
  if(!q||!Number.isFinite(before)||before<0||before>100)return null;
  const after=q.done?Math.min(100,before+2):before;
  if(q.done)h.skills[goal.skill]=after;
- return city.academyResult={matchId:report.id,key:proof.key,before,after,done:q.done,count:q.count,needed:q.needed};
+ return city.academyResult={matchId:report.id,key:proof.key,before,after,done:q.done,count:q.count,needed:q.needed,proof:q.rows};
 }
 function cityAcademyResult(s,report){
  const r=s.campaign?.city?.academyResult,c=s.campaign?.results?.city,goal=Object.hasOwn(cityAcademyGoals,r?.key??'')?cityAcademyGoals[r.key]:null;
@@ -461,7 +461,13 @@ function cityAcademyResult(s,report){
     !Number.isFinite(r.before)||!Number.isFinite(r.after)||r.before<0||r.after>100||
     r.needed!==(r.key==='link'?2:1)||!Number.isSafeInteger(r.count)||r.count<0||r.count>r.needed||r.done!==(r.count===r.needed)||
     r.after!==(r.done?Math.min(100,r.before+2):r.before))return null;
- return {...r,label:goal.label,skillLabel:goal.skillLabel};
+ const rows=report?.partial===false&&Array.isArray(report.turns)&&Array.isArray(r.proof)&&r.proof.length===r.count?r.proof:[];
+ const evidence=rows.filter((x,i)=>Number.isSafeInteger(x?.event)&&x.event>0&&Number.isSafeInteger(x.minute)&&x.minute>=0&&x.minute<=150&&
+  rows.findIndex(y=>y?.event===x.event)===i&&report.turns.filter(t=>t?.event===x.event).length===1&&
+  report.turns.some(t=>t.event===x.event&&t.minute===x.minute&&t.actorId==='P09'&&
+   (r.key==='link'?['pass','through','cross'].includes(t.completedPass?.move)&&typeof t.completedPass.to==='string'&&t.completedPass.to!=='P09':t.academyGoal===true&&t.goal==='our')));
+ const distinct=r.key!=='link'||new Set(evidence.map(x=>report.turns.find(t=>t.event===x.event).completedPass.to)).size===evidence.length;
+ return {...r,label:goal.label,skillLabel:goal.skillLabel,evidence:distinct&&evidence.length===rows.length?evidence:[]};
 }
 function recordCity(s,m){
  if(roadStage(s)!=='city-debut'||m.storyCity!==true||m.phase!=='FINISHED')return false;

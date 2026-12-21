@@ -614,18 +614,18 @@ function cityRoleControls(){
 function cityAcademySource(){
  return MatchReport.find(s,s.campaign?.auditionCredit?.matchId);
 }
-function cityAcademyCard(q){
+function cityAcademyCard(q,inXI){
  if(!q)return '';
  return '<details class="form-details city-academy-offer"'+(q.chosen?' open':'')+'><summary>Предложение академии после просмотра</summary>'+
   '<p>Можно остаться со своим клубом и отдельно подготовиться с тренером академии. Это не трансфер.</p>'+
-  '<p>Индивидуальная подготовка: силы '+q.energy+'. Цель в дебюте: '+reportEscape(q.label)+'. За выполнение '+q.skillLabel+' до +2. Без зачёта ничего не начислится.</p>'+
-  (q.chosen?'<p role="status">'+(q.chosen==='academy'?'Согласовано с академией.':'Остаёшься на обычной подготовке клуба.')+'</p>':
-  '<div class="row">'+btn('cityAcademy:academy','Готовиться с академией','quiet')+btn('cityAcademy:club','Обычная подготовка','quiet')+'</div>')+'</details>';
+  '<p>Если №9 в старте: силы '+q.energy+'. Цель: '+reportEscape(q.label)+'. За выполнение '+q.skillLabel+' до +2. Без зачёта ничего не начислится.</p>'+(!inXI?'<p>Сейчас №9 вне стартового состава. Если так и начнёшь матч, силы не спишутся и зачёта не будет.</p>':'')+
+  (q.chosen?'<p role="status">'+(q.chosen==='academy'?'Согласовано с академией.':'Остаёшься на обычной подготовке клуба.')+'</p>':'')+
+  '<div class="row">'+[['academy','Готовиться с академией'],['club','Обычная подготовка']].map(([id,label])=>'<button type="button" class="quiet" data-action="cityAcademy:'+id+'" aria-pressed="'+(q.chosen===id)+'">'+label+'</button>').join('')+'</div>'+'</details>';
 }
 function cityAcademyReceipt(r=null){
  const q=Story.cityAcademyResult(s,r);if(!q)return '';
  return '<p class="road-choice-receipt" data-city-academy-result><b>Зачёт академии:</b> '+reportEscape(q.label)+' · '+q.count+'/'+q.needed+
-  (q.done?' · '+q.skillLabel+' '+q.before+' → '+q.after:' · прибавки нет')+'.</p>';
+  (q.done?' · '+q.skillLabel+' '+q.before+' → '+q.after:' · прибавки нет')+'.</p>'+q.evidence.map((x,i)=>btn('jumpAcademy:'+x.event,(q.key==='link'?'Пас '+(i+1):'Гол')+' · '+x.minute+'′','quiet')).join('');
 }
 function cityPracticeCard(f){
  const q=Story.cityTrainingBoost(s,f?.key);
@@ -736,7 +736,7 @@ function career(){
   const roleAtKickoff=plan?{yard:yardRole?positionNames[yardRole]:null,city:debutRole?positionNames[debutRole]:null,task:Story.cityDebutTask(debutRole)?.label}:null;
   const visual=Presentation.read(s),rival=officialRivalTactic(f?.opponent);
   const warmup=roadState==='city-debut'&&!visual.lite&&!visual.contrast?{key:rival,tip:Tactics.rivals[rival].tip}:null;
-  root.innerHTML=YardPrologue.cityEntry(Story.cityRoutes,s.coins,s.campaign.city?.route,f,!!next,s.campaign.district?.finish,Presentation.read(s).reduce,finalDistrict,report?.kind==='district',Presentation.read(s).weatherFX,s.campaign.city,{borrow:Story.cityGearPreview(s,'borrow'),repair:Story.cityGearPreview(s,'repair')},readiness,roleAtKickoff,roadState==='city-debut'?cityRoleControls()+cityKickoffPlans(f)+cityAcademyCard(Story.cityAcademyOffer(s,cityAcademySource())):'',Story.heroAlias(s),warmup,Stadium.guestSeason(s))+
+  root.innerHTML=YardPrologue.cityEntry(Story.cityRoutes,s.coins,s.campaign.city?.route,f,!!next,s.campaign.district?.finish,Presentation.read(s).reduce,finalDistrict,report?.kind==='district',Presentation.read(s).weatherFX,s.campaign.city,{borrow:Story.cityGearPreview(s,'borrow'),repair:Story.cityGearPreview(s,'repair')},readiness,roleAtKickoff,roadState==='city-debut'?cityRoleControls()+cityKickoffPlans(f)+cityAcademyCard(Story.cityAcademyOffer(s,cityAcademySource()),!!debutRole):'',Story.heroAlias(s),warmup,Stadium.guestSeason(s))+
    guestGateLine(Stadium.guestGateForecast(s,f),'forecast')+auditionCityReceipt(finalDistrict)+'<details class="yard-district-more"><summary>Итоги Кубка районов</summary>'+districtCard()+'</details>'+'<div class="home-links city-entry-links">'+(blocked?'':btn('goteam','Состав','quiet'))+btn('openLeague','Календарь','quiet')+'</div>';mountPracticeArt();return;
  }
  const debut=Story.cityDebrief(s);
@@ -1321,7 +1321,7 @@ function reportsPage(){
  const openReport=MatchReport.districtOpenArchive(s),openEvents=new Map(openReport?.report.id===r.id?openReport.targets.map(t=>[t.event,t]):[]);
  const openPasses=openEvents.size?'<aside class="fixture-weather-guide"><b>Кому доверил мяч</b><div class="row">'+
   [...openEvents.values()].map(t=>btn('jumpOpenDistrict:'+t.event,t.minute+'′ · '+e(t.name),'quiet')).join('')+'</div></aside>':'';
- const audition=Story.auditionArchive(s,r);
+ const audition=Story.auditionArchive(s,r),academyEvents=new Set((Story.cityAcademyResult(s,r)?.evidence??[]).map(x=>x.event));
  const shape=formationReportCard(MatchReport.formationReview(r));
  const shift=MatchReport.districtHalfReceipt(s,r),shiftCard=shift?'<aside class="fixture-weather-guide"><b>Смена тактики в перерыве</b><p>'+
   e(Tactics.read(shift.from).name)+' → '+e(Tactics.read(shift.to).name)+'<br>После первого тайма '+shift.score.join(' : ')+' · итог '+r.score.join(' : ')+'</p>'+
@@ -1337,7 +1337,7 @@ function reportsPage(){
  (r.xpAwards?.length?'<details class="form-details match-xp"><summary>Опыт за матч · '+r.xpAwards.length+' игроков</summary><ul>'+r.xpAwards.map(x=>{const labels=Cinema.unlockedLabels(x);return '<li><b>'+e(x.name)+'</b> · +'+x.gain+' опыта'+(x.after>x.before?' · уровень '+x.before+' → '+x.after:'')+(labels.length?'<br><b>Открыто:</b> '+labels.map(e).join(', '):'')+'</li>';}).join('')+'</ul></details>':'')+
  (r.benchMorale?.length?'<p>Не вышли на поле: '+r.benchMorale.map(x=>e(x.name)+' · мотивация −'+Math.round(x.loss*10)/10).join(' · ')+'</p>':'')+
  (r.substitutions.length?'<p>Замены: '+r.substitutions.map(x=>e(x.out)+' → '+e(x.in)+reportSubstitutionForecast(x.forecast)).join(' · ')+'</p>':'')+
- (r.turns.length?'<h3 id="report-turns-title" tabindex="-1">Ходы и счёт</h3><ol class="report-turns">'+r.turns.map(x=>'<li'+(prepPass?.event===x.event?' data-district-reset-turn':'')+(MatchReport.districtCrowdHold(r,x)?' data-crowd-hold-turn="'+x.event+'"':'')+(openingMoment?.event===x.event?' data-yard-opening-turn':'')+(bypassMoment?.event===x.event?' data-yard-bypass-turn':'')+(yardRoleMoment===x.event?' data-yard-role-moment'+(point?.event===x.event||firstYardGoal?.event===x.event||yardRolePass?.event===x.event?'':' tabindex="-1"'):'')+(firstYardGoal?.event===x.event?' data-yard-first-goal'+(point?.event===x.event?'':' tabindex="-1"'):'')+(yardRolePass?.event===x.event?' data-yard-role-pass'+(point?.event===x.event?'':' tabindex="-1"'):'')+(point?.event===x.event?' id="report-lesson-turn" tabindex="-1"':firstAction!==null&&firstAction===x.event?' id="report-recruit-turn" tabindex="-1"':scoutEvent!==null&&scoutEvent===x.event?' id="report-district-pass" tabindex="-1"':openEvents.has(x.event)?' id="report-open-district-'+x.event+'" tabindex="-1"':shift?.event===x.event?' id="report-district-half" tabindex="-1"':audition?.event===x.event?' id="report-audition-turn" tabindex="-1"':'')+' class="'+(x.goal?'report-goal':'')+'"><div class="row spread"><strong>'+x.minute+'′ · '+e(x.actor)+(prepPass?.event===x.event?' · Пас для совместного разбора':yardRoleMoment===x.event?' · Личная задача выполнена':scoutEvent!==null&&scoutEvent===x.event?' · Пас, который отметил тренер':openEvents.has(x.event)?' · Пас: '+e(openEvents.get(x.event).name):audition?.event===x.event?' · Тренер отметил эпизод':'')+'</strong><span class="tag">'+(x.goal?'Гол · ':'')+x.score.join(' : ')+'</span></div><div class="report-events"><div><small>Наш ход</small>'+event(x.our)+linkGain(x)+captainQuote(x)+crowdQuote(x)+'</div><div><small>Ответ соперника</small>'+event(x.reply)+'</div></div>'+goalDiagram(x)+yardReadDiagram(r,x)+yardOpeningDiagram(r,x)+(prepDiagram(x)||(MatchReport.yardBypassMap(r,x)?districtPassDiagram(x,MatchReport.yardBypassMap(r,x)):scoutEvent!==null&&scoutEvent===x.event||openEvents.has(x.event)||audition?.event===x.event&&audition.key==='link'||r.yardRole==='MF'&&yardRoleMoment===x.event||yardRolePass?.event===x.event?districtPassDiagram(x):''))+'</li>').join('')+'</ol>':'')+
+ (r.turns.length?'<h3 id="report-turns-title" tabindex="-1">Ходы и счёт</h3><ol class="report-turns">'+r.turns.map(x=>'<li'+(academyEvents.has(x.event)?' data-academy-turn="'+x.event+'"':'')+(prepPass?.event===x.event?' data-district-reset-turn':'')+(MatchReport.districtCrowdHold(r,x)?' data-crowd-hold-turn="'+x.event+'"':'')+(openingMoment?.event===x.event?' data-yard-opening-turn':'')+(bypassMoment?.event===x.event?' data-yard-bypass-turn':'')+(yardRoleMoment===x.event?' data-yard-role-moment'+(point?.event===x.event||firstYardGoal?.event===x.event||yardRolePass?.event===x.event?'':' tabindex="-1"'):'')+(firstYardGoal?.event===x.event?' data-yard-first-goal'+(point?.event===x.event?'':' tabindex="-1"'):'')+(yardRolePass?.event===x.event?' data-yard-role-pass'+(point?.event===x.event?'':' tabindex="-1"'):'')+(point?.event===x.event?' id="report-lesson-turn" tabindex="-1"':firstAction!==null&&firstAction===x.event?' id="report-recruit-turn" tabindex="-1"':scoutEvent!==null&&scoutEvent===x.event?' id="report-district-pass" tabindex="-1"':openEvents.has(x.event)?' id="report-open-district-'+x.event+'" tabindex="-1"':shift?.event===x.event?' id="report-district-half" tabindex="-1"':audition?.event===x.event?' id="report-audition-turn" tabindex="-1"':'')+' class="'+(x.goal?'report-goal':'')+'"><div class="row spread"><strong>'+x.minute+'′ · '+e(x.actor)+(prepPass?.event===x.event?' · Пас для совместного разбора':yardRoleMoment===x.event?' · Личная задача выполнена':scoutEvent!==null&&scoutEvent===x.event?' · Пас, который отметил тренер':openEvents.has(x.event)?' · Пас: '+e(openEvents.get(x.event).name):audition?.event===x.event?' · Тренер отметил эпизод':'')+'</strong><span class="tag">'+(x.goal?'Гол · ':'')+x.score.join(' : ')+'</span></div><div class="report-events"><div><small>Наш ход</small>'+event(x.our)+linkGain(x)+captainQuote(x)+crowdQuote(x)+'</div><div><small>Ответ соперника</small>'+event(x.reply)+'</div></div>'+goalDiagram(x)+yardReadDiagram(r,x)+yardOpeningDiagram(r,x)+(prepDiagram(x)||(MatchReport.yardBypassMap(r,x)?districtPassDiagram(x,MatchReport.yardBypassMap(r,x)):scoutEvent!==null&&scoutEvent===x.event||openEvents.has(x.event)||audition?.event===x.event&&audition.key==='link'||r.yardRole==='MF'&&yardRoleMoment===x.event||yardRolePass?.event===x.event?districtPassDiagram(x):''))+'</li>').join('')+'</ol>':'')+
  (r.series?.length?'<h3 id="report-series-title" tabindex="-1">Серия пенальти</h3>'+penaltyLog(MatchReport.seriesRows(r.series,r.penalties)):'')+'</section>';
 }
 function cupPage(){
@@ -3006,6 +3006,14 @@ if((k==='openDistrictReport'||k==='openDistrictScout')&&tab==='career'&&!TurnVie
 }
 if(k==='openDistrictOpenReport'&&tab==='career'&&!MatchSave.read(s)){
  const q=MatchReport.districtOpenArchive(s);if(q){reportId=q.report.id;nav('reports');$('.report-overview h1')?.focus({preventScroll:true});}return;
+}
+if(k==='jumpAcademy'&&tab==='reports'&&reportId&&/^[1-9][0-9]*$/.test(v)){
+ const r=MatchReport.find(s,reportId);
+ if(r&&Story.cityAcademyResult(s,r)?.evidence.some(x=>x.event===Number(v))){
+  const row=$('[data-academy-turn="'+v+'"]');
+  if(row){row.tabIndex=-1;row.focus({preventScroll:true});row.scrollIntoView({block:'center'});}
+ }
+ return;
 }
 if(k==='jumpOpenDistrict'&&tab==='reports'&&/^[1-9][0-9]*$/.test(v)){
  const proof=MatchReport.districtOpenArchive(s);

@@ -1785,10 +1785,11 @@ function ui(){
  if(R.paneKey!==paneKey){if(P.parentElement)P.parentElement.scrollTop=0;R.paneKey=paneKey;}
  const turn=Math.min(g.maxTurns,g.round+(g.phase==='choose'?1:0));const clock=String(Math.floor(T.minutes(g))).padStart(2,'0')+'′ · '+(g.phase==='shoot'?'Серия пенальти':g.extension?'добавленный пенальти':'Ход '+turn+'/'+g.maxTurns);byId('turn-clock').textContent=clock;
  const {user,rival}=g.phase==='show'?{}:g.last??{};const tac=byId('turn-tactic');if(tac)tac.textContent=Tactics.read(m.playStyle).name;const cap=byId('turn-captain');if(cap){const p=g.short&&!m.yardRole?null:Squad.matchCaptain(m);cap.hidden=!p;cap.textContent=p?'Капитан: '+p.name:'';}
- const objective=byId('turn-city-objective'),cityTask=g.phase!=='show'&&!R.review?opts.academyObjective?.(g)??opts.cityObjective?.(m):null;
+ const objective=byId('turn-city-objective'),cityTask=g.phase!=='show'&&!R.review?opts.cityObjective?.(m):null,academy=g.phase!=='show'&&!R.review?opts.academyObjective?.(g):null;
  if(objective&&g.phase!=='show'&&!R.review){
-  const task=cityTask,label=task?(opts.heroAlias?(task.done?'Выполнено: ':'Твоя задача: '):(task.done?'Алекс выполнил: ':'Задача Алекса: '))+task.label+(Number.isSafeInteger(task.needed)?' · '+task.count+'/'+task.needed:''):'';
-  objective.hidden=!label;if(objective.textContent!==label)objective.textContent=label;
+  const task=cityTask,label=task?(opts.heroAlias?(task.done?'Выполнено: ':'Твоя задача: '):(task.done?'Алекс выполнил: ':'Задача Алекса: '))+task.label:'';
+  const summary=[label,academy?'Академия: '+academy.label+' · '+academy.count+'/'+academy.needed:''].filter(Boolean).join(' | ');
+  objective.hidden=!summary;if(objective.textContent!==summary)objective.textContent=summary;
  }
  const receipt=byId('turn-receipt-lines'),[headline,reply]=receiptLabel(g);
  if(receipt){
