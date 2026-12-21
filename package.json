@@ -1,1 +1,9 @@
-{"name":"rising-stars","private":true,"scripts":{"dev":"node worker/preview.mjs"}}
+{
+  "name": "rising-stars",
+  "private": true,
+  "scripts": {
+    "dev": "node worker/preview.mjs",
+    "test": "node bundle.cjs && node --test test.cjs",
+    "test:derby": "node bundle.cjs && node --test --test-name-pattern='Derby compares actual|Derby turn receipt|Derby archive draws|Derby bypass shortcut|derby report turns|derby archives an actual read-pass' test.cjs"
+  }
+}
