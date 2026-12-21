@@ -111,7 +111,7 @@ function seasonCashflow(s){
  let income=0,expense=0,count=0;
  for(const x of ledger){
   if(x.season!==season||!Number.isSafeInteger(x.delta)||!x.delta)continue;
-  const kind=['match','market','base','city','daily'].includes(x.kind)?x.kind:'other';
+  const kind=['match','market','base','city','daily','sponsor','rebuild','district'].includes(x.kind)?x.kind:'other';
   const bucket=categories[kind]??={income:0,expense:0};
   if(x.delta>0){bucket.income+=x.delta;income+=x.delta;}
   else{bucket.expense-=x.delta;expense-=x.delta;}

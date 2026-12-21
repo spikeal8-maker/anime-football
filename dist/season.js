@@ -119,11 +119,11 @@ function intlSponsorReceipt(l){
  const match=row.matches?.find(q=>q.home===first.home&&q.away==='ray');
  if(!Number.isSafeInteger(match?.goalsAway)||!Number.isSafeInteger(match?.goalsHome)||
     deal.earned!==((match.goalsAway>=match.goalsHome)?intlSponsorCoins:0))return null;
- return {...deal,place:first.place,score:[match.goalsAway,match.goalsHome]};
+ return {...deal,place:first.place,score:[match.goalsAway,match.goalsHome],matchId:row.matchId,index:first.index};
 }
 function record(s,m){const l=ensure(s),f=available(s);if(!f||m.phase!=='FINISHED'||m.fixture!==f.key||!Array.isArray(m.score)||m.score.length!==2||m.score.some(n=>!Number.isInteger(n)||n<0)||l.results.some(x=>x.matchId===m.matchId))return false;
 const isHome=f.home==='ray',goalsHome=m.score[isHome?0:1],goalsAway=m.score[isHome?1:0];
-const matches=[{home:f.home,away:f.away,goalsHome,goalsAway}];for(const g of f.other){const [x,y]=scoreSim(l,f.index,g.home,g.away);matches.push({...g,goalsHome:x,goalsAway:y})}const intlSponsor=settleIntlSponsor(s,f,m);l.results.push({key:f.key,matchId:m.matchId,matches,day:s.day,weather:m.weather,...(intlSponsor?{intlSponsor}:{})});pinNationalDebut(s,l,f,l.results.at(-1));recordSlump(s,l,m);F.leagueCityFinish(s,m);if(l.results.length===rounds(l).length){const rank=standings(l).find(t=>t.id==='ray').rank;l.award=[450,330,240,160,130,110,90,70][rank-1]+l.level*100;F.postCoins(s,l.award,'Итог сезона '+l.number,'match')}
+const matches=[{home:f.home,away:f.away,goalsHome,goalsAway}];for(const g of f.other){const [x,y]=scoreSim(l,f.index,g.home,g.away);matches.push({...g,goalsHome:x,goalsAway:y})}const intlSponsor=settleIntlSponsor(s,f,m);if(intlSponsor)m.intlSponsorPayout=intlSponsor.earned;l.results.push({key:f.key,matchId:m.matchId,matches,day:s.day,weather:m.weather,...(intlSponsor?{intlSponsor}:{})});pinNationalDebut(s,l,f,l.results.at(-1));recordSlump(s,l,m);F.leagueCityFinish(s,m);if(l.results.length===rounds(l).length){const rank=standings(l).find(t=>t.id==='ray').rank;l.award=[450,330,240,160,130,110,90,70][rank-1]+l.level*100;F.postCoins(s,l.award,'Итог сезона '+l.number,'match')}
 return true}
 function journal(s,text){s.logs.unshift(text);s.logs.length=Math.min(18,s.logs.length)}
 function outcome(l){
