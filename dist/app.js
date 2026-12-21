@@ -593,7 +593,7 @@ function career(){
   const alternateRole=s.campaign.yardSettings?.role;
   const trialNext=derbyPreview?'<section class="panel derby-role-trial"><b>Сравни две роли в одном дерби</b><p>Тот же состав и поле. Другие стартовая позиция, задача и командный рисунок. Обычная карьера не изменится.</p>'+derbyComparison(report)+
    btn('replayOtherYardRole',alternateRole==='midfield'?'Попробовать нападающего':'Попробовать полузащитника','quiet')+'</section>':'';
-  root.innerHTML=openingFrame(YardPrologue.aftermath(yardResult,Story.routes,Presentation.read(s).reduce,Story.yardDebrief(s),!!report,s.campaign.solo?.invite,Story.yardNet(s),yardNetMotion===s,MatchReport.yardLearning(report),report?.weather,Presentation.read(s).weatherFX,{open:Story.roadRoutePreview(s,'open'),trial:Story.roadRoutePreview(s,'trial')},Story.heroAlias(s),Story.districtOpeningPreview(s),s.campaign.firstBall?.returnedAfterMatch===true?'returned-after':Story.borrowedBallReturn(s),Story.yardLinkGrowth(s),MatchReport.yardFirstGoal(report),MatchReport.yardRolePass(report),Story.yardRoleReview(report),MatchReport.yardBypassMoment(report))+trialNext);yardNetMotion=null;mountPracticeArt();return;
+  root.innerHTML=openingFrame(YardPrologue.aftermath(yardResult,Story.routes,Presentation.read(s).reduce,Story.yardDebrief(s),!!report,s.campaign.solo?.invite,Story.yardNet(s),yardNetMotion===s,MatchReport.yardLearning(report),report?.weather,Presentation.read(s).weatherFX,{open:Story.roadRoutePreview(s,'open'),trial:Story.roadRoutePreview(s,'trial')},Story.heroAlias(s),Story.districtOpeningPreview(s),s.campaign.firstBall?.returnedAfterMatch===true?'returned-after':Story.borrowedBallReturn(s),Story.yardLinkGrowth(s),MatchReport.yardFirstGoal(report),MatchReport.yardRolePass(report),Story.yardRoleReview(report),MatchReport.yardBypassMoment(report),Story.yardRoleReward(s,report))+trialNext);yardNetMotion=null;mountPracticeArt();return;
  }
  if(!waiting&&roadState==='street'&&roadPlay?.districtKey){
   const standings=Story.districtTable(s),teamAt=standings.findIndex(q=>q.id==='ray');
@@ -1808,7 +1808,7 @@ function finalizeMatch(g){
   const n=MatchSave.settle(next,terminal,(match,kind)=>{
    const reward=applyMatchResult(match,kind);
    const report=MatchReport.record(next,terminal,kind);
-   if(report?.kind==='yard')Story.settleYardLink(next,report);
+   if(report?.kind==='yard'){Story.settleYardLink(next,report);Story.settleYardRoleReward(next,report);}
    if(report?.kind==='district'){Story.settleOpenDistrict(next,report);Story.settleAudition(next,report);}
    if(report?.kind==='league'){WorldFinal.settlePath(next,report);WorldFinal.settleManager(next,match,report);WorldFinal.settleCoach(next,match,report);WorldFinal.settleMentorTrack(next,report);}
    if(report&&match.official===true&&next.league?.results?.at(-1)?.matchId===report.id)PairDrill.followup(next,report);
@@ -1914,6 +1914,7 @@ function start(first=false,fixture=null,cup=false,road=null){
  if(road?.districtKey==='D-G2'){Story.applyDistrictReset(s,road,districtResetReport(s),m);MatchReport.applyDistrictCoachPrep(s,road,m);}
  const kickoff=Tactical.create(m,{short:first,energyRules:2,weatherRules:1,groundRoll:1,weatherFair:1,windFlight:1,experienceCurve:1,experienceTwoRules:1,experienceThreeRules:1,focusCurve:1,willCurve:1,controlCurve:1,rhythmTwoRules:1,rhythmThreeRules:1,balanceTwoRules:1,afterPassRules:1,willThreeRules:1,defensiveHandoffRules:2,retreatRules:1,shadowRules:1,laneReadRules:1});
  if(m.storyCity===true&&m.official===true)kickoff.shotAimRules=2;
+ if(road?.id==='yard'&&!yardPreview&&!derbyPreview)m.yardRoleReward=1;
  if(road?.id==='yard'){kickoff.yardPatternRules=3;kickoff.shotAimRules=1;const ball=Story.yardMatchBall(s);if(ball)kickoff.yardBall=ball;const outlet=Story.yardSupport(s);if(outlet)kickoff.yardOutlet=outlet.id;const finish=Story.yardFinishDrill(s);if(finish)kickoff.yardFinish=finish.id;}
  if(road?.id==='yard'&&Object.hasOwn(Story.invites,s.campaign.solo?.invite??'')){
   const partner=Story.invites[s.campaign.solo.invite].player;
