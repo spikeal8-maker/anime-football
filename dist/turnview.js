@@ -1750,12 +1750,14 @@ function finishReplay(locked=false){
 }
 function replay(ts){
  if(!R||R.g.phase!=='show')return;const g=R.g;
+ if(document.hidden){R.fxStamp=0;frameId=requestAnimationFrame(replay);return;}
  if(R.manual){R.fxStamp=ts;frameId=requestAnimationFrame(replay);return}
  const dt=R.fxStamp===0?0:Math.min(.06,(ts-R.fxStamp)/1000);R.fxStamp=ts;g.fx.elapsed+=dt;
  const view=R,audio=view.contactAudio;
  if(audio?.fx===g.fx)while(audio.rest.length&&g.fx.elapsed>=audio.rest[0].at){
   const beat=audio.rest.shift();
-  if(!document.hidden)Presentation.play(beat.key,view.opts.presentation?.volume,()=>R===view&&R.g.fx===audio.fx&&!document.hidden);
+  const epoch=view.contactEpoch;
+  if(!document.hidden)Presentation.play(beat.key,view.opts.presentation?.volume,()=>R===view&&R.g.fx===audio.fx&&R.contactEpoch===epoch&&!document.hidden);
  }
  paint();if(g.fx.elapsed>=g.fx.duration){finishReplay();return}frameId=requestAnimationFrame(replay)
 }
@@ -2016,6 +2018,13 @@ function click(e){
  if(R.cameraOpen&&b?.dataset.turn!=='camera'&&!e.target.closest('.camera-tools')){R.cameraOpen=false;syncCameraControls();}
  if(b)action(b.dataset.turn)
 }
+function fieldVisibility(){
+ if(!R)return;
+ R.fxStamp=0;
+ if(R.review)R.review.stamp=null;
+ if(document.hidden)R.contactEpoch=(R.contactEpoch??0)+1;
+ syncAmbient();
+}
 function key(e){
  if(!R||e.defaultPrevented||e.target.matches?.('select,input,textarea,[contenteditable=true]')||e.repeat||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;
  const k=e.key.toLowerCase(),g=R.g;
@@ -2051,5 +2060,6 @@ function key(e){
  if(Object.hasOwn(ds,k)&&T.nudgePlan(g,ds[k],R.size.portrait)){e.preventDefault();R.opts.store?.(g);ui();paint()}
 }
 document.addEventListener('keydown',key);
+document.addEventListener('visibilitychange',fieldVisibility);
 return {shell,active,syncAmbient,prewarmYardStances,prewarmYardArt,prewarmDistrictArt,prewarmCityDebutArt,paintedFieldKey,receiptLabel,yardMatchCue,yardFieldStatus,pairStatusText,derbyWardrobe,districtLandmark,districtFinishLabel};
 })();
