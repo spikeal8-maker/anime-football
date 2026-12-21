@@ -128,6 +128,13 @@ function carryMotion(f,a,b,second){
  return {dx,dy,d,taps:Math.max(2,Math.min(5,d/2.5)),feint:second?f.rival?.result==='соперник прошёл финтом':['ghost','vortex'].includes(f.move)};
 }
 const easeStep=t=>t*t*(3-2*t);
+function outletAudio(f){
+ const id=f?.yardOutletMove??f?.metroOutletMove,middle=f?.mid?.p?.[id],end=f?.end?.p?.[id];
+ const inside=q=>Number.isFinite(q?.x)&&q.x>=0&&q.x<=105&&Number.isFinite(q?.y)&&q.y>=0&&q.y<=68;
+ if(f?.move!=='hold'||typeof id!=='string'||!Number.isFinite(f.duration)||f.duration<=0||!inside(middle)||!inside(end)||
+    !f.before?.score?.every((n,i)=>n===f.end.score?.[i])||Math.hypot(end.x-middle.x,end.y-middle.y)<.45)return [];
+ return [.21,.66].map(beat=>({at:f.duration*(firstBeat+(1-firstBeat)*beat),key:'steps'}));
+}
 function carryAudio(f){
  if(!f?.before?.score||!f?.end?.score||!(f.duration>0)||f.end.score.some((n,i)=>n!==f.before.score[i]))return [];
  const beats=[];
@@ -337,5 +344,5 @@ function flagDirection(p,x,y,side,fallback){
  const [a,b]=p.v(x,y),[c,d]=p.v(x,y+side*2),len=Math.hypot(c-a,d-b);
  return len>0?{x:(c-a)/len,y:(d-b)/len}:{x:fallback,y:0};
 }
-return {camera,passAudio,shotAudio,carryAudio,replayFrame,replayCameraCenter,reviewCloseCamera,reviewHighlight,goalPulse,crowdReaction,flagDirection,savedCamera,setCamera,zoneCenter,overview,hit,passHit,shotAimViewport,goalAimHit,label,yardLabels};
+return {camera,passAudio,shotAudio,carryAudio,outletAudio,replayFrame,replayCameraCenter,reviewCloseCamera,reviewHighlight,goalPulse,crowdReaction,flagDirection,savedCamera,setCamera,zoneCenter,overview,hit,passHit,shotAimViewport,goalAimHit,label,yardLabels};
 });

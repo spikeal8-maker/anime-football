@@ -1,5 +1,6 @@
 (function(root,factory){const c=factory(root);if(typeof module!=='undefined')module.exports=c;else root.Presentation=c})(globalThis,root=>{
  const tones={
+  steps:[['triangle',116,64,.053,0,.15],['sine',65,41,.054,.006,.07]],
   boot:[['triangle',102,52,.06,0,.30],['sine',63,39,.043,.008,.16]],
   touch:[['triangle',145,65,.11,0,.7]],
   ballHandoff:[['triangle',132,62,.085,0,.38],['sine',69,45,.11,.012,.23]],
@@ -27,7 +28,7 @@
   if([fx.user,fx.rival].some(e=>e&&/фол|офсайд|карточк/i.test(e.label+' '+e.result)))return 'whistle';
   if(fx.special)return 'special';
   if(fx.shotResult)return 'shot';
-  return ['cover','close','recover','cede'].includes(fx.move)?null:'touch';
+  return ['cover','close','recover','cede','hold'].includes(fx.move)?null:'touch';
  }
  let ctx=null;
  function play(k,v,allowed=()=>true){
