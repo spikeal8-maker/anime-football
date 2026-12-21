@@ -65,6 +65,29 @@
   s.clubNetwork=next;F.log(s,'Клуб «'+q.name+'» теперь в управлении Алекса.');return true;
  }
  function state(s){const c=s.clubNetwork;return c?.version===1&&Object.hasOwn(offers,c.id)?c:null;}
+ function saleQuote(s){
+  const c=state(s),r=verdict(s);
+  if(!c||!r||s.pendingMatch||!number(s.day)||!number(c.budget)||!number(s.coins)||s.day<c.results.at(-1).day)return null;
+  const price=Math.floor(offers[c.id].price*.70),after=s.coins+price;
+  if(!number(after))return null;
+  return {id:c.id,name:offers[c.id].name,season:r.season,division:levels[r.from],rank:r.rank,points:r.pts,price,
+   from:s.coins,after,clubBudget:c.budget,loan:c.loan?.profile?.name??null};
+ }
+ function sellClub(s,expected){
+  const c=state(s),q=saleQuote(s);
+  if(!q||!expected||['id','season','price','from','clubBudget'].some(k=>q[k]!==expected[k]))return false;
+  const rounds=roundEntries(c),summary=seasonBudget(c);
+  if(!rounds||!summary||!returnLoan(s,c))return false;
+  if(F.postCoins(s,q.price,'Продажа клуба «'+q.name+'»','career')!==q.price)return false;
+  const entry={...q,day:s.day,rounds,finance:summary};
+  s.soldClubs=[entry,...(Array.isArray(s.soldClubs)?s.soldClubs:[])].slice(0,12);
+  delete s.clubNetwork;return entry;
+ }
+ function soldClubs(s){
+  return (Array.isArray(s.soldClubs)?s.soldClubs:[]).filter(x=>Object.hasOwn(offers,x?.id??'')&&
+   number(x.season)&&x.season>0&&number(x.day)&&number(x.price)&&x.price===Math.floor(offers[x.id].price*.70)&&
+   number(x.from)&&number(x.after)&&x.from+x.price===x.after&&number(x.rank)&&x.rank>=1&&x.rank<=4&&number(x.points)&&number(x.clubBudget));
+ }
  function purchaseReceipt(s){
   const c=state(s);if(!c)return null;
   const offer=offers[c.id],valid=r=>r&&[r.day,r.before,r.after,r.price,r.openingBudget].every(number)&&
@@ -579,5 +602,5 @@
   return settleRound(s,c,f,[own,theirs],{mode:'simulated',...preview});
  }
 
- return {offers,plans,gate,purchasePath,worldClubOpportunity,quote,acquire,state,purchaseReceipt,age,selectPlan,swap,next,play,simulationChances,seasonObjective,loanOptions,loanPreview,loanProgress,loanPlayer,recallPreview,recallLoan,lineupReady,lineupStatus,lineupPreview,clinicPrice,clinicOptions,lineupWeatherEffect,trainYoung,roundBudget,seasonBudget,fixtureBudgetPreview,wageSupportQuote,supportWages,fixtureConditions,createMatch,canRecord,recordMatch,standings,verdict,finalRoundProjection,growthPreview,mentorOptions,mentorProjection,selectMentor,rollPreview,successionOptions,pickSuccession,roll,archiveLookup,archiveBudget,archivedRounds,honours,season,level,levels,wages};
+ return {offers,plans,gate,purchasePath,worldClubOpportunity,quote,acquire,state,saleQuote,sellClub,soldClubs,purchaseReceipt,age,selectPlan,swap,next,play,simulationChances,seasonObjective,loanOptions,loanPreview,loanProgress,loanPlayer,recallPreview,recallLoan,lineupReady,lineupStatus,lineupPreview,clinicPrice,clinicOptions,lineupWeatherEffect,trainYoung,roundBudget,seasonBudget,fixtureBudgetPreview,wageSupportQuote,supportWages,fixtureConditions,createMatch,canRecord,recordMatch,standings,verdict,finalRoundProjection,growthPreview,mentorOptions,mentorProjection,selectMentor,rollPreview,successionOptions,pickSuccession,roll,archiveLookup,archiveBudget,archivedRounds,honours,season,level,levels,wages};
 });
