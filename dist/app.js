@@ -400,6 +400,13 @@ function mountPracticeArt(){
   if(out.every(Boolean))reveal();else startFallback();
  });
 }
+function districtBudgetCard(fixture){
+ const q=Story.districtBudget(s,fixture);
+ if(!q)return '';
+ if(q.selected)return '<p class="road-choice-receipt" data-district-budget-receipt role="status" tabindex="-1"><b>'+q.plan.ledger+'</b> · −'+q.plan.cost+' монет. '+q.plan.note+'</p>';
+ return '<details class="form-details"><summary>Бюджет Кубка · '+q.coins+' ◈</summary><p>Можно оплатить один из вариантов или ничего не тратить и сразу играть.</p>'+
+  '<div class="yard-places">'+Object.entries(q.options).map(([id,x])=>'<button type="button" data-action="districtBudget:'+id+'"'+(q.coins<x.cost?' disabled':'')+'><span><b>'+x.title+' · '+x.cost+' ◈</b><small class="yard-route-story">'+x.note+'</small></span></button>').join('')+'</div></details>';
+}
 function soloScene(){
  const route=Story.yardBallReceipt(s);
  if(route){
@@ -722,7 +729,7 @@ function career(){
    (read.kind==='short'?' точных передач были короткими. Теперь он поднимает прессинг.':' точных передач шли на ход или навесом. Теперь он садится глубже.')+'</p>':'';
   const lastRound=ready+openMiss+signal+districtResetCard(roadPlay)+(ready?btn('openDistrictOpenReport','Два паса в протоколе','quiet'):'');
   hud(weather);
-  const districtScene=YardPrologue.district({...roadPlay,tactics:roadRivalPlan(roadPlay)},points,Presentation.read(s).reduce,weather,Presentation.read(s).weatherFX,Story.districtArrival(s,roadPlay),previous,report?.kind==='district',Tactics.rivals[roadRivalPlan(roadPlay)],groupProgress,scoutPrep?{...scout,prep:scoutPrep.focus}:scout,s.campaign?.yardSettings?.role,Story.heroAlias(s),districtStakes(s,roadPlay)+districtPlanPicker(roadPlay)+auditionPicker(roadPlay)+lastRound);
+  const districtScene=YardPrologue.district({...roadPlay,tactics:roadRivalPlan(roadPlay)},points,Presentation.read(s).reduce,weather,Presentation.read(s).weatherFX,Story.districtArrival(s,roadPlay),previous,report?.kind==='district',Tactics.rivals[roadRivalPlan(roadPlay)],groupProgress,scoutPrep?{...scout,prep:scoutPrep.focus}:scout,s.campaign?.yardSettings?.role,Story.heroAlias(s),districtStakes(s,roadPlay)+districtPlanPicker(roadPlay)+auditionPicker(roadPlay)+lastRound+districtBudgetCard(roadPlay));
   root.innerHTML=(roadPlay.districtKey==='D-G1'?openingFrame(districtScene):districtScene)+
    '<details class="yard-district-more"><summary>Таблица и результаты</summary>'+districtCard()+'</details>';mountPracticeArt();return;
  }
@@ -2132,6 +2139,7 @@ function start(first=false,fixture=null,cup=false,road=null){
  if(road?.id==='yard')Story.applyYardMeet(s,m);
  if(road?.districtKey==='D-G1'){Story.applyDistrictYardBoost(s,road,m);Story.applyDistrictTimVisit(s,road,m);}
  if(road?.districtKey==='D-G2'){Story.applyDistrictReset(s,road,districtResetReport(s),m);MatchReport.applyDistrictCoachPrep(s,road,m);}
+ if(road?.districtKey)Story.applyDistrictBudget(s,road,m);
  const kickoff=Tactical.create(m,{short:first,energyRules:2,weatherRules:1,groundRoll:1,weatherFair:1,windFlight:1,experienceCurve:1,experienceTwoRules:1,experienceThreeRules:1,focusCurve:1,willCurve:1,controlCurve:1,rhythmTwoRules:1,rhythmThreeRules:1,balanceTwoRules:1,afterPassRules:1,willThreeRules:1,defensiveHandoffRules:2,retreatRules:1,shadowRules:1,laneReadRules:1});
  if(m.storyCity===true&&m.official===true)kickoff.shotAimRules=2;
  if(road?.id==='yard'&&!yardPreview&&!derbyPreview)m.yardRoleReward=1;
@@ -3442,6 +3450,12 @@ if(k==='roadCity'&&tab==='career'&&!MatchSave.read(s)){
  const next=structuredClone(s);
  if(Story.cityDecision(next,v)){if(save(next)){s=next;render();$('.yard-city .yard-places button')?.focus({preventScroll:true});}else toast('Не удалось сохранить решение клуба.');}
  return
+}
+if(k==='districtBudget'&&tab==='career'&&!TurnView.active()&&!MatchSave.read(s)){
+ const next=structuredClone(s);
+ if(!Story.buyDistrictBudget(next,v))return;
+ if(!save(next)){toast('Не удалось сохранить расход. Монеты не списаны.');return;}
+ s=next;renderDistrictChoice('[data-district-budget-receipt]');return;
 }
 if(k==='districtTimVisit'&&tab==='career'&&!TurnView.active()&&!MatchSave.read(s)){
  const next=structuredClone(s);
