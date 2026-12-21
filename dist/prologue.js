@@ -140,9 +140,9 @@ window.YardPrologue=(()=>{
     '<button type="button" data-action="pickFirstBall:'+id+'" aria-label="'+place[0]+': '+choices[id].name+', '+(place[1]??choices[id].cost+' ◈')+'"'+(choices[id].cost>coins?' disabled':'')+'>'+icons[id]+'<span><b>'+place[0]+'</b><small>'+(place[1]??choices[id].cost+' ◈')+'</small></span></button>').join('')+'</div></div></section>';
  }
  const openingBeats=[
-  ['01 · Из дома','Вечер во дворе','Площадку за домом хотят закрыть. Соседи устраивают дерби, чтобы показать, что двор ещё играет. Ты хочешь собрать свою команду и выйти на поле.'],
+  ['01 · Заречье','Вечер во дворе','Ты живёшь в Заречье, небольшом городе у реки. Площадку за домом хотят закрыть. Соседи устраивают дерби, чтобы показать, что двор ещё играет. Пора собрать свою команду.'],
   ['02 · У поля','Чужая игра','Во дворе гаснет свет. Последний пас идёт к тебе: ты гасишь мяч. Верни его тому, кто отдал передачу. Чтобы собрать свою команду, достань мяч, попробуй три удара и позови друга на тренировку.','Игрок у линии','Откройся справа! Я тебе отдам.'],
-  ['03 · Первый выбор','Где взять мяч?','Выбери, как достать мяч для тренировки. Без трат: одолжить у соседа. Хочешь свой: подкачать старый или купить новый.']
+  ['03 · Первый выбор','Где взять мяч?','Выбери, как достать мяч для тренировки. Без трат: одолжить у соседа. Хочешь свой: подкачать старый или купить подержанный.']
  ];
  const escapeText=v=>String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
  function openingBeatLine(index,name){
@@ -293,16 +293,30 @@ window.YardPrologue=(()=>{
   }).catch(()=>{if(canvas.isConnected){canvas.dataset.mounted='fallback';onSettled?.();}});
   return true;
  }
+ // The map is a schematic of the fictional neighborhood, not a second set of controls.
+ function firstBallMap(){
+  const marks=[
+   ['borrow',64,36,'Сосед','M-12 6v-11l12-9 12 9V6Z M-3 6V-2h6v8'],
+   ['repair',174,28,'Мастерская','M-12 8V-7h24V8Z M-5 8v-9h10v9 M-8-7v-4h16v4'],
+   ['buy',284,36,'Лавка','M-12 8V-4h24V8Z M-14-4l4-7h20l4 7 M-6 0h12v5H-6Z']
+  ];
+  return '<figure class="first-ball-map" aria-labelledby="first-ball-map-title"><figcaption id="first-ball-map-title"><b>Заречье</b><span>От двора до первого мяча</span></figcaption>'+
+   '<svg viewBox="0 0 348 120" aria-hidden="true" focusable="false"><path class="ball-map-water" d="M0 120C49 80 75 119 119 104c52-18 83 16 136-2 37-12 63-28 93-20v38Z"/>'+
+   '<path class="ball-map-road" d="M174 81v-13L64 53V38m110 30V28m0 40 110-15V38"/>'+
+   marks.map(([id,x,y,title,mark])=>'<g class="ball-map-stop" data-ball-map-stop="'+id+'" transform="translate('+x+' '+y+')">'+
+    '<circle r="19"/><path d="'+mark+'"/><text y="31">'+title+'</text></g>').join('')+
+   '<g transform="translate(174 92)" class="ball-map-here"><circle r="10"/><text y="4">•</text><text x="17" y="4">Ты у двора</text></g></svg></figure>';
+ }
  function openingBallOptions(coins,choices){
   const detail={borrow:'На один вечер. Мяч можно вернуть до дерби.',repair:'Сначала подкачать. Свой мяч без траты монет.',buy:'Свой мяч сразу. После покупки останется '};
-  return '<div class="story-opening-places" aria-label="Первый мяч">'+Object.entries(label).map(([id,place])=>{
+  return '<div class="first-ball-neighborhood">'+firstBallMap()+'<div class="story-opening-places" aria-label="Первый мяч">'+Object.entries(label).map(([id,place])=>{
    const option=choices[id],funded=coins>=option.cost,price=option.cost?option.cost+' ◈':'Бесплатно';
    const note=id==='buy'?(funded?detail.buy+(coins-option.cost)+' ◈.':'Не хватает '+(option.cost-coins)+' ◈.'):detail[id];
    const delta=Number.isFinite(option.leadRoll)?Math.round((option.leadRoll-1)*100):null;
    const effect=delta===null?'':delta?' Пас на ход в дерби: '+(delta<0?'−':'+')+Math.abs(delta)+'% к расстоянию перед партнёром.':' В дерби обычная дальность паса на ход.';
    return '<button type="button" data-action="pickFirstBall:'+id+'" aria-label="'+place[0]+': '+option.name+', '+price+'" aria-describedby="first-ball-note-'+id+'"'+(funded?'':' disabled')+'>'+icons[id]+
     '<span class="story-ball-option"><span class="story-ball-price"><b>'+place[0]+'</b><small>'+price+'</small></span><span class="story-ball-detail" id="first-ball-note-'+id+'">'+(option.districtReferral?'По рекомендации: 25 вместо 35 ◈. ':'')+note+(funded?effect:'')+'</span></span></button>';
-  }).join('')+'</div><p class="story-first-ball-hint">Любой мяч открывает одну и ту же тренировку.</p>';
+  }).join('')+'</div></div><p class="story-first-ball-hint">Любой мяч открывает одну и ту же тренировку.</p>';
  }
  function homeTouchBoard(home,animate){
   if(!home)return '';
