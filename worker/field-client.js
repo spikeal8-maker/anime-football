@@ -272,6 +272,11 @@
  function roomBadge(id){
   return /^[a-f0-9]{24}$/.test(id??'')?'Матч '+id.slice(-6).toUpperCase():'';
  }
+ function roomTimeLeft(expires,at=Math.floor(Date.now()/1000)){
+  if(!Number.isSafeInteger(expires)||!Number.isSafeInteger(at)||expires<=at)return '';
+  const minutes=Math.ceil((expires-at)/60),hours=Math.floor(minutes/60),rest=minutes%60;
+  return 'Комната ещё '+(hours?hours+' ч'+(rest?' '+rest+' мин':''):rest+' мин');
+ }
  function fieldLobbyState(seat,v,terminal){
   if(!seat||terminal||v?.joined===true)return null;
   if(seat.guest)return {heading:'Подключаем к матчу',steps:'Поле откроется, когда сервер подтвердит место.'};
@@ -294,7 +299,9 @@
   $('invite').hidden=!(hasLink||canRenew);
   const matchBadge=$('field-room-badge'),waitingBadge=$('field-wait-room'),label=roomBadge(seat?.id);
   if(matchBadge)matchBadge.textContent=label;
-  if(waitingBadge)waitingBadge.textContent=label;
+  const roomTime=$('field-room-time'),expiry=roomTimeLeft(v?.expires);
+  if(roomTime){roomTime.hidden=!expiry;roomTime.textContent=expiry;}
+  if(waitingBadge)waitingBadge.textContent=[label,expiry].filter(Boolean).join(' · ');
   if($('invite-link'))$('invite-link').hidden=!hasLink;
   if($('invite-restore'))$('invite-restore').hidden=!canRenew;
   if($('reinvite'))$('reinvite').disabled=inviteBusy;
@@ -607,6 +614,7 @@
     const li=document.createElement('li'),b=document.createElement('button');
     const state=x.done?'Завершён':!x.joined?'Ждём друга':x.yourTurn?'Твой ход':x.coop?'Ход товарища':'Ход соперника';
     b.textContent=roomBadge(x.id)+' · '+state+' · '+(x.coop?'Вместе против ИИ':'Друг против друга')+' · '+x.score.join(' : ')+(x.joined&&!x.done?(x.coop?' · раунд ':' · ход ')+displayedTurn(x.turn,x.coop):'');
+    const time=roomTimeLeft(x.expires);if(time)b.append(document.createElement('br'),document.createTextNode(time));
     b.classList.toggle('room-your-turn',x.yourTurn===true);
     b.onclick=()=>openRoom(x);li.append(b);return li;
    }));
