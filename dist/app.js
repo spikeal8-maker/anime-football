@@ -393,7 +393,7 @@ function yardHuddle(stage){
  const step=recruit?'recruit':captain?'captain':'role', title=recruit?'Кого позвать в команду?':captain?'Кто поведёт команду?':Story.heroAlias(s)?'Где ты сыграешь?':'Где сыграет Алекс?';
  const ask=recruit?'Нужны вратарь и защитник. Выбери, кто придёт первым.':captain?'Кому доверить подсказки во время матча?':Story.heroAlias(s)?'Выбери: завершать атаки или вести розыгрыш.':'Выбери: Алекс завершает атаки или ведёт розыгрыш.';
  return YardPrologue.lineup(step,title,ask,list,Story.invites[s.campaign.solo?.invite],pairMotion?.finish?pairMotion.finish:null,recruit?[prep?.receipt?prep.plan.later:'',Story.pairFinishNote(s)].filter(Boolean).join(' '):'',Presentation.read(s).reduce,s.campaign.yardSettings?.recruit,pairMotion?.recruit,Story.borrowedBallReturn(s),pairMotion?.returned===true,s.campaign.yardSettings?.captain,pairMotion?.captain,recruit?Story.pairReceipt(s):null,recruit?Object.fromEntries(Object.keys(list).map(id=>[id,Story.yardRecruitPreview(s,id)])):null,Story.heroAlias(s),
-  step==='role'&&!yardPreview&&!derbyPreview?Object.fromEntries(Object.keys(list).map(id=>[id,Story.yardRoleStake(s,id)])):null);
+  step==='role'&&!yardPreview&&!derbyPreview?Object.fromEntries(Object.keys(list).map(id=>[id,Story.yardRoleStake(s,id)])):null,recruit&&!!Story.pairFinishReplay(s));
 }
 function districtResetReport(state){
  const first=state.campaign?.district?.group?.[0];
@@ -3094,6 +3094,12 @@ if(k==='helpFriend'&&tab==='career'&&!MatchSave.read(s)){
   if(save(next)){s=next;pairMotion={friend:s.campaign.solo.invite,lesson:0,help:v};render();$('.yard-pair #yard-title')?.focus({preventScroll:true});}
   else toast('Помощь не записалась. Попробуй ещё раз.');
  }return;
+}
+if(k==='replayYardFinish'&&tab==='career'&&!MatchSave.read(s)){
+ if(Presentation.read(s).reduce||typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ const finish=Story.pairFinishReplay(s);
+ if(finish){pairMotion={finish};render();$('[data-action="replayYardFinish"]')?.focus({preventScroll:true});}
+ return;
 }
 if(k==='replayYardPair'&&tab==='career'&&Story.roadStage(s)==='pair'&&!MatchSave.read(s)){
  if(Presentation.read(s).reduce||typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;

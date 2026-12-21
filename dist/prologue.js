@@ -913,7 +913,7 @@ window.YardPrologue=(()=>{
     (lesson===2&&effect[id]?'<small class="yard-pair-effect">'+bonus(id)+'</small>':'')+'</span></button>').join('')+'</div>'+link+
    '<div class="yard-pair-feedback">'+feedbackBox+replay+'</div><details class="yard-pair-hint"><summary>Подсказка</summary><p>'+q.text+'</p></details>'+extra+'</div></section>';
  }
- function lineup(step,title,ask,list,friend,finish,note,short,chosen,arrival,loan,returned,captain,captainArrival,pairReceipt=null,recruitPreview=null,alias=null,roleStakes=null){
+ function lineup(step,title,ask,list,friend,finish,note,short,chosen,arrival,loan,returned,captain,captainArrival,pairReceipt=null,recruitPreview=null,alias=null,roleStakes=null,canReplayFinish=false){
   const [a,b]=pairXY(finish?.from??[48,68]),[f,g]=pairXY(finish?.friend??[66,60]);
   const [x,y]=finish?pairXY(finish.goal):[a+19,b+19];
   const label=friend?.name?.split(' ')[0]??'Товарищ';
@@ -959,6 +959,8 @@ window.YardPrologue=(()=>{
   const goalFx=finish&&!returnedScene?'<g class="yard-lineup-goal-fx" transform="translate('+bx+' '+by+')" data-yard-finish-net="'+(bx<328?'left':'right')+'"><path d="M-14 1l-9 2m37-2 9 2M0-6v-9" fill="none" stroke="#ffd584" stroke-width="2" stroke-linecap="round"/><ellipse rx="13" ry="7" fill="none" stroke="#fff1b4" stroke-width="1.4"/></g>':'';
   const ground=finish&&!returnedScene?'<g transform="translate('+bx+' '+(by+8)+')"><ellipse class="yard-lineup-ground" rx="7" ry="2" fill="#10191c" opacity=".62" style="--yard-from-x:'+(a-bx)+'px;--yard-from-ground-y:'+(b+19-(by+8))+'px;--yard-friend-x:'+(f-bx)+'px;--yard-friend-ground-y:'+(g+19-(by+8))+'px"/></g>':'';
   const layoff=finish?.layoff===true&&!returnedScene;
+  const replayFinish=step==='recruit'&&canReplayFinish&&!short?'<button type="button" class="yard-pair-replay" data-action="replayYardFinish">'+icons.replay+'<span>Повторить связку</span></button>':'';
+
   const figures=prospects+entrant+neighbor+renCaptain+player(a,b,'#679fae','yard-lineup-alex','',false,'hero')+player(f,g,renHere?'#db765d':'#b9a0dc','yard-lineup-friend',renHere?armband('ren'):'',false,renHere?'ren':'leo')+goalFx+ground+
    '<g transform="translate('+bx+' '+by+')"><g class="yard-lineup-ball" style="--yard-from-x:'+(a-bx)+'px;--yard-from-y:'+(b+19-by)+'px;--yard-friend-x:'+(f-bx)+'px;--yard-friend-y:'+(g+19-by)+'px"><circle r="7.6" fill="#fff3cf" stroke="#3f4d45"/>'+balls+'</g></g>'+
    '<g fill="#fff1d0" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="750" font-size="13" paint-order="stroke" stroke="#20363b" stroke-width="2.5"><text x="'+a+'" y="'+(b+37)+'">'+who+'</text><text x="'+f+'" y="'+(g+37)+'">'+label+'</text></g>';
@@ -971,7 +973,7 @@ window.YardPrologue=(()=>{
     (finish?'<p class="yard-lineup-goal" role="status">'+(layoff?label+' забивает с твоего паса.':'Гол! Связка получилась.')+'</p>':'')+'</div>')+
    '<div class="yard-pair-controls">'+(step==='captain'&&recruit?'<p class="yard-captain-receipt"><b>В команде: '+recruit.label+'</b></p>':'')+(normalCaptain?'<p class="yard-captain-receipt"><b>Капитан: '+captainNames[normalCaptain]+'</b></p>':'')+
    (step==='recruit'&&pairReceipt?'<p class="road-choice-receipt"><b>Связка с '+(pairReceipt.friend===friend?.name&&friend?.player==='P10'?'Реном':'Лео')+': сыгранность '+(pairReceipt.delta?pairReceipt.before+' → '+pairReceipt.after+' из 6':'уже 6 из 6')+'.</b> Этот показатель учитывается для их совместных приёмов в матче.</p>':'')+'<p>'+ask+'</p><div class="yard-places">'+Object.entries(list).map(([id,c])=>'<button type="button" data-action="yardSetup:'+step+':'+id+'" title="'+c.line.replace(/&/g,'&amp;').replace(/"/g,'&quot;')+'">'+(step==='recruit'?recruitIcon(id):icons[icon])+(step==='recruit'?'<span><b>'+c.name+'</b><small>'+shortRecruit(id)+'</small>'+ratings(id)+'</span>':step==='captain'?'<span><b>'+c.name+'</b><small>'+captainHint[id]+'</small></span>':step==='role'?'<span><b>'+c.name+'</b><small>'+roleHint[id]+'</small>'+roleStakeText(id)+'</span>':'<b>'+c.name+'</b>')+'</button>').join('')+'</div>'+
-   '<details><summary>Что изменит выбор</summary>'+Object.values(list).map(c=>'<p><strong>'+c.name+'</strong> · '+c.line+'</p>').join('')+'</details>'+(note?'<p class="road-choice-receipt">'+note+'</p>':'')+
+   '<details><summary>Что изменит выбор</summary>'+Object.values(list).map(c=>'<p><strong>'+c.name+'</strong> · '+c.line+'</p>').join('')+'</details>'+(note?'<p class="road-choice-receipt">'+note+'</p>':'')+replayFinish+
    (loan==='available'?'<button type="button" class="yard-give-back quiet" data-action="giveBackYardBall">'+icons.replay+'Вернуть мяч соседу</button>':
     loan==='returned'?'<p class="road-choice-receipt" role="status">Мяч вернулся соседу. На матч команда принесёт свой.</p>'+(returnArt?'':yardReturnReceipt(alias)):'')+'</div></section>';
  }
