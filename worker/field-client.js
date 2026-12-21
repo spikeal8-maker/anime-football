@@ -511,6 +511,32 @@
    g.append(link);link.beginElement?.();
   }
  }
+ function onFieldReplayPoint(p){
+  return p&&Number.isFinite(p.x)&&p.x>=.5&&p.x<=19.5&&Number.isFinite(p.y)&&p.y>=.5&&p.y<=11.5;
+ }
+ function savedBallReplay(state){
+  if(!state?.joined||!Number.isInteger(state.turn)||state.turn<1||state.turn>28||
+     !Array.isArray(state.events)||state.events.length!==state.turn)return null;
+  const count=state.coop===true?2:1,first=Math.max(0,state.turn-count);
+  for(let i=state.turn-1;i>=first;i--){
+   const e=state.events[i];
+   if(e?.turn!==i+1||![0,1].includes(e.side))return null;
+   const goal=e.action==='shot'&&e.goalFlight;
+   if(goal&&onFieldReplayPoint(goal.start)&&[.1,19.9].includes(goal.end?.x)&&[4.7,6,7.3].includes(goal.end?.y))
+    return {start:goal.start,end:goal.end,goal:true};
+  }
+  for(let i=state.turn-1;i>=first;i--){
+   const e=state.events[i],leg=e.action==='pass'?e.passFlight:e.action==='shot'?e.saveFlight:null;
+   if(!onFieldReplayPoint(leg?.start)||!onFieldReplayPoint(leg?.end))continue;
+   if(onFieldReplayPoint(leg.via))return {start:leg.start,via:leg.via,end:leg.end};
+   if(state.turn!==14&&state.turn===i+2&&state.events[i+1]?.action==='take'){
+    const owner=state.players?.find(p=>p.id===state.owner);
+    if(onFieldReplayPoint(owner)&&gap(owner,leg.end)>=.08)return {start:leg.start,via:leg.end,end:{x:owner.x,y:owner.y}};
+   }
+   return {start:leg.start,end:leg.end};
+  }
+  return null;
+ }
  function ballTransition(a,b){
   if(a?.joined&&b?.joined&&b.turn>a.turn&&b.turn-a.turn<=(a.coop?2:1)&&Array.isArray(b.events)){
    const e=b.events.slice(a.turn,b.turn).reverse().find(e=>e?.action==='shot'&&e.goalFlight&&[0,1].includes(e.side)&&
@@ -522,7 +548,7 @@
   if(!adjacentViews(a,b))return null;
   const start=a.players.find(p=>p.id===a.owner),end=b.players.find(p=>p.id===b.owner);
   const event=b.events?.[a.turn],leg=event?.passFlight;
-  const onField=p=>p&&Number.isFinite(p.x)&&p.x>=.5&&p.x<=19.5&&Number.isFinite(p.y)&&p.y>=.5&&p.y<=11.5;
+  const onField=onFieldReplayPoint;
   const save=event?.saveFlight;
   if(event?.turn===a.turn+1&&event.action==='shot'&&onField(save?.start)&&onField(save?.end)&&start&&gap(start,save.start)<.08)
    return onField(save.via)?{start:save.start,via:save.via,end:save.end}:{start:save.start,end:save.end};
@@ -583,7 +609,10 @@
   if(v&&d.revision<=v.revision)return;
   const fresh=!v||v.turn!==d.turn, motion=ballTransition(v,d), steps=playerTransitions(v,d), goals=goalSides(v,d);
   if(fresh){
-   lastMotion=motion||steps.length||goals.length?{seat,turn:d.turn,motion,steps,goals}:null;
+   const saved=!v?savedBallReplay(d):null;
+   const recorded=motion??saved;
+   lastMotion=recorded||steps.length||goals.length?{seat,turn:d.turn,motion:recorded,steps,
+    goals:saved?.goal?[saved.end.x>10?'right':'left']:goals}:null;
    playerMotion=steps.length?{time:performance.now(),steps}:null;
   }
   v=d;status();render(fresh);if(fresh&&!globalThis.document?.hidden){flyBall(motion);showGoals(goals,motion);}
