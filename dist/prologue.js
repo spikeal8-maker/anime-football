@@ -180,10 +180,18 @@ window.YardPrologue=(()=>{
   if(previous<.66&&now>=.66&&now<.86)return 'pass';
   return null;
  }
+ const openingReturnContact=.24;
  function openingReturnFrame(sec,end){
-  const t=Math.max(0,Number(sec)||0),u=Math.max(0,Math.min(1,(t-.24)/.78)),v=1-(1-u)**1.55;
-  return {red:end.received&&u>.88?1:4,teal:t<.24?3:5,done:u>=1,
+  const t=Math.max(0,Number(sec)||0),u=Math.max(0,Math.min(1,(t-openingReturnContact)/.78)),v=1-(1-u)**1.55;
+  const windup=t<openingReturnContact,contact=!windup&&t<openingReturnContact+.14;
+  // Same left-facing teal character in all three frames; the extended boot points at the ball.
+  return {red:end.received&&u>.88?0:4,teal:windup?2:contact?3:5,
+   tealLean:windup?5*Math.sin(Math.PI*t/openingReturnContact):contact?0:-Math.max(0,4-12*(t-openingReturnContact-.14)),
+   contact,done:u>=1,dust:Math.max(0,1-(t-openingReturnContact)*4)*(windup?0:1),
    ball:{x:604+(end.x-604)*v,y:397+(end.y-397)*v,angle:-11*v}};
+ }
+ function openingReturnCue(last,now){
+  return last<openingReturnContact&&now>=openingReturnContact&&now-openingReturnContact<.18?'pass':null;
  }
  const openingPassReplays=new WeakMap();
  function replayOpeningPass(canvas){
@@ -226,17 +234,23 @@ window.YardPrologue=(()=>{
     if(document.hidden){pause();return;}
     start??=ts;
     const elapsed=(ts-start)/1000,f=returned?openingReturnFrame(elapsed,returned):openingPassFrame(elapsed),b=f.ball,
-      cue=returned?(last<.24&&elapsed>=.24&&elapsed<.42?'pass':null):openingPassCue(last,elapsed);
+      cue=returned?openingReturnCue(last,elapsed):openingPassCue(last,elapsed);
     last=elapsed;
     if(cue&&typeof onContact==='function')onContact(cue);
     c.drawImage(back,0,0,960,540);
    if(returned||elapsed>.35){
-    c.fillStyle='rgba(12,21,34,'+(returned?.25:Math.min(.25,(elapsed-.35)*.51))+')';
+    c.fillStyle='rgba(12,21,34,'+(returned ? .25 : Math.min(.25,(elapsed-.35)*.51))+')';
     c.fillRect?.(0,0,960,540);
    }
-    for(const [pose,x,y] of [[f.red,327,403],[f.teal,694,418]]){
+    for(const [pose,x,y] of [[f.red,327,403],[f.teal,694+(f.tealLean??0),418]]){
      c.fillStyle='#25281952';c.beginPath();c.ellipse(x,y-4,44,8,-.12,0,Math.PI*2);c.fill();
      c.drawImage(atlas,pose*256,0,256,256,x-143,y-286,286,286);
+    }
+    if(returned&&f.dust>0){
+     c.fillStyle='rgba(211,182,135,'+(.34*f.dust)+')';
+     for(const [x,y,size] of [[607,403,4],[614,401,3],[599,406,2]]){
+      c.beginPath();c.ellipse(x+(1-f.dust)*6,y,size,size*.53,0,0,Math.PI*2);c.fill();
+     }
     }
     c.fillStyle='#22271e7a';c.beginPath();c.ellipse(b.x+3,b.y+9,13,4,0,0,Math.PI*2);c.fill();
     c.save();c.translate(b.x,b.y);c.scale(1,.94);c.rotate(b.angle);
@@ -1096,5 +1110,5 @@ window.YardPrologue=(()=>{
    (loan==='available'?'<button type="button" class="yard-give-back quiet" data-action="giveBackYardBall">'+icons.replay+'Вернуть мяч соседу</button>':
     loan==='returned'?'<p class="road-choice-receipt" role="status">Мяч вернулся соседу. На матч команда принесёт свой.</p>'+(returnArt?'':yardReturnReceipt(alias)):'')+'</div></section>';
  }
- return {duo,loanGear,pitchAthlete,scene,opening,openingPassFrame,openingPassCue,openingReturnFrame,mountOpeningPass,replayOpeningPass,pauseOpeningPass,nameField,openingNarration,openingAudioLabel,workshop,market,borrowedBall,kickoff,district,districtStandings,districtCalendar,cityEntry,cityCoachBrief,cityResult,nationalKickoff,secondClubArrival,seasonClose,aftermath,drill,pair,lineup};
+ return {duo,loanGear,pitchAthlete,scene,opening,openingPassFrame,openingPassCue,openingReturnFrame,openingReturnCue,mountOpeningPass,replayOpeningPass,pauseOpeningPass,nameField,openingNarration,openingAudioLabel,workshop,market,borrowedBall,kickoff,district,districtStandings,districtCalendar,cityEntry,cityCoachBrief,cityResult,nationalKickoff,secondClubArrival,seasonClose,aftermath,drill,pair,lineup};
 })();
