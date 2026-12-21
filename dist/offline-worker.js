@@ -1,7 +1,7 @@
 'use strict';
 
 const prefix = 'rising-stars-shell-';
-const release = '01164';
+const release = '01165';
 const cacheName = prefix + release;
 const maxOnlineWait = 2500;
 const shell = new URL('/', self.location.origin).href;

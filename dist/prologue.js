@@ -295,7 +295,7 @@ window.YardPrologue=(()=>{
    const delta=Number.isFinite(option.leadRoll)?Math.round((option.leadRoll-1)*100):null;
    const effect=delta===null?'':delta?' Пас на ход в дерби: '+(delta<0?'−':'+')+Math.abs(delta)+'% к расстоянию перед партнёром.':' В дерби обычная дальность паса на ход.';
    return '<button type="button" data-action="pickFirstBall:'+id+'" aria-label="'+place[0]+': '+option.name+', '+price+'" aria-describedby="first-ball-note-'+id+'"'+(funded?'':' disabled')+'>'+icons[id]+
-    '<span class="story-ball-option"><span class="story-ball-price"><b>'+place[0]+'</b><small>'+price+'</small></span><span class="story-ball-detail" id="first-ball-note-'+id+'">'+note+(funded?effect:'')+'</span></span></button>';
+    '<span class="story-ball-option"><span class="story-ball-price"><b>'+place[0]+'</b><small>'+price+'</small></span><span class="story-ball-detail" id="first-ball-note-'+id+'">'+(option.districtReferral?'По рекомендации: 25 вместо 35 ◈. ':'')+note+(funded?effect:'')+'</span></span></button>';
   }).join('')+'</div><p class="story-first-ball-hint">Любой мяч открывает одну и ту же тренировку.</p>';
  }
  function homeTouchBoard(home,animate){
@@ -348,7 +348,7 @@ window.YardPrologue=(()=>{
   const replay=playable&&!playing?'<button type="button" hidden class="story-opening-replay" data-action="replayOpeningPass" aria-label="Повторить передачу" title="Повторить передачу">'+icons.replay+'</button>':'';
   const play=returnPass?.selected&&returnPass?.lines?.[returnPass.selected];
   const returnControls=i===1&&!playing&&returnPass?'<div class="opening-return-controls" aria-label="Вернуть мяч">'+
-   '<p role="status">'+(play?(play.received?'Игрок принял пас: «Спасибо! В следующий раз сыграешь с нами?»':'Мяч ушёл к бровке, не к игроку. Можно попробовать ещё раз или пойти за своим мячом.'):'Мяч у тебя. Нажми на игрока на поле или выбери передачу ниже.')+'</p>'+
+   '<p role="status">'+(play?(play.received?'Игрок принял пас: «Спасибо! Скажи в лавке, что ты с нашего двора. Там отдадут мяч за 25 вместо 35».':'Мяч ушёл к бровке, не к игроку. Можно попробовать ещё раз или пойти за своим мячом.'):'Мяч у тебя. Нажми на игрока на поле или выбери передачу ниже.')+'</p>'+
    (!play?.received?'<div class="story-opening-controls">'+Object.entries(returnPass.lines).filter(([id])=>id!==returnPass.selected).map(([id,line])=>
     '<button type="button" class="story-opening-sound" data-action="openingBallReturn:'+id+'">'+escapeText(line.label)+'</button>').join('')+'</div>':'')+'</div>':'';
   const fallback=i===1&&play?'<svg class="opening-return-fallback" viewBox="0 0 960 540" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M604 397 L'+play.x+' '+play.y+'" fill="none" stroke="#f8dfa1" stroke-width="4" stroke-dasharray="9 9"/><circle cx="'+play.x+'" cy="'+play.y+'" r="13" fill="#f3deb0" stroke="#3b372b" stroke-width="4"/></svg>':'';
@@ -394,7 +394,7 @@ window.YardPrologue=(()=>{
    '<div class="yard-actions"><p><strong>Сосед:</strong> «Бери. Только верни после игры. Начни с левого угла».</p>'+
    '<div class="yard-places"><button type="button" data-action="leaveYardRoute">'+icons.right+'<b>К воротам</b></button></div></div></section>';
  }
- function market(short,coins=0,paid=35){
+ function market(short,coins=0,paid=35,referred=false){
   const balance=Number.isSafeInteger(coins)&&coins>=0?coins:0, price=Number.isSafeInteger(paid)&&paid>=0?paid:35;
   const painted=practiceImage('first-ball-market',0,0,640,352);
   const headline='<div class="yard-title"><span>Глава 01 · Лавка у двора</span><h2 id="yard-title">Теперь мяч свой</h2></div>';
@@ -412,6 +412,7 @@ window.YardPrologue=(()=>{
   return '<section class="yard-intro yard-workshop yard-market'+(short?' yard-short':'')+(painted?' yard-painted-market yard-painted-first-ball':'')+'" aria-labelledby="yard-title">'+(painted?headline:'')+'<div class="yard-window">'+
    '<svg class="yard-art" viewBox="0 0 640 352" preserveAspectRatio="xMidYMid slice" aria-hidden="true">'+stand+painted+'</svg>'+(painted?'':'<div class="yard-scrim"></div>'+headline)+'</div>'+
    '<div class="yard-actions"><p class="yard-buy-summary" role="status"><span>Цена: <strong>'+price+' ◈</strong><span class="yard-reader"> игровых монет</span></span><span>Осталось: <strong>'+balance+' ◈</strong></span></p>'+
+   (referred&&price===25?'<p class="yard-buy-referral">В лавке узнали, с какого ты двора: скидка 10 ◈ за рекомендацию.</p>':'')+
    '<div class="yard-places"><button type="button" data-action="leaveYardRoute">'+icons.right+'<b>К воротам</b></button></div></div></section>';
  }
  const yardForecasts={

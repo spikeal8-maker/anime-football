@@ -199,7 +199,7 @@ function preserveOpeningFrame(markup,step,host,doc){
 }
 function openingYardIntention(){return {selected:s.campaign?.yardIntention,options:Story.yardIntentions};}
 function showOpening(focus=false,preserveFrame=false,homeMotion=false){
- const markup=YardPrologue.opening(s.coins,Story.firstBalls,openingStep,openingPlaying,openingAudioState,Presentation.read(s).volume,Story.heroAlias(s),openingNameDraft,Story.homeTouch(s),homeMotion,openingYardIntention(),Story.openingBallReturn(s));
+ const markup=YardPrologue.opening(s.coins,Story.firstBallOffers(s),openingStep,openingPlaying,openingAudioState,Presentation.read(s).volume,Story.heroAlias(s),openingNameDraft,Story.homeTouch(s),homeMotion,openingYardIntention(),Story.openingBallReturn(s));
  if(!preserveFrame||!preserveOpeningFrame(markup,openingStep,root,document)){root.innerHTML=markup;warmOpeningArt();playOpeningPass();}
  updateOpeningVoice();
  if(focus)$('#opening-title')?.focus?.({preventScroll:true});
@@ -385,7 +385,7 @@ function openingRoadMarker(stage,progress=null){
 }
 const openingFrame=markup=>openingRoadMarker(Story.roadStage(s),Story.careerProgression(s))+(markup.includes('class="story-opening"')?markup:Story.heroCopy(s,markup)).replace(' aria-labelledby="yard-title"',' data-opening-frame aria-labelledby="yard-title"');
 function firstBallScene(stage){
- if(stage==='first-ball')return YardPrologue.opening(s.coins,Story.firstBalls,openingStep,openingPlaying,openingAudioState,Presentation.read(s).volume,Story.heroAlias(s),openingNameDraft,Story.homeTouch(s),false,openingYardIntention(),Story.openingBallReturn(s))+
+ if(stage==='first-ball')return YardPrologue.opening(s.coins,Story.firstBallOffers(s),openingStep,openingPlaying,openingAudioState,Presentation.read(s).volume,Story.heroAlias(s),openingNameDraft,Story.homeTouch(s),false,openingYardIntention(),Story.openingBallReturn(s))+
   (!yardPreview&&openingStep===0?'<p class="try-derby"><a href="/?intro=1&amp;scene=yard-duo">Сыграть пробный матч 2×2</a><small>Шесть ходов за время на поле. Карьера не изменится.</small></p>':'');
  const entry=yardBallArrival==='repair';yardBallArrival=null;
  return YardPrologue.workshop(false,Presentation.read(s).reduce,entry,Story.heroAlias(s));
@@ -451,12 +451,12 @@ function soloScene(){
  const route=Story.yardBallReceipt(s);
  if(route){
   const short=Presentation.read(s).reduce;
-  return route==='buy'?YardPrologue.market(short,s.coins,s.campaign.firstBall.cost):route==='borrow'?YardPrologue.borrowedBall(short):YardPrologue.workshop(true,short,false,Story.heroAlias(s));
+  return route==='buy'?YardPrologue.market(short,s.coins,s.campaign.firstBall.cost,Story.firstBallReferralPaid(s)):route==='borrow'?YardPrologue.borrowedBall(short):YardPrologue.workshop(true,short,false,Story.heroAlias(s));
  }
  const stage=Story.roadStage(s),solo=s.campaign.solo,targets=Story.soloTargets,labels=Story.soloLabels;
 
  const ballId=s.campaign.firstBall?.id;
- const origin=reportEscape(Story.heroCopy(s,Object.hasOwn(Story.firstBalls,ballId??'')?Story.firstBalls[ballId].text:'Сосед одолжил Алексу мяч.'));
+ const origin=reportEscape(Story.heroCopy(s,Object.hasOwn(Story.firstBalls,ballId??'')?(Story.firstBallReferralPaid(s)?'Мяч из лавки обошёлся в 25 монет: помог игрок, которому ты вернул мяч.':Story.firstBalls[ballId].text):'Сосед одолжил Алексу мяч.'));
  const arrival=yardBallArrival;yardBallArrival=null;
  return YardPrologue.drill(solo.goals,roadAim,targets[solo.goals],labels,roadShotResult,stage==='invite'?Story.invites:null,Presentation.read(s).reduce,origin,arrival,ballId,Story.soloGoalLanes(s),Presentation.read(s).volume,
   stage==='invite'?Object.fromEntries(Object.keys(Story.invites).map(id=>[id,Story.invitePreview(s,id)])):null,Boolean(Story.heroAlias(s)),!roadAim&&!roadShotResult?Story.savedSoloShot(s):null,F.forecastWeather(s.day),Presentation.read(s).weatherFX,Story.heroAlias(s),stage==='solo'?{...Story.soloReading(s),drift:Story.soloWind(s)}:null,stage==='invite'?Story.soloMastery(s):null,roadShotResult?Story.soloShotLayout(s):null,Story.soloTechniqueGoal(s));
@@ -886,7 +886,7 @@ function storyTrailFacts(){
  const b=c?.firstBall;
  if(b?.version===1&&Object.hasOwn(Story.firstBalls,b.id??'')&&Number.isSafeInteger(b.cost)&&b.cost>=0){
   const names={borrow:'Одолжили у соседа',repair:b.ready?'Починили свой':'Выбрали ремонт, мяч ещё не готов',buy:'Купили подержанный'};
-  add('Первый мяч',names[b.id]+(b.cost?' · '+b.cost+' ◈.':'.'));
+  add('Первый мяч',names[b.id]+(b.cost?' · '+b.cost+' ◈'+(Story.firstBallReferralPaid(s)?' по рекомендации двора.':'.'):'.'));
  }
  const duo=Story.yardDuoResult(s),plan=Story.yardDuoPlan(s);
  if(duo)add('Матч 2×2',duo.score.join(':')+(plan?' · '+plan.place:' · время следующей игры ещё не выбрано')+'.');
