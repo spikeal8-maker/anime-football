@@ -378,7 +378,7 @@ window.YardPrologue=(()=>{
    '<div class="yard-title"><span>Глава 01 · '+esc(fixture.place)+'</span><h2 id="yard-title">'+esc(fixture.title)+'</h2></div>'+sound+
    '<p class="yard-kickoff-sign">Двор Рэя <span>×</span> '+esc(fixture.rival)+'</p>'+(motion(setup?.captain)?'<p class="yard-reader">'+signals[setup.captain][1]+'</p>':'')+'</div>'+
    '<div class="yard-actions yard-derby-actions"><div class="yard-places"><button type="button" data-action="roadMatch:yard">'+icons.shot+'<b>'+(readTrial?'К третьему ходу':'Сыграть во дворе')+'</b></button></div>'+
-   '<div class="yard-derby-context"><p>Площадку хотят закрыть. София пришла узнать, что команда сделает дальше.</p>'+
+   '<div class="yard-derby-context" role="region" aria-label="Подготовка к дерби" tabindex="0"><p>Площадку хотят закрыть. София пришла узнать, что команда сделает дальше.</p>'+
    (matchBall?'<p class="yard-kickoff-plan">'+ballOrigins[matchBall]+(ballPlay[matchBall]?' '+ballPlay[matchBall]:'')+'</p>':'')+
    (canReturnBall&&!readTrial&&matchBall==='borrow'?'<div class="yard-kickoff-plan"><p>Если вернуть мяч сейчас, на дерби команда принесёт свой. Состав и твоя роль останутся прежними.</p><button class="quiet" type="button" data-action="giveBackYardBall">Вернуть мяч перед матчем</button></div>':'')+
    (captain&&role?'<p class="yard-kickoff-plan"><b>'+esc(captain)+'</b> капитан. '+esc(role)+(alias?'. Ты начнёшь с мячом.':'. Алекс начнёт с мячом.')+(captainBrief?' Первые четыре хода: '+esc(captainBrief)+'.':'')+'</p>':'')+
