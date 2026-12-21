@@ -2182,3 +2182,5 @@ body:has(#root>.story-opening):not(:has(#yard-mobile-nav[aria-expanded=true]))>#
 .yard-pair:has(.yard-pair-routes[open]) .yard-pair-guide :is(path,circle,text){opacity:1}
 .yard-pair:has(.yard-pair-routes[open]) .yard-pair-guide[data-pair-guide="2"]:not([data-pair-missed]) path{stroke:#b4e9f7;stroke-dasharray:6 4}
 .yard-pair:has(.yard-pair-routes[open]) .yard-pair-guide[data-pair-guide="3"]:not([data-pair-missed]) path{stroke:#e2c7f5;stroke-dasharray:2 4}
+
+@media (prefers-reduced-motion:reduce){.district-pass-diagram [data-action="replayDistrictResetPass"]{display:none}}

@@ -1143,7 +1143,9 @@ function commit(g,version,id,expectedTo){
  const openingRow=g.timeline.at(-1),pairedPass=m.storyFixture==='yard'&&p.id==='P09'&&
    openingRow?.event===g.serial-1&&openingRow.actorId==='P09'&&openingRow.yardOpening?.id===completedPass?.to&&
    completedPass?.move==='pass'&&outletPoint?.kind==='receive'&&outletPoint.id===completedPass.to;
- const passMap=measuredPass||pairedPass||user.bypassDecisive===true&&outletPoint?.kind==='receive'?{from:{x:before.ball.x,y:before.ball.y},to:{x:mid.ball.x,y:mid.ball.y}}:null;
+ const cupReturnPass=m.storyFixture==='street'&&m.storyDistrictKey==='D-G1'&&p.team===0&&completedPass?.to==='P09'&&
+   outletPoint?.kind==='receive'&&outletPoint.id==='P09';
+ const passMap=measuredPass||pairedPass||cupReturnPass||user.bypassDecisive===true&&outletPoint?.kind==='receive'?{from:{x:before.ball.x,y:before.ball.y},to:{x:mid.ball.x,y:mid.ball.y}}:null;
  const replyGoal=goalSide==='rival'&&rival?.label==='Удар соперника'?{x:(m.half===1?0:105),y:34}:null;
  const readReceiver=patternRead&&m.storyFixture==='yard'&&outletPoint?.kind==='intercept'&&before.p[option.to];
  const readMap=readReceiver?{from:{x:before.ball.x,y:before.ball.y},target:{x:readReceiver.x,y:readReceiver.y},at:{x:outletPoint.point.x,y:outletPoint.point.y}}:null;
