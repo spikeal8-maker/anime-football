@@ -70,7 +70,7 @@ let openingStep=0,openingPlaying=false,openingAudioState='',openingTimers=[],ope
 openingNarrator?.watch(updateOpeningVoice);
 function readOpeningScene(continueThroughIntro,gesture=false){
  const step=openingStep;
- return openingNarrator?.speak(YardPrologue.openingNarration(step),reading=>{
+ return openingNarrator?.speak(YardPrologue.openingNarration(step,Story.heroAlias(s)),reading=>{
   if(reading&&gesture)openingMusic.sync('narration',Presentation.read(s).music,{gesture:true,hidden:document.hidden===true});
   else if(!reading){
    // Keep the accompaniment between scenes without restarting the chord.

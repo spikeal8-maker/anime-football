@@ -145,9 +145,14 @@ window.YardPrologue=(()=>{
   ['03 · Первый выбор','Где взять мяч?','Выбери, как достать мяч для тренировки. Без трат: одолжить у соседа. Хочешь свой: подкачать старый или купить новый.']
  ];
  const escapeText=v=>String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
- function openingNarration(step){
-  const beat=openingBeats[Math.max(0,Math.min(2,step|0))];
-  return beat[2]+(beat[4]?' Игрок у линии кричит: «'+beat[4]+'»':'');
+ function openingBeatLine(index,name){
+  const beat=openingBeats[index];
+  if(index!==2||typeof name!=='string'||!name.trim())return beat[2];
+  return name+', теперь дело за тобой. '+beat[2];
+ }
+ function openingNarration(step,name=null){
+  const i=Math.max(0,Math.min(2,step|0)),beat=openingBeats[i];
+  return openingBeatLine(i,name)+(beat[4]?' Игрок у линии кричит: «'+beat[4]+'»':'');
  }
  function openingAudioLabel(state){
   return {pending:'Запускаем музыку…',playing:'Музыка включена',unavailable:'Браузер не запустил музыку. Можно продолжить без звука.',muted:'Музыка выключена'}[state]??'';
@@ -263,7 +268,7 @@ window.YardPrologue=(()=>{
   return '<section class="story-opening" data-opening-frame data-opening-step="'+i+'" aria-labelledby="opening-title">'+
    '<div class="story-opening-frame">'+backdrop+picture+motion+'<div class="story-opening-scrim" aria-hidden="true"></div><div class="story-opening-kicker" aria-hidden="true"><span>RISING STARS</span><b>ГЛАВА 01 / ДВОР</b></div>'+replay+'</div>'+
    '<div class="story-opening-copy"><div class="story-opening-line"><span>'+beat[0]+'</span><span aria-label="Сцена '+(i+1)+' из 3">'+(i+1)+' / 3</span></div>'+
-   '<h1 id="opening-title" tabindex="-1">'+beat[1]+'</h1><p>'+beat[2]+'</p>'+
+   '<h1 id="opening-title" tabindex="-1">'+beat[1]+'</h1><p>'+escapeText(openingBeatLine(i,name))+'</p>'+
    (beat[4]?'<p class="story-opening-dialogue"><strong>'+beat[3]+'</strong><span>«'+beat[4]+'»</span></p>':'')+
    (ready?nameField(name,'opening',draft)+openingBallOptions(coins,choices)+'<div class="story-opening-controls"><button type="button" class="story-opening-sound" data-action="yardEffects" aria-pressed="'+(volume>0)+'">Звуки тренировки <span aria-hidden="true">· '+(volume>0?'вкл.':'выкл.')+'</span></button>'+openingBack(i)+'<button type="button" class="story-opening-quiet" data-action="restartOpening">Повторить вступление</button></div>':
      '<div class="story-opening-controls">'+(playing?(audioState!=='muted'&&audioState!=='unavailable'?'<button type="button" class="story-opening-quiet" data-action="stopOpeningAudio">Выключить музыку</button>':'')+'<button type="button" class="story-opening-quiet" data-action="pauseOpening">Читать самому</button>':('<button type="button" class="story-opening-sound" data-action="replayYardIntro">'+icons.replay+(i===0?' Смотреть со звуком':' Продолжить со звуком')+'</button>'))+
