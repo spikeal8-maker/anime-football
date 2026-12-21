@@ -75,9 +75,10 @@ for(const [id,name] of cachedScripts.entries()){
 if(offset!==runtime.length)throw Error('Recovery source offsets differ from runtime');
 fs.writeFileSync('dist/index.html',html);
 const online=withScripts(styled(shell.replace('</title>','</title>'+preload)
- .replace(/<a href="" aria-label="Загрузить игру заново"/,'<a href="/play-current" data-standalone-retry aria-label="Загрузить игру заново"')
+ .replace('<p class="game-boot-retry" hidden>','<p class="game-boot-retry">')
+ .replace(/<a href="" aria-label="Загрузить игру заново"/,'<a href="/play-current" data-standalone-retry aria-label="Открыть резервную версию игры"')
  .replace(/(data-standalone-retry [^>]+>)Повторить загрузку/,'$1Открыть резервную версию')
- .replace("retry.hidden=false;","const link=retry.querySelector('[data-standalone-retry]');if(link)link.href='/play-current'+location.search;retry.hidden=false;")),true);
+ .replace(' let failed=false;', " const link=document.querySelector('[data-standalone-retry]');if(link)link.href='/play-current'+location.search;\n let failed=false;")),true);
 
 // Keep the fully inline offline document without storing the same WebP bytes twice in the worker.
 const offlineAssets=new Map(Object.entries({...openingImages,...yardAssets}).map(([url,[b64]])=>[b64,url.slice('/runtime/'.length)]));
