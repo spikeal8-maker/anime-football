@@ -459,6 +459,18 @@ function districtLiveStake(s,g){
  const q=Story.districtQualification(s,{id:g.m.storyFixture,districtKey:g.m.storyDistrictKey},g.m.score);
  return q?'При таком счёте: '+(q.qualifies?'полуфинал':'городской просмотр')+' · '+q.rank+'-е место':null;
 }
+function networkLiveStake(s,g){
+ const m=g?.m;
+ if(!['choose','half'].includes(g?.phase)||typeof m?.networkClub!=='string'||m.networkClub!==ClubNetwork.state(s)?.id)return null;
+ const current=ClubNetwork.finalRoundProjection(s,m.networkKey,m.score);
+ if(!current)return null;
+ const tags={promotion:'повышение',relegation:'вылет',title:'титул',stay:'сохраняем лигу'};
+ const [us,them]=current.score,forward=ClubNetwork.finalRoundProjection(s,m.networkKey,[us+1,them]),
+  conceded=ClubNetwork.finalRoundProjection(s,m.networkKey,[us,them+1]);
+ const swing=forward&&forward.outcome!==current.outcome?' · Наш гол: '+tags[forward.outcome]:
+  conceded&&conceded.outcome!==current.outcome?' · Пропустим: '+tags[conceded.outcome]:'';
+ return 'Если счёт сохранится: '+current.rank+'-е место · '+tags[current.outcome]+swing;
+}
 function roadRivalPlan(road){return MatchReport.districtOpponentRead(s,road)?.plan??(Object.hasOwn(Tactics.rivals,road?.tactics??'')?road.tactics:'counter');}
 let cityScoutRole=null,cityScoutExpanded=false;
 function cityShortlist(){
@@ -1762,6 +1774,7 @@ function openMatch(p,locked=false){
  TurnView.shell(root,p.g.m,{restore:p.g,short:p.kind==='short',presentation:Presentation.read(s),
   yardRoleProgress:p.kind==='short'?g=>Story.yardRoleProgress(g):null,
   districtObjective:p.kind==='short'?g=>MatchReport.districtScoutObjective(s,g)??Story.openDistrictObjective(s,g)??Story.auditionObjective(g,Tactical.auditionWindow(g))??districtLiveStake(s,g):null,
+  networkObjective:p.kind==='network'?g=>networkLiveStake(s,g):null,
   districtPassPending:p.kind==='short'?g=>MatchReport.districtPassPending(s,g):null,
   heroAlias:Story.heroAlias(s),
   cityObjective:p.kind==='league'?m=>Story.cityDebutObjective(s,m)??Story.cityMatchObjective(s,m):null,

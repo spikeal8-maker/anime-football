@@ -1655,7 +1655,7 @@ function ui(){
  const cityDebutCue=m.storyCity&&cityTask&&!R.picker?
    cityTask.done?'Зачёт дебюта: выполнено':cityTask.off?'Цель можно выполнить в следующем матче':'Цель дебюта: '+cityTask.label:null;
  const personal=opts.yardRoleProgress?.(g);
- const districtCue=opts.districtObjective?.(g)??cityDebutCue??(personal&&!yardCue&&!aimedStrike&&!R.picker&&!personal.done&&personal.known?'Задача дерби: '+personal.label.toLowerCase():null);
+ const districtCue=opts.districtObjective?.(g)??(!R.picker&&!aimedStrike?opts.networkObjective?.(g):null)??cityDebutCue??(personal&&!yardCue&&!aimedStrike&&!R.picker&&!personal.done&&personal.known?'Задача дерби: '+personal.label.toLowerCase():null);
  const scoutHint=districtCue&&opts.districtPassPending?.(g)&&!R.picker?
    (attacking?(a.id==='P09'?'Выбери партнёра и отдай пас.':'Отдай мяч №9: следующий точный пас должен сделать он.'):'Сначала верни мяч команде.'):'';
  P.innerHTML=actionScore(g,clock)+(districtCue?'<p class="district-live-cue" role="status">'+buttonText(districtCue)+(scoutHint?' <small>'+buttonText(scoutHint)+'</small>':'')+'</p>':'')+(yardCue?'<p class="yard-match-cue" role="status">'+buttonText(yardCue)+'</p>':'')+(R.playError?'<p role="alert">Ход не сохранился. Можно повторить действие.</p>':'')+restartDisplay(g.restart)+toolbar+readCue+directions+(restartAims?'<div class="match-restart-aims">'+shotButtons+'</div>':'')+
@@ -1702,7 +1702,8 @@ function ui(){
   const tabButton=(key,icon,label,enabled=true)=>'<button data-turn="halfView:'+key+'" class="turn-pick half-tab" aria-pressed="'+(R.halfView===key)+'" aria-label="'+label+'"'+(enabled?'':' disabled')+'>'+matchIcon(icon)+'<span>'+label+'</span></button>';
   const tools=show?'<nav class="half-tabs" aria-label="Подготовка второго тайма">'+tabButton('tactic','aim','Тактика')+tabButton('subs','people','Замены '+(3-m.subs.length))+tabButton('captain','hold','Капитан',!!leader)+'</nav>':districtBreak?'<nav class="half-tabs district-half-tab" aria-label="Подготовка второго тайма">'+tabButton('tactic','aim','Сменить тактику')+'</nav>':'';
   const content=R.halfView==='tactic'?tactic+shapeChoice:R.halfView==='subs'?saved+options:R.halfView==='captain'?captain:'';
-  P.innerHTML='<div class="half-dock">'+(R.breakError?'<p role="alert">Не удалось сохранить. Перерыв и состав не изменились; повтори действие.</p>':'')+'<div class="half-heading"><div class="turn-info"><strong>Перерыв</strong><small>'+(show||districtBreak?'Тактика: '+cur.name:'Команды меняются воротами.')+'</small></div>'+button('half',g.extra?'Второй дополнительный тайм':'Второй тайм','primary')+'</div>'+tools+'</div>'+
+  const networkCue=opts.networkObjective?.(g);
+  P.innerHTML=(networkCue?'<p class="district-live-cue" role="status">'+buttonText(networkCue)+'</p>':'')+'<div class="half-dock">'+(R.breakError?'<p role="alert">Не удалось сохранить. Перерыв и состав не изменились; повтори действие.</p>':'')+'<div class="half-heading"><div class="turn-info"><strong>Перерыв</strong><small>'+(show||districtBreak?'Тактика: '+cur.name:'Команды меняются воротами.')+'</small></div>'+button('half',g.extra?'Второй дополнительный тайм':'Второй тайм','primary')+'</div>'+tools+'</div>'+
    (content?'<div class="half-options">'+content+'</div>':'<p class="half-rest">'+(!g.short&&!g.extra?'При выходе на поле игроки первого тайма восстановят до 15 энергии.':'После перерыва команды меняются воротами.')+'</p>');
 
  }else if(g.phase==='end'){
