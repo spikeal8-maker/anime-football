@@ -49,7 +49,7 @@ function fieldPassPreview(z,seat,activeSeat){
   const q=fieldPassQuote(z,a,b);if(!q)continue;
   targets[b.id]=q.blocker?.id??null;
   if(!q.blocker&&z.turn!==13&&z.turn+1<fieldLimit){
-   const nearest=z.players.filter(p=>fieldMayTake(p,b)).sort((u,v)=>fDistance(u,b)-fDistance(v,b)||u.id-v.id)[0];
+   const nearest=fieldNearestTaker(z,b);
    pressure[b.id]=nearest?.id??null;
   }
  }
@@ -68,6 +68,20 @@ function fieldShot(z,a,lane){
 }
 function fieldMayTake(a,owner){
  return !!a&&!!owner&&a.side!==owner.side&&fDistance(a,owner)<=2.15;
+}
+function fieldNearestTaker(z,owner){
+ return z.players.filter(p=>fieldMayTake(p,owner)).sort((u,v)=>fDistance(u,owner)-fDistance(v,owner)||u.id-v.id)[0]??null;
+}
+function fieldCarryPreview(z,seat,activeSeat){
+ if(!z.join||z.done||seat!==activeSeat||z.turn===13||z.turn+1>=fieldLimit)return null;
+ const a=z.players.find(p=>p.id===z.owner&&p.side===(z.coop?0:seat));
+ if(!a)return null;
+ const pressure=fieldNearestTaker(z,a);
+ if(!pressure)return null;
+ return {actor:a.id,pressure:pressure.id,escape:Object.keys(deltas).filter(direction=>{
+  const at=fieldMovePoint(z,a,direction);
+  return at&&!fieldNearestTaker(z,{...a,...at});
+ })};
 }
 function fieldTakePreview(z,seat,activeSeat){
  if(!z.join||z.done||seat!==activeSeat)return null;

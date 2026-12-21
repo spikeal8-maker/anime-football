@@ -161,7 +161,7 @@
      ![actor.x,actor.y,owner.x,owner.y].every(Number.isFinite))return null;
   return {line:'M'+actor.x+' '+actor.y+'L'+owner.x+' '+owner.y,cx:owner.x,cy:owner.y,inRange:take===true};
  }
- function draw(x,owner,field,hint,target,steps,aim,lane,interceptor,free,preview,rangeSteps,tackleSteps,defence=null,pressure=null){
+ function draw(x,owner,field,hint,target,steps,aim,lane,interceptor,free,preview,rangeSteps,tackleSteps,defence=null,pressure=null,escape=[]){
 
 
   const elements=field.map(p=>{
@@ -245,6 +245,7 @@
    for(const [key,value] of Object.entries({cx:at.x,cy:at.y,r:'.21','data-step-preview':direction}))c.setAttribute(key,value);
    if(rangeSteps?.includes(direction))c.classList.add('field-step-shot-range');
    if(tackleSteps?.includes(direction))c.classList.add('field-step-tackle-range');
+   if(escape.includes(direction))c.classList.add('field-step-escape');
    return c;
   }));
   $('players').replaceChildren(...elements);
@@ -487,10 +488,14 @@
   const legalMovement=v.movement?.[actor.id];
   const rangeSteps=fieldShotRangeSteps(legalMovement,direction,allowed&&ours?actor:null);
   const tackleSteps=fieldTackleRangeSteps(legalMovement,allowed&&withRivals?actor:null,owner);
+  const carry=allowed&&ours&&v.carryPreview?.actor===actor.id&&Array.isArray(v.carryPreview.escape)?v.carryPreview:null;
+  const carryFoe=carry?v.players.find(p=>p.id===carry.pressure&&p.side!==actor.side):null;
+  const escape=carryFoe?movementMarkers(legalMovement,key=>carry.escape.includes(key)?key:null).filter(Boolean):[];
+
   for(const b of document.querySelectorAll('[data-move]')){
    const blocked=legalMovement!=null&&!(Array.isArray(legalMovement)?legalMovement.includes(b.dataset.move):Object.hasOwn(legalMovement,b.dataset.move));
    b.disabled=!allowed||blocked;
-   b.title=allowed&&blocked?'Край поля или занятая позиция':rangeSteps.includes(b.dataset.move)?'Шаг на дистанцию удара':tackleSteps.includes(b.dataset.move)?'Шаг на дистанцию отбора':'';
+   b.title=allowed&&blocked?'Край поля или занятая позиция':escape.includes(b.dataset.move)?'Выйти из зоны отбора':rangeSteps.includes(b.dataset.move)?'Шаг на дистанцию удара':tackleSteps.includes(b.dataset.move)?'Шаг на дистанцию отбора':'';
   }
   $('take').disabled=!allowed||!withRivals||!fieldTakeAllowed(actor,owner,v.takePreview);
   const passPreview=v.passPreview?.actor===actor.id&&v.passPreview.targets?v.passPreview:null;
@@ -549,10 +554,10 @@
   }
   const selectedPass=receiver&&passDirection?'Пас '+passDirection+' к №'+receiver.number:'';
   const cue=interceptor?(selectedPass?selectedPass+' перекрыт: соперник №'+interceptor.number+'.':'Соперник №'+interceptor.number+' перекрывает пас.'):
-   selectedPass?selectedPass+(fieldInShotRange(direction,receiver)?' · свободно, в зону удара.':' · линия свободна.')+(pressure?' После приёма №'+pressure.number+' сможет отобрать.':''):(aim&&fieldShotCue(v.shotPreview,actor.id,$('lane').value))||(rangeSteps.length?'Золотая точка: шаг на дистанцию удара. Удержи мяч до своего хода.':tackleSteps.length?'Голубая точка: шаг к мячу. Соперник может сменить позицию.':tip);
+   selectedPass?selectedPass+(fieldInShotRange(direction,receiver)?' · свободно, в зону удара.':' · линия свободна.')+(pressure?' После приёма №'+pressure.number+' сможет отобрать.':''):(aim&&fieldShotCue(v.shotPreview,actor.id,$('lane').value))||(rangeSteps.length?'Золотая точка: шаг на дистанцию удара. Удержи мяч до своего хода.':tackleSteps.length?'Голубая точка: шаг к мячу. Соперник может сменить позицию.':carryFoe?'№'+carryFoe.number+' может отобрать мяч. '+(escape.length?'Зелёные точки выводят из зоны отбора.':'Шаг не выводит из зоны отбора. Ищи пас.'):tip);
   decision.hidden=!cue;
   if(decision.textContent!==cue)decision.textContent=cue;
-  draw(actor.id,v.owner,v.players,v.hint,target,allowed&&!target?legalMovement:null,aim,$('lane').value,interceptor,free,v.shotPreview,rangeSteps,tackleSteps,fieldDefenceGuide(actor,owner,allowed,!$('take').disabled),pressure);
+  draw(actor.id,v.owner,v.players,v.hint,target,allowed&&!target?legalMovement:null,aim,$('lane').value,interceptor,free,v.shotPreview,rangeSteps,tackleSteps,fieldDefenceGuide(actor,owner,allowed,!$('take').disabled),pressure,escape);
  }
  const fieldRequestDeadline=7000;
  async function fieldJSON(path,init){
