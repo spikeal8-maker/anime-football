@@ -3765,6 +3765,15 @@ function yardDrillKey(e){
  e.preventDefault();act(lane?'roadAim:'+lane:'roadAimBack');
 }
 root.addEventListener('keydown',yardDrillKey);
+function yardPairKey(e){
+ if(e.defaultPrevented||e.repeat||e.isComposing||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||tab!=='career'||d||
+    Story.roadStage(s)!=='pair'||MatchSave.read(s)||!/^[123]$/.test(e.key)||
+    !e.target.closest?.('.yard-pair :is(#yard-title,.yard-pair-options button)'))return;
+ const control=root.querySelector('.yard-pair-options button[data-pair-cue="'+e.key+'"]');
+ if(!control||control.disabled)return;
+ e.preventDefault();control.focus({preventScroll:true});
+}
+root.addEventListener('keydown',yardPairKey);
 document.addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(e.target.matches('select,input,textarea,[contenteditable="true"]')||!d||d.done||d.interrupted||e.repeat||e.altKey||e.ctrlKey||e.metaKey)return;
 if(d.k==='penlab'){
  if(root.contains(e.target)&&!d.game.log[d.game.i]&&['1','2','3'].includes(k)){e.preventDefault();act('penLane:'+(+k-1));}

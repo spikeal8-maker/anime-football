@@ -926,7 +926,7 @@ window.YardPrologue=(()=>{
    '<div class="yard-scrim"></div><div class="yard-title"><span>Двор · '+caption+' · '+(lesson+1)+'/3</span><h2 id="yard-title" tabindex="-1">'+q.title+'</h2></div></div>'+
    '<div class="yard-pair-controls"><p class="yard-pair-next"><strong>Связка для первого дерби · '+(lesson+1)+' из 3.</strong> '+prompt+'</p>'+
    '<div class="yard-places yard-pair-options" role="group" aria-label="Выбери ход" data-choice-count="'+q.choices.length+'">'+q.choices.map(([id,name],i)=>
-    '<button type="button" data-action="roadPair:'+id+'" data-pair-cue="'+(i+1)+'"><small class="yard-pair-cue" aria-hidden="true">'+(i+1)+'</small><span><b>'+((lesson===2&&compact[id])||name)+'</b>'+
+    '<button type="button" data-action="roadPair:'+id+'" data-pair-cue="'+(i+1)+'" aria-keyshortcuts="'+(i+1)+'" title="Клавиша '+(i+1)+' — выделить, Enter — выполнить"><small class="yard-pair-cue" aria-hidden="true">'+(i+1)+'</small><span><b>'+((lesson===2&&compact[id])||name)+'</b>'+
     (lesson===2&&effect[id]?'<small class="yard-pair-effect">'+bonus(id)+'</small>':'')+'</span></button>').join('')+'</div>'+link+
    '<div class="yard-pair-feedback">'+feedbackBox+replay+'</div><details class="yard-pair-hint"><summary>Подсказка</summary><p>'+q.text+'</p></details>'+extra+'</div></section>';
  }
