@@ -1067,9 +1067,11 @@ function openDistrictPasses(s,turns){
  return [...found.values()];
 }
 function openDistrictObjective(s,g){
- if(s.campaign?.route!=='open'||g?.m?.storyFixture!=='street'||g.m.storyDistrictKey!=='D-G1')return null;
- const count=openDistrictPasses(s,g.timeline).length;
- return count===2?'Открытая тренировка: два разных партнёра получили твои передачи':'Открытая тренировка: отдай точный пас двум разным партнёрам · '+count+'/2';
+ if(s.campaign?.route!=='open'||g?.m?.storyFixture!=='street'||g.m.storyDistrictKey!=='D-G1'||g.phase==='show')return null;
+ const touched=openDistrictPasses(s,g.timeline);
+ if(touched.length===2)return 'Два разных партнёра получили пас от №9: '+touched.map(x=>x.name).join(' и ')+' · 2/2';
+ if(touched.length===1)return 'Пас от №9 получил '+touched[0].name+'. Найди другого адресата · 1/2';
+ return 'Точный пас от №9 двум разным партнёрам · 0/2';
 }
 function openDistrictMiss(s,fixture,report){
  const first=districtPrevious(s,fixture),record=s.campaign?.district?.group?.[0];
