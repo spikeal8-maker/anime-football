@@ -237,12 +237,14 @@ window.YardPrologue=(()=>{
   }).catch(()=>{if(canvas.isConnected)canvas.dataset.mounted='fallback';});
  }
  function openingBallOptions(coins,choices){
-  const detail={borrow:'На один вечер. После тренировки можно вернуть.',repair:'Сначала подкачать. В дерби пас на ход короче.',buy:'Свой мяч сразу. После покупки останется '};
+  const detail={borrow:'На один вечер. Мяч можно вернуть до дерби.',repair:'Сначала подкачать. Свой мяч без траты монет.',buy:'Свой мяч сразу. После покупки останется '};
   return '<div class="story-opening-places" aria-label="Первый мяч">'+Object.entries(label).map(([id,place])=>{
    const option=choices[id],funded=coins>=option.cost,price=option.cost?option.cost+' ◈':'Бесплатно';
-   const note=id==='buy'?(funded?detail.buy+(coins-option.cost)+' ◈. В дерби пас на ход дальше.':'Не хватает '+(option.cost-coins)+' ◈.'):detail[id];
+   const note=id==='buy'?(funded?detail.buy+(coins-option.cost)+' ◈.':'Не хватает '+(option.cost-coins)+' ◈.'):detail[id];
+   const delta=Number.isFinite(option.leadRoll)?Math.round((option.leadRoll-1)*100):null;
+   const effect=delta===null?'':delta?' Пас на ход в дерби: '+(delta<0?'−':'+')+Math.abs(delta)+'% к расстоянию перед партнёром.':' В дерби обычная дальность паса на ход.';
    return '<button type="button" data-action="pickFirstBall:'+id+'" aria-label="'+place[0]+': '+option.name+', '+price+'" aria-describedby="first-ball-note-'+id+'"'+(funded?'':' disabled')+'>'+icons[id]+
-    '<span class="story-ball-option"><span class="story-ball-price"><b>'+place[0]+'</b><small>'+price+'</small></span><span class="story-ball-detail" id="first-ball-note-'+id+'">'+note+'</span></span></button>';
+    '<span class="story-ball-option"><span class="story-ball-price"><b>'+place[0]+'</b><small>'+price+'</small></span><span class="story-ball-detail" id="first-ball-note-'+id+'">'+note+(funded?effect:'')+'</span></span></button>';
   }).join('')+'</div><p class="story-first-ball-hint">Любой мяч открывает одну и ту же тренировку.</p>';
  }
  function opening(coins,choices,step,playing,audioState,volume=0,name=null,draft=null){

@@ -132,9 +132,9 @@ function prepareRoadIntro(s){
  return s;
 }
 const firstBalls={
- borrow:{name:'Одолжить мяч',cost:0,text:'Сосед даёт мяч до темноты. Алекс обещает вернуть его после тренировки.'},
- repair:{name:'Починить свой мяч',cost:0,text:'Старый мяч остался у Алекса. В мастерской разрешили подкачать его бесплатно.'},
- buy:{name:'Купить подержанный мяч',cost:35,text:'На рынке Алекс замечает подержанный мяч. Теперь у него есть свой, но в кошельке на 35 монет меньше.'}
+ borrow:{name:'Одолжить мяч',cost:0,leadRoll:F.yardBallRoll('borrow'),text:'Сосед даёт мяч до темноты. Алекс обещает вернуть его после тренировки.'},
+ repair:{name:'Починить свой мяч',cost:0,leadRoll:F.yardBallRoll('repair'),text:'Старый мяч остался у Алекса. В мастерской разрешили подкачать его бесплатно.'},
+ buy:{name:'Купить подержанный мяч',cost:35,leadRoll:F.yardBallRoll('buy'),text:'На рынке Алекс замечает подержанный мяч. Теперь у него есть свой, но в кошельке на 35 монет меньше.'}
 };
 function beginRoad(s){s.campaign={version:1,results:{},route:null,firstBall:{version:1}};return prepareRoadIntro(s);}
 function pickFirstBall(s,id){
