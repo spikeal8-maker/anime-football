@@ -1747,12 +1747,13 @@ function teamWeatherContext(state,context){
 function careerBootsCard(weather){
  if(psel().id!=='P09'||!Story.careerProgression(s)?.cityAccess)return '';
  const active=F.chosenCareerBoots(s),blocked=!!MatchSave.read(s);
- return '<section class="panel" aria-label="Бутсы героя"><h2>Бутсы героя</h2><p>Работают только в матчах лиги. Подходящие шипы удлиняют шаг на 4%, неподходящие укорачивают на 3%. На снегу разницы нет.</p><div class="city-arrival-stops">'+
+ return '<section class="panel" aria-label="Бутсы героя"><h2>Бутсы героя</h2><p>Работают в матчах лиги. Сравни длину шага при прогнозе на этот тур. Зимняя пара помогает на снегу, но мешает на сухом и мокром поле.</p><div class="city-arrival-stops">'+
   Object.entries(F.careerBoots).map(([id,q])=>{
    const owns=F.ownCareerBoots(s,id),d=Math.round((F.careerBootsGrip(id,weather)-1)*100);
-   const action=owns?'careerBootsEquip':'careerBootsBuy',loss=blocked||id===active||!owns&&s.coins<q.cost;
-   return '<div><b>'+q.label+'</b><small>По прогнозу: '+(d>0?'+':'')+d+'% к длине шага</small>'+
-    '<button type="button" class="quiet" data-action="'+action+':'+id+'"'+(loss?' disabled':'')+'>'+(id===active?'Надеты':owns?'Надеть':'Купить · '+q.cost+' ◈')+'</button></div>';
+   const locked=!owns&&!F.careerBootsUnlocked(s,id);
+   const action=owns?'careerBootsEquip':'careerBootsBuy',loss=blocked||id===active||locked||!owns&&s.coins<q.cost;
+   return '<div><b>'+q.label+'</b><small>По прогнозу: '+(d>0?'+':'')+d+'% к длине шага</small>'+(locked?'<small>Откроется после результата 80% в спринте героя.</small>':'')+
+    '<button type="button" class="quiet" data-action="'+action+':'+id+'"'+(loss?' disabled':'')+'>'+(id===active?'Надеты':owns?'Надеть':locked?'Пока недоступны':'Купить · '+q.cost+' ◈')+'</button></div>';
   }).join('')+'</div></section>';
 }
 function team(){

@@ -766,12 +766,18 @@ function settle(s,m){if(m.phase!=='FINISHED'||m.cupKey||s.settled.includes(m.mat
 const careerBoots=Object.freeze({
  basic:Object.freeze({label:'Универсальные',cost:0,wet:1,dry:1}),
  wet:Object.freeze({label:'Глубокие шипы',cost:60,wet:1.04,dry:.97}),
- dry:Object.freeze({label:'Короткие шипы',cost:60,wet:.97,dry:1.04})
+ dry:Object.freeze({label:'Короткие шипы',cost:60,wet:.97,dry:1.04}),
+ winter:Object.freeze({label:'Зимние бутсы',cost:85,wet:.95,dry:.95,snow:1.08})
 });
 const ownCareerBoots=(s,id)=>Object.hasOwn(careerBoots,id)&&(id==='basic'||s.careerBoots?.owned?.[id]===true);
 const chosenCareerBoots=s=>ownCareerBoots(s,s.careerBoots?.active)?s.careerBoots.active:'basic';
+function careerBootsUnlocked(s,id){
+ if(!Object.hasOwn(careerBoots,id??''))return false;
+ const sprint=s.records?.['P09:sprintlab'];
+ return id!=='winter'||(Number.isFinite(sprint)&&sprint>=80&&sprint<=100);
+}
 function buyCareerBoots(s,id){
- if(s.pendingMatch||!Object.hasOwn(careerBoots,id)||ownCareerBoots(s,id))return false;
+ if(s.pendingMatch||!careerBootsUnlocked(s,id)||ownCareerBoots(s,id))return false;
  const q=careerBoots[id];
  if(postCoins(s,-q.cost,'Бутсы · '+q.label,'equipment')!==-q.cost)return false;
  s.careerBoots??={owned:{},active:'basic'};s.careerBoots.owned??={};s.careerBoots.owned[id]=true;return true;
@@ -782,7 +788,7 @@ function equipCareerBoots(s,id){
 }
 function careerBootsGrip(id,weather){
  const b=Object.hasOwn(careerBoots,id??'')?careerBoots[id]:careerBoots.basic;
- return ['солнце','жара','ветер','туман'].includes(weather)?b.dry:['дождь','гроза'].includes(weather)?b.wet:1;
+ return weather==='снег'?(b.snow??1):['солнце','жара','ветер','туман'].includes(weather)?b.dry:['дождь','гроза'].includes(weather)?b.wet:1;
 }
 const kits=Object.freeze({
  classic:Object.freeze({name:'Небесный',main:'#58aeec',light:'#b0edff',dark:'#275d97'}),
@@ -900,5 +906,5 @@ function talk(s,id,k,choice,kickoff=null){const p=pool(s).find(x=>x.id===id),n=O
 function dNeedsEnergy(d,p){return d.energy<0&&p.energy<-d.energy}
 function warmup(m){const p=get(m,m.owner),back=m.players.find(z=>z.team===1&&z.slot===2),mate=m.players.find(z=>z.team===0&&z.slot===9);p.x=71;p.y=33;back.x=77.4;back.y=33;mate.x=81;mate.y=20;m.ball={x:p.x+.52,y:p.y+.42,vx:0,vy:0};m.cool=0;m.tutorial=true;return m}
 
-return {yardBallRoll,inRehab,injuryRisk,playingStates,weatherPreview,matchWeatherMind,careerBoots,ownCareerBoots,chosenCareerBoots,buyCareerBoots,equipCareerBoots,careerBootsGrip,kits,clubKit,equipKit,skillTrend,skillSupport,spacePassName,canSpacePass,orbitName,canOrbit,sprintMoveName,canSprintMove,rocketName,canRocket,keeperWingsName,canKeeperWings,keeperDomeName,canKeeperDome,keeperGuardName,canKeeperGuard,graniteName,canGranite,careerProgress,focusMoveName,canFocusMove,canFocusTwo,canFocusThree,willMoveName,canWillMove,canWillTwo,canWillThree,rhythmMoveName,canRhythmMove,canRhythmTwo,canRhythmThree,experienceMoveName,canExperienceMove,canExperienceTwo,canExperienceThree,balanceMoveName,canBalanceMove,canBalanceTwo,shieldName,canShield,anchorName,canAnchor,cometName,canComet,thunderName,canThunder,phoenixName,canPhoenix,vortexName,canVortex,vehicles,ownVehicle,equippedVehicle,exhibitStatus,reserveExhibit,cancelExhibit,attendExhibit,photoWalks,emiliaWalk,attendEmiliaWalk,lunaRehearsal,attendLunaRehearsal,lunaFinales,lunaConcert,attendLunaConcert,sofiaWalk,sofiaWalkChoices,attendSofiaWalk,akiraCoffee,akiraCoffeeChoices,attendAkiraCoffee,victoriaShow,attendVictoriaShow,victoriaCollection,miaPractice,attendMiaPractice,miaSessions,outingOffer,vehicleOffer,buyVehicle,equipVehicle,meetingPlan,meeting,cityMinute,timedTrainingOffer,timedTrain,recordTrainingSlot,trainingAgenda,cityAgenda,leagueCityFinish,leagueCityReceipt,fanGreeting,greetFans,cityPlace,travelOffer,travel,cityStatus,recoveryOffer,homeRestOffer,homeRestModes,takeHomeRest,profileRating,potential,gifts,giftOffer,giveGift,waitCity,facilities,baseLevel,improveBase,social,bond,dialogueHistory,talk,warmup,clamp,dist,weather,forecastWeather,forecastSeason,profile,condition,endurance,composure,effortFactor,skill,skillFactors,overnightMind,recoveryNeed,newCareer,advance,train,visit,locations,drills,surface,surfaceSpeed,startingSpot,match,get,open,resolve,step,select,half,settle,postCoins,coinLedger,seasonCashflow,matchCondition,pairKey,dir,log,restart}
+return {yardBallRoll,inRehab,injuryRisk,playingStates,weatherPreview,matchWeatherMind,careerBoots,careerBootsUnlocked,ownCareerBoots,chosenCareerBoots,buyCareerBoots,equipCareerBoots,careerBootsGrip,kits,clubKit,equipKit,skillTrend,skillSupport,spacePassName,canSpacePass,orbitName,canOrbit,sprintMoveName,canSprintMove,rocketName,canRocket,keeperWingsName,canKeeperWings,keeperDomeName,canKeeperDome,keeperGuardName,canKeeperGuard,graniteName,canGranite,careerProgress,focusMoveName,canFocusMove,canFocusTwo,canFocusThree,willMoveName,canWillMove,canWillTwo,canWillThree,rhythmMoveName,canRhythmMove,canRhythmTwo,canRhythmThree,experienceMoveName,canExperienceMove,canExperienceTwo,canExperienceThree,balanceMoveName,canBalanceMove,canBalanceTwo,shieldName,canShield,anchorName,canAnchor,cometName,canComet,thunderName,canThunder,phoenixName,canPhoenix,vortexName,canVortex,vehicles,ownVehicle,equippedVehicle,exhibitStatus,reserveExhibit,cancelExhibit,attendExhibit,photoWalks,emiliaWalk,attendEmiliaWalk,lunaRehearsal,attendLunaRehearsal,lunaFinales,lunaConcert,attendLunaConcert,sofiaWalk,sofiaWalkChoices,attendSofiaWalk,akiraCoffee,akiraCoffeeChoices,attendAkiraCoffee,victoriaShow,attendVictoriaShow,victoriaCollection,miaPractice,attendMiaPractice,miaSessions,outingOffer,vehicleOffer,buyVehicle,equipVehicle,meetingPlan,meeting,cityMinute,timedTrainingOffer,timedTrain,recordTrainingSlot,trainingAgenda,cityAgenda,leagueCityFinish,leagueCityReceipt,fanGreeting,greetFans,cityPlace,travelOffer,travel,cityStatus,recoveryOffer,homeRestOffer,homeRestModes,takeHomeRest,profileRating,potential,gifts,giftOffer,giveGift,waitCity,facilities,baseLevel,improveBase,social,bond,dialogueHistory,talk,warmup,clamp,dist,weather,forecastWeather,forecastSeason,profile,condition,endurance,composure,effortFactor,skill,skillFactors,overnightMind,recoveryNeed,newCareer,advance,train,visit,locations,drills,surface,surfaceSpeed,startingSpot,match,get,open,resolve,step,select,half,settle,postCoins,coinLedger,seasonCashflow,matchCondition,pairKey,dir,log,restart}
 });
