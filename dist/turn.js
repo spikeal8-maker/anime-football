@@ -1054,10 +1054,10 @@ function commit(g,version,id,expectedTo){
    m.audition==='link'&&completedPass&&auditionPress?'link':null:null;
  const measuredPass=(m.storyFixture==='street'&&(m.storyDistrictKey==='D-G1'||audition==='link')||m.storyFixture==='yard'&&m.yardRoleGoalRule===1&&m.yardRole==='MF')&&p.id==='P09'&&completedPass&&
    outletPoint?.kind==='receive'&&outletPoint.id===completedPass.to;
- const passMap=measuredPass?{from:{x:before.ball.x,y:before.ball.y},to:{x:mid.ball.x,y:mid.ball.y}}:null;
+ const passMap=measuredPass||user.bypassDecisive===true&&outletPoint?.kind==='receive'?{from:{x:before.ball.x,y:before.ball.y},to:{x:mid.ball.x,y:mid.ball.y}}:null;
  const replyGoal=goalSide==='rival'&&rival?.label==='Удар соперника'?{x:(m.half===1?0:105),y:34}:null;
  const yardRoleGoal=m.storyFixture==='yard'&&m.yardRoleGoalRule===1&&m.yardRole==='FW'&&p.id==='P09'&&!restart&&shotResult==='гол'&&goalSide==='our'?'forward':null;
- g.timeline.push({event:g.serial,minute:Math.floor(minutes(g)),actor:p.name,actorId:p.id,...(yardRoleGoal?{yardRoleGoal}:{}),...(completedPass?{completedPass}:{}),...(audition?{audition}:{}),our:compact(user),reply:compact(rival),goal:goalSide,score:[...m.score],...(shotMap?{shotMap}:{}),...(passMap?{passMap}:{})});
+ g.timeline.push({event:g.serial,minute:Math.floor(minutes(g)),actor:p.name,actorId:p.id,...(yardRoleGoal?{yardRoleGoal}:{}),...(completedPass?{completedPass}:{}),...(audition?{audition}:{}),our:compact(user),reply:compact(rival),goal:goalSide,score:[...m.score],...(shotMap?{shotMap}:{}),...(passMap?{passMap}:{}),...(user.bypassDecisive===true&&passMap?{bypassDecisive:true}:{})});
  g.serial++;g.phase='show';
  g.fx={before,mid,end,user,rival,special:!!option.super,move:option.id,to:option.to??null,actor:p.id,foe:shotBlocker?.id??foe.id,shotResult,...(motion?{motion}:{}),...(replyGoal?{replyGoal}:{}),...(replyMotion?{replyMotion}:{}),...(yardOutletMove?{yardOutletMove}:{}),...(metroOutletMove?{metroOutletMove}:{}),elapsed:0,duration:option.super?1.38:.82};
  if(exitPoint)mid.ball=exitPoint;
