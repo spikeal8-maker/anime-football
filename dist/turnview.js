@@ -1791,6 +1791,21 @@ function pitchTapInput(){
  };
  return {start,move,cancel,end};
 }
+function selectMatchTarget(id,reveal){
+ const {g}=R;
+ const at=attackingTurn(g),order=currentPassOrder(g,R.targetOrder),open=R.openTargets;
+ const best=at?recommendedPass(g,id,open,order):null;
+ if(at&&!best)return;
+ if(T.target(g,id)){
+  R.shotGuide=null;R.opts.store?.(g);R.hint='';R.picker=false;R.nearby=null;R.moreActions=false;ui();paint();
+  if(R.panel.parentElement)R.panel.parentElement.scrollTop=0;
+  const recommended=best?R.panel.querySelector('[data-turn="play:'+g.serial+':'+best.id+':'+id+'"]:not([disabled])'):null;
+  const focus=recommended||R.panel.querySelector('[data-turn="picker"]');
+  focus?.focus({preventScroll:true});
+  // Picking on the pitch leaves that pitch at the same position on the screen.
+  if(reveal)focus?.scrollIntoView?.({block:'nearest',inline:'nearest'});
+ }
+}
 function pointer(e){
  const details=R?activeMatchDetails(R.host):null;if(details){dismissMatchDetails(R.host);return;}
  if(R?.cameraOpen){R.cameraOpen=false;syncCameraControls();return;}
@@ -1811,7 +1826,7 @@ function pointer(e){
  if(selection.kind==='choice'){
   R.picker=true;R.nearby=selection.ids;R.hint='Рядом несколько игроков. Уточни выбор.';
  }else if(selection.kind==='direct'){
-  if(T.target(g,selection.ids[0])){R.hint='';R.picker=false;R.nearby=null;R.opts.store?.(g);}
+  selectMatchTarget(selection.ids[0],false);return;
  }else if(selection.kind==='blocked'){
   R.picker=true;R.nearby=selection.ids;R.hint='Этому игроку сейчас нельзя отдать пас. Выбери другого.';
  }else {R.nearby=null;R.hint='';if(T.plan(g,pt.x,pt.y))R.picker=false;R.opts.store?.(g);}
@@ -2058,18 +2073,7 @@ function action(value){
   }
   if(value==='odds'&&!R.picker&&g.restart?.kind!=='pen'){R.odds=!R.odds;ui();R.panel.querySelector('[data-turn="odds"]')?.focus({preventScroll:true});return;}
   if(value==='profile'){R.profile=!R.profile;ui();paint();return}
-  if(selected[0]==='target'){R.shotGuide=null;
-   const at=attackingTurn(g),id=selected[1],order=currentPassOrder(g,R.targetOrder),open=R.openTargets;
-   const best=at?recommendedPass(g,id,open,order):null;
-   if(at&&!best)return;
-   if(T.target(g,id)){
-    R.opts.store?.(g);R.hint='';R.picker=false;R.nearby=null;R.moreActions=false;ui();paint();
-    if(R.panel.parentElement)R.panel.parentElement.scrollTop=0;
-    const recommended=best?R.panel.querySelector('[data-turn="play:'+g.serial+':'+best.id+':'+id+'"]:not([disabled])'):null;
-    const focus=recommended||R.panel.querySelector('[data-turn="picker"]');
-    focus?.focus({preventScroll:true});focus?.scrollIntoView?.({block:'nearest',inline:'nearest'});
-   }return;
-  }
+  if(selected[0]==='target'){selectMatchTarget(selected[1],true);return}
  }
  const [k,v,id,to]=value.split(':');if(k!=='play'||R.manual||g.phase!=='choose')return;
  const next=R.opts.storeDecision?structuredClone(g):g;
