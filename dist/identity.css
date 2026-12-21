@@ -537,7 +537,7 @@ body.in-turn{background:#0e1614}
 .yard-drill [data-shot=hit] .yard-drill-ball,.yard-drill [data-shot=miss] .yard-drill-ball{animation:yard-training-ball .76s cubic-bezier(.42,.05,.3,1) both}
 .yard-drill [data-shot=hit] .yard-drill-bounce,.yard-drill [data-shot=miss] .yard-drill-bounce{animation:yard-training-spin .76s linear both}
 .yard-drill [data-shot=hit] .yard-shooter .yard-leg-front,.yard-drill [data-shot=miss] .yard-shooter .yard-leg-front{transform-origin:2px 9px;animation:yard-training-kick .55s both}
-@keyframes yard-training-ball{0%,27%{transform:translate(230px,313px)}67%{transform:translate(calc((230px + var(--yard-end-x)) / 2 + 8px),calc((313px + var(--yard-end-y)) / 2 - var(--yard-shot-lift,38px)))}100%{transform:translate(var(--yard-end-x),var(--yard-end-y))}}
+@keyframes yard-training-ball{0%,27%{transform:translate(230px,313px)}67%{transform:translate(var(--yard-shot-mid-x,calc((230px + var(--yard-end-x)) / 2 + 8px)),calc((313px + var(--yard-end-y)) / 2 - var(--yard-shot-lift,38px)))}100%{transform:translate(var(--yard-end-x),var(--yard-end-y))}}
 @keyframes yard-training-spin{0%,27%{transform:rotate(0deg)}100%{transform:rotate(390deg)}}
 @keyframes yard-training-kick{0%,100%{transform:none}17%{transform:rotate(19deg)}37%{transform:rotate(-22deg)}51%{transform:rotate(-31deg)}}
 @keyframes yard-net{0%,100%{opacity:1;transform:none}40%{opacity:.68;transform:translate(2px,1px)}}
@@ -988,7 +988,7 @@ body.in-turn{background:#0e1614}
 }
 @keyframes yard-shadow-follows{
  0%,27%{transform:translate(230px,319px) scale(1);opacity:1}
- 67%{transform:translate(calc((230px + var(--yard-end-x)) / 2 + 8px),calc((319px + var(--yard-shadow-y)) / 2)) scale(var(--yard-shadow-scale,.85));opacity:var(--yard-shadow-alpha,.82)}
+ 67%{transform:translate(var(--yard-shot-mid-x,calc((230px + var(--yard-end-x)) / 2 + 8px)),calc((319px + var(--yard-shadow-y)) / 2)) scale(var(--yard-shadow-scale,.85));opacity:var(--yard-shadow-alpha,.82)}
  100%{transform:translate(var(--yard-end-x),var(--yard-shadow-y)) scale(.87);opacity:1}
 }
 .yard-drill.yard-short [data-shot]:not([data-shot=ready]) .yard-shot-shadow{transform:translate(var(--yard-end-x),var(--yard-shadow-y))}
