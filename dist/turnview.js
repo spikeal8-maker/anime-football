@@ -1209,6 +1209,20 @@ function drawAuditionMarker(c,p,window,contrast=false){
  c.lineWidth=2;c.strokeStyle=contrast?'#fff':'#ffdf97';c.stroke();
  c.restore();return true;
 }
+function drawAlternativeMarker(c,p,players,id,contrast=false){
+ if(!id)return false;
+ const player=players.find(x=>x.id===id&&x.team===0&&!x.sentOff);
+ if(!player)return false;
+ const [x,y]=p.v(player.x,player.y),r=Math.min(23,Math.max(15,p.scale*2.5)),tick=5;
+ if(x<r||y<r||x>p.w-r||y>p.h-r)return false;
+ c.save();c.beginPath();
+ for(const dx of [-1,1])for(const dy of [-1,1]){
+  c.moveTo(x+dx*(r-tick),y+dy*r);c.lineTo(x+dx*r,y+dy*r);c.lineTo(x+dx*r,y+dy*(r-tick));
+ }
+ c.strokeStyle=contrast?'#151522':'#302521';c.lineWidth=4.3;c.stroke();
+ c.strokeStyle=contrast?'#fff':'#ffe095';c.lineWidth=1.8;c.stroke();c.restore();
+ return true;
+}
 function paint(ambient=false){
  if(!R?.size)return;
  const g=R.g,s=stateVisual(g),a=T.active(g),picking=g.phase==='choose'&&!R.review,hints=picking?fieldGuides(R,ambient):null;
@@ -1309,6 +1323,7 @@ function paint(ambient=false){
  if((g.m.storyFixture==='yard'||g.m.storyCity)&&(g.phase==='show'||R.review))drawYardSupportPath(c,p,R.review?.fx??g.fx,R.opts.presentation?.contrast===true);
  const q=R.m.players.filter(p=>!p.sentOff).map(p=>({...p,...s.p[p.id]})).sort((a,b)=>p.v(a.x,a.y)[1]-p.v(b.x,b.y)[1]);
  const target=hints?.target??null;
+ if(picking&&R.picker)drawAlternativeMarker(c,p,q,R.alternativeTarget,R.opts.presentation?.contrast);
  for(const x of q){sprite(c,p,x,x.id===s.who,x.id===s.owner,s.gait?.[x.id],s.poses?.[x.id],picking&&ambience>0?(1+Math.sin(ambience*3+x.slot*.73+x.team*1.2))/2:0);}
  yardCaptainBadge(c,p,q,R.m,R.opts.presentation?.contrast);
  // Read the phase snapshot, not the already-committed roster, while replaying.
@@ -1481,6 +1496,7 @@ function blockedPassAlternative(g,nearby){
 }
 function ui(){
  if(!R)return;const {g,m,opts}=R,a=T.active(g),o=T.own(g),P=R.panel;const feed=byId('turn-feed');
+ R.alternativeTarget=null;
  syncMatchWeather(g,byId);syncFieldStep(g,byId);syncAttackDirection(R);
  const paneKey=[g.serial,g.phase,R.manual,!!R.review,R.picker,!!R.nearby].join(':');
  if(R.paneKey!==paneKey){if(P.parentElement)P.parentElement.scrollTop=0;R.paneKey=paneKey;}
@@ -1532,6 +1548,7 @@ function ui(){
   const targets=attacking?T.receiverChoices(g,R.nearby,R.openTargets&&!R.nearby,R.nearby?'distance':R.targetOrder):[];
   const goalOrder=m.storyFixture==='street'&&!g.restart;
   const alternative=attacking&&R.picker?blockedPassAlternative(g,R.nearby):null;
+  R.alternativeTarget=alternative?.id??null;
   const passTargets=alternative?[...targets,alternative]:targets;
   const list=attacking?passTargets.map(z=>{
    const p=F.get(m,z.id),best=z.best;
