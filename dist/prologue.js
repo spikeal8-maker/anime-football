@@ -268,7 +268,11 @@ window.YardPrologue=(()=>{
    (last?.hit?'':'<div class="home-touch-actions" role="group" aria-label="Направление удара">'+Object.keys(positions).map(id=>
     '<button type="button" data-action="homeTouch:'+id+'">'+({left:'Влево',middle:'По центру',right:'Вправо'})[id]+'</button>').join('')+'</div>')+'</section>';
  }
- function opening(coins,choices,step,playing,audioState,volume=0,name=null,draft=null,home=null,homeMotion=false){
+ function opening(coins,choices,step,playing,audioState,volume=0,name=null,draft=null,home=null,homeMotion=false,intention=null){
+  const selected=intention?.options&&Object.hasOwn(intention.options,intention.selected??'')?intention.options[intention.selected]:null;
+  const reply=intention?.options?'<div class="opening-yard-answer" aria-label="Зачем тебе этот матч?"><p><b>Для чего ты хочешь сыграть?</b></p><div role="group" aria-label="Выбрать цель">'+Object.entries(intention.options).map(([id,x])=>
+   '<button type="button" class="story-opening-sound" data-action="yardIntention:'+id+'" aria-pressed="'+(intention.selected===id)+'">'+escapeText(x.label)+'</button>').join('')+'</div>'+
+   (selected?'<p role="status">«'+escapeText(selected.quote)+'»</p>':'')+'</div>':'';
   const i=Math.max(0,Math.min(2,step|0)),beat=openingBeats[i],ready=i===2;
   const sideline=i>0&&openingSource(window.RisingOpeningSideline);
   const choice=ready&&openingSource(window.RisingOpeningChoice);
@@ -281,12 +285,13 @@ window.YardPrologue=(()=>{
   const playable=i===1&&practiceArtSource('opening-pass-plate')&&practiceArtSource('opening-pass-cels');
   const motion=playable?'<canvas class="story-opening-pass" width="960" height="540" data-opening-pass aria-hidden="true"></canvas>':'';
   const replay=playable&&!playing?'<button type="button" hidden class="story-opening-replay" data-action="replayOpeningPass" aria-label="Повторить передачу" title="Повторить передачу">'+icons.replay+'</button>':'';
+  const poster=i===1?'<aside class="opening-yard-poster" aria-label="Объявление у поля"><b>Что будет с площадкой?</b><small>Расписание решим после дерби</small></aside>':'';
   return '<section class="story-opening" data-opening-frame data-opening-step="'+i+'" aria-labelledby="opening-title">'+
-   '<div class="story-opening-frame">'+backdrop+picture+motion+'<div class="story-opening-scrim" aria-hidden="true"></div><div class="story-opening-kicker" aria-hidden="true"><span>RISING STARS</span><b>ГЛАВА 01 / ДВОР</b></div>'+replay+'</div>'+
+   '<div class="story-opening-frame">'+backdrop+picture+motion+'<div class="story-opening-scrim" aria-hidden="true"></div><div class="story-opening-kicker" aria-hidden="true"><span>RISING STARS</span><b>ГЛАВА 01 / ДВОР</b></div>'+poster+replay+'</div>'+
    '<div class="story-opening-copy"><div class="story-opening-line"><span>'+beat[0]+'</span><span aria-label="Сцена '+(i+1)+' из 3">'+(i+1)+' / 3</span></div>'+
    '<h1 id="opening-title" tabindex="-1">'+beat[1]+'</h1><p>'+escapeText(openingBeatLine(i,name))+'</p>'+(i===0&&!playing?homeTouchBoard(home,homeMotion):'')+(ready&&home?.last?.hit?'<p class="home-touch-bridge">Дома получилось. Теперь нужен настоящий мяч, чтобы сыграть с другом.</p>':'')+
    (beat[4]?'<p class="story-opening-dialogue"><strong>'+beat[3]+'</strong><span>«'+beat[4]+'»</span></p>':'')+
-   (ready?nameField(name,'opening',draft)+openingBallOptions(coins,choices)+'<div class="story-opening-controls"><button type="button" class="story-opening-sound" data-action="yardEffects" aria-pressed="'+(volume>0)+'">Звуки тренировки <span aria-hidden="true">· '+(volume>0?'вкл.':'выкл.')+'</span></button>'+openingBack(i)+'<button type="button" class="story-opening-quiet" data-action="restartOpening">Повторить вступление</button></div>':
+   (i===1&&!playing?reply:'')+(ready?nameField(name,'opening',draft)+openingBallOptions(coins,choices)+'<div class="story-opening-controls"><button type="button" class="story-opening-sound" data-action="yardEffects" aria-pressed="'+(volume>0)+'">Звуки тренировки <span aria-hidden="true">· '+(volume>0?'вкл.':'выкл.')+'</span></button>'+openingBack(i)+'<button type="button" class="story-opening-quiet" data-action="restartOpening">Повторить вступление</button></div>':
      '<div class="story-opening-controls">'+(playing?(audioState!=='muted'&&audioState!=='unavailable'?'<button type="button" class="story-opening-quiet" data-action="stopOpeningAudio">Выключить музыку</button>':'')+'<button type="button" class="story-opening-quiet" data-action="pauseOpening">Читать самому</button>':('<button type="button" class="story-opening-sound" data-action="replayYardIntro">'+icons.replay+(i===0?' Смотреть со звуком':' Продолжить со звуком')+'</button>'))+
      openingBack(i)+'<button type="button" class="story-opening-next" data-action="nextOpening">'+(i===0?'Выйти во двор':'Выбрать мяч')+' '+icons.right+'</button></div>'+((playing||audioState==='unavailable')?'<p class="story-audio-status" id="story-audio-status" role="status">'+openingAudioLabel(audioState)+'</p>':'')+'<button type="button" class="story-opening-quiet" data-action="skipYardIntro">Сразу к выбору мяча</button>')+
    (!playing?'<button type="button" hidden class="story-opening-quiet story-opening-voice" data-action="readOpening" aria-pressed="false">'+(i===0?'Слушать вступление':'Озвучить сцену')+'</button><p class="story-audio-status" id="story-voice-status" role="status" hidden></p>':'')+
@@ -515,7 +520,7 @@ window.YardPrologue=(()=>{
    tim?.available?'<div class="road-choice-receipt" data-district-tim><p><b>Тим Орлов</b>, соперник по 2×2 ('+tim.score.join(':')+'): «Мы здесь иногда играем. Если придёшь пораньше, покажу, где спокойно размяться».</p><button type="button" class="quiet" data-action="districtTimVisit">Размяться с Тимом · −3 силы</button> <small>До +5 концентрации на матч. Можно сразу выйти на поле.</small></div>':'';
   const storyScore=arrival?.groundVisit?.score;
   const sofiaVisit=f.districtKey==='D-G1'&&Array.isArray(storyScore)&&storyScore.length===2&&storyScore.every(x=>Number.isSafeInteger(x)&&x>=0)?
-   '<p class="road-choice-receipt" data-yard-sofia-meeting><b>София</b> «Я показала соседям счёт '+storyScore.join(':')+'. Я ничего не приукрасила. Они увидели, что команда действительно играет. Расписание согласовали».</p>':'';
+   '<p class="road-choice-receipt" data-yard-sofia-meeting><b>София</b> «Я показала соседям счёт '+storyScore.join(':')+'. Я ничего не приукрасила. Они увидели, что команда действительно играет. Расписание согласовали».'+(arrival.groundVisit.quote?' Передала твою фразу: «'+esc(arrival.groundVisit.quote)+'»':'')+'</p>':'';
   const changes=route&&arrival.changes.length?' · '+arrival.changes.map(([name,v])=>esc(name)+' '+(v>0?'+':'')+esc(Math.round(v*10)/10)).join(' · '):'';
   const replay=warmup&&!short?'<button class="yard-replay district-replay" type="button" data-action="replayDistrictWarmup" aria-label="Повторить разминку соперника" title="Повторить разминку соперника">'+icons.replay+'</button>':'';
   const review=previous?'<div class="district-last" data-result="'+esc(previous.outcome)+'"><span><b>Было: '+previous.score.join(':')+'</b> · '+esc(previous.opponent)+(previous.penalties?' · пен. '+previous.penalties.join(':'):'')+'</span>'+
@@ -692,7 +697,7 @@ window.YardPrologue=(()=>{
   const art=yardReturnArt(alias,after);
   return art?'<details class="yard-return-memory"><summary>Сцена возврата мяча</summary>'+art+'</details>':'';
  }
- function aftermath(result,routes,short,debrief,report,friend,net,netMotion,lesson,weather,effects,routePreview,heroAlias,nextDistrict,loan=null,growth=null,firstGoal=null,rolePass=null,roleReview=null,bypass=null,roleReward=null,opening=null,ground=null){
+ function aftermath(result,routes,short,debrief,report,friend,net,netMotion,lesson,weather,effects,routePreview,heroAlias,nextDistrict,loan=null,growth=null,firstGoal=null,rolePass=null,roleReview=null,bypass=null,roleReward=null,opening=null,ground=null,intention=null){
   const sky=yardForecast(weather,effects);
   const effectsLabel={bond:'Связь с командой',mot:'Мотивация',conf:'Уверенность',focus:'Концентрация',energy:'Силы'};
   const name=friend==='leo'?'Лео':friend==='ren'?'Рен':'Товарищ';
@@ -752,7 +757,8 @@ window.YardPrologue=(()=>{
   const groundCard=ground?'<section class="yard-ground"><b>Что будет с двором?</b>'+
    (ground.selected?'<p class="yard-net-receipt" role="status" tabindex="-1">'+escapeText(ground.options[ground.selected].note)+
     (ground.options[ground.selected].delta<0?' Силы −'+Math.abs(ground.options[ground.selected].delta)+'.':'')+'</p>':
-    '<p><b>София:</b> «Я покажу соседям наш счёт, каким бы он ни был. Можно передать им твои слова? Если нет, договорись сам или сыграйте на другом поле».</p><div class="yard-places">'+
+    '<p><b>София:</b> «Я покажу соседям наш счёт, каким бы он ни был. Можно передать им твои слова? Если нет, договорись сам или сыграйте на другом поле».</p>'+
+    (intention?.quote?'<p class="yard-intention-echo">Твои слова из начала истории: «'+escapeText(intention.quote)+'».</p>':'')+'<div class="yard-places">'+
     Object.entries(ground.options).map(([id,x])=>'<button type="button" data-action="yardGround:'+id+'"><span><b>'+escapeText(x.label)+'</b><small class="yard-route-story">'+escapeText(x.note)+(x.delta<0?' Силы −'+Math.abs(x.delta)+'.':' Без потери сил.')+'</small></span></button>').join('')+'</div>')+'</section>':'';
   const exchange=debrief?.exchange;
   const conversation=debrief?.receipt?'<div class="road-choice-receipt" role="status">'+

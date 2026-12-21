@@ -2231,3 +2231,11 @@ body:has(#root>.story-opening):not(:has(#yard-mobile-nav[aria-expanded=true]))>#
 [data-home-touch-animate] .home-touch-sock{animation:home-touch-roll .38s cubic-bezier(.16,.77,.38,1) both}
 @keyframes home-touch-roll{from{transform:translate(0,0)}to{transform:translate(var(--home-end-x),var(--home-end-y))}}
 @media(prefers-reduced-motion:reduce){[data-home-touch-animate] .home-touch-sock{animation:none}}
+
+.opening-yard-poster{position:absolute;z-index:1;bottom:12px;left:clamp(10px,2.5vw,24px);max-width:calc(100% - 77px);display:grid;gap:2px;padding:6px 9px;border:1px solid #e8cea2;border-radius:4px;background:#f1dab3;color:#2e3225;font-size:clamp(10px,1.7vw,14px);line-height:1.2;box-shadow:0 3px 9px #19262070}
+.opening-yard-poster small{color:#464636;font-size:.87em}
+.opening-yard-answer{border-left:2px solid #c5a978;padding-left:9px;display:grid;gap:4px;min-width:0}
+.opening-yard-answer>div{display:flex;gap:4px 7px;flex-wrap:wrap}
+.story-opening-copy .opening-yard-answer p{font-size:13px}
+.story-opening .opening-yard-answer button{white-space:normal;text-align:left}
+.story-opening .opening-yard-answer button[aria-pressed="true"]{background:#edd29b;color:#252a20;border-color:#edd29b}
