@@ -723,6 +723,18 @@ function cityArrivalDistrict(){
   Object.entries(cityFirstStops).map(([id,[label,note]])=>'<div>'+btn('cityArrivalRoute:'+id,label,'quiet')+'<small>'+note+'</small></div>').join('')+
   '</div><p class="muted">Это твой локальный город. Общая карта с другими клубами пока не открыта.</p></section>';
 }
+function cityLightsCard(){
+ const q=Story.cityFestivalLights(s);
+ if(!q)return '';
+ if(q.installed){
+  const closed=s.league.number>q.season||s.league.results.some(row=>row.key===q.fixture);
+  return '<p class="road-choice-receipt" role="status"><b>Во дворе снова горят фонари.</b> Вложение: 60 ◈. '+
+   (closed?'Домашний тур '+q.round+' уже сыгран.':'Вечерняя разминка перед домашним туром '+q.round+' (сезон '+q.season+').')+'</p>';
+ }
+ return '<div><p>Оставь премию в кассе или восстанови фонари того двора, где началась история. На старте домашнего тура '+q.round+' герой получит до +6 к концентрации, если выйдет в основе.'+
+  (q.available?' После ремонта в кассе останется '+(s.coins-q.price)+' ◈.':'')+'</p>'+
+  (q.available?btn('cityFestivalLights','Восстановить свет · '+q.price+' ◈','quiet'):'<p>Для ремонта нужно '+q.price+' ◈.</p>')+'</div>';
+}
 function cityFestivalCard(){
  const e=Story.cityFestival(s);
  if(!e)return '';
@@ -735,7 +747,7 @@ function cityFestivalCard(){
   claimed:'Премия записана в бюджет клуба.'}[e.status];
  return '<section class="panel" id="city-festival" aria-labelledby="city-festival-title"><h2 id="city-festival-title" tabindex="-1">Неделя дворов</h2><p>'+text+'</p>'+progress+
   (e.status==='offered'?btn('cityFestivalEnter','Записаться · '+e.reward+' ◈ за два матча','quiet'):
-   e.status==='ready'?btn('cityFestivalClaim','Забрать '+e.reward+' ◈','quiet'):e.status==='active'&&tab!=='league'?btn('openLeague','Календарь лиги','quiet'):'')+'</section>';
+   e.status==='ready'?btn('cityFestivalClaim','Забрать '+e.reward+' ◈','quiet'):e.status==='active'&&tab!=='league'?btn('openLeague','Календарь лиги','quiet'):'')+cityLightsCard()+'</section>';
 }
 function career(){
  const waiting=MatchSave.read(s),league=League.ensure(s),stage=League.division(league.level),f=League.next(s),first=!s.chapterSeen,next=League.available(s),chapter=Story.next(s);
@@ -2336,7 +2348,7 @@ function start(first=false,fixture=null,cup=false,road=null){
  if(m.fixture&&!first){
   const boots=F.chosenCareerBoots(s);
   if(boots!=='basic'&&m.players.some(p=>p.team===0&&p.id==='P09'))m.careerBoots={id:boots,player:'P09'};
-  League.applyIntlSponsor(s,fixture,m);Story.applyAwayPrep(s,m);if(s.league?.level>=1&&!m.storyCity)m.shapeRules=1;}
+  League.applyIntlSponsor(s,fixture,m);Story.applyAwayPrep(s,m);Story.applyCityFestivalLights(s,m);if(s.league?.level>=1&&!m.storyCity)m.shapeRules=1;}
  const practice=Story.matchCityTraining(s,m);if(practice)m.cityPractice=practice;
  if(first)s.chapterSeen=true;
  if(road){m.storyFixture=road.id;if(road.id==='yard'&&!yardPreview&&!derbyPreview)m.yardCaptainCallEnabled=true;if(road.districtKey){m.storyDistrictKey=road.districtKey;m.storyDistrictKnockout=road.knockout===true;}m.homeName='Двор Рэя';m.opponentName=road.rival;m.venue=road.place;m.surface=road.arena;if(road.id==='yard'&&road.kickoffLight==='night')m.kickoffLight='night';if(road.id==='yard'||road.districtKey)Story.applyYardSetup(s,m);if(road.id==='street'){if(road.districtKey==='D-TRY')m.auditionGuestRule=1;m.rivalPlan=roadRivalPlan(road);Tactics.applyDistrict(s,road,m);const pitch=Story.auditionChoice(s,road);if(pitch&&pitch!=='none')m.audition=pitch;}}
@@ -3778,9 +3790,9 @@ if(['careerBootsBuy','careerBootsEquip'].includes(k)&&tab==='team'&&!TurnView.ac
  }
  return;
 }
-if(['cityFestivalEnter','cityFestivalClaim'].includes(k)&&['career','league'].includes(tab)&&!MatchSave.read(s)&&!TurnView.active()){
+if(['cityFestivalEnter','cityFestivalClaim','cityFestivalLights'].includes(k)&&['career','league'].includes(tab)&&!MatchSave.read(s)&&!TurnView.active()){
  const next=structuredClone(s);
- if((k==='cityFestivalEnter'?Story.enterCityFestival:Story.claimCityFestival)(next)){
+ if(({cityFestivalEnter:Story.enterCityFestival,cityFestivalClaim:Story.claimCityFestival,cityFestivalLights:Story.repairCityFestivalLights}[k])(next)){
   if(save(next)){s=next;render();$('#city-festival-title')?.focus();}
   else toast('Не удалось сохранить событие. Повтори после восстановления карьеры.');
  }
