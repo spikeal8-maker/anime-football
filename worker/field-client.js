@@ -86,6 +86,12 @@
   return players.filter(p=>p.side===actor.side&&p.id!==actor.id&&p.id!==target&&distance(p)<=8.1&&
    !passInterception(players,actor,p)).sort((a,b)=>distance(a)-distance(b)||a.id-b.id)[0]??null;
  }
+ function fieldShotCue(preview,actor,lane){
+  if(!preview||preview.actor!==actor||!['left','center','right'].includes(lane))return '';
+  const pct=preview.lanes?.[lane],cover=preview.coverage?.[lane];
+  if(!Number.isInteger(pct)||pct<8||pct>91||![0,1,2,3].includes(cover))return '';
+  return pct+'% на гол · '+['линия открыта','на линии защитник','угол прикрыт вратарём','защитник на линии, вратарь в углу'][cover]+'.';
+ }
  function fieldPassDirection(direction,from,to){
   if(!['left','right'].includes(direction)||!Number.isFinite(from?.x)||!Number.isFinite(to?.x))return '';
   const gain=(to.x-from.x)*(direction==='right'?1:-1);
@@ -350,7 +356,7 @@
   }
   const selectedPass=receiver&&passDirection?'Пас '+passDirection+' к №'+receiver.number:'';
   const cue=interceptor?(selectedPass?selectedPass+' перекрыт: соперник №'+interceptor.number+'.':'Соперник №'+interceptor.number+' перекрывает пас.'):
-   selectedPass?selectedPass+' · линия свободна.':tip;
+   selectedPass?selectedPass+' · линия свободна.':(aim&&fieldShotCue(v.shotPreview,actor.id,$('lane').value))||tip;
   decision.hidden=!cue;
   if(decision.textContent!==cue)decision.textContent=cue;
   draw(actor.id,v.owner,v.players,v.hint,target,allowed&&!target?legalMovement:null,aim,$('lane').value,interceptor,free);

@@ -41,13 +41,15 @@ function fieldShot(z,a,lane){
  if(!keeper)return null;
  const closed=op.some(p=>p!==keeper&&laneGap(p,a,{x:edge,y})<.78),covered=Math.abs(keeper.y-y)<1;
  const chance=fClamp(.86-distance*.055-(closed?.34:0)-(covered?.28:0)+Math.min(.11,Math.abs(keeper.x-edge)*.025),.08,.91);
- return {chance,closed,keeper};
+ return {chance,closed,covered,keeper};
 }
 function fieldShotPreview(z,seat,activeSeat){
  if(!z.join||z.done||seat!==activeSeat)return null;
  const actor=z.players.find(p=>p.id===z.owner&&p.side===(z.coop?0:seat));
  if(!actor||!fieldShot(z,actor,'center'))return null;
- return {actor:actor.id,lanes:Object.fromEntries(lanes.map(lane=>[lane,Math.round(fieldShot(z,actor,lane).chance*100)]))};
+ const quotes=lanes.map(lane=>[lane,fieldShot(z,actor,lane)]);
+ return {actor:actor.id,lanes:Object.fromEntries(quotes.map(([lane,q])=>[lane,Math.round(q.chance*100)])),
+  coverage:Object.fromEntries(quotes.map(([lane,q])=>[lane,(q.closed?1:0)+(q.covered?2:0)]))};
 }
 const fieldTeamName=(z,side)=>z.coop?(side===0?'Ваша команда':'ИИ'):(side===0?'Хозяева':'Гости');
 const fieldPlayerName=(z,p)=>'№'+p.number+' ('+fieldTeamName(z,p.side)+')';
