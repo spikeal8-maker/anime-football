@@ -361,6 +361,10 @@ function attendLunaConcert(s,id,choice,kickoff=null){
  log(s,p.name+' · концерт Луны: '+o.name);
  return receipt;
 }
+const sofiaWalkChoices=Object.freeze({
+ field:Object.freeze({label:'Помочь с репортажем о поле',reply:'«Запишу размеры и расписание. Твои слова не попадут в материал»',focus:6,stress:-3}),
+ personal:Object.freeze({label:'Спросить, чего хочется ей',reply:'«Сегодня хочу говорить не о футболе. Диктофон оставлю в сумке»',focus:0,stress:-8})
+});
 function sofiaWalk(s,id,kickoff=null,arrival=null){
  const player=pool(s).find(p=>p.id===id);
  if(!player||bond(player,'sofia').chapter<2)return {reason:'locked'};
@@ -372,11 +376,17 @@ function sofiaWalk(s,id,kickoff=null,arrival=null){
   matchConflict(kickoff,end,'stad')?'match':exhibitConflict(s,id,end,'stad')?'exhibit':'ready';
  return {reason,start,end,match:played.key,opponent:played.opponent};
 }
-function attendSofiaWalk(s,id,kickoff=null){
+function attendSofiaWalk(s,id,kickoff=null,choice=null){
+ if(choice!==null&&!Object.hasOwn(sofiaWalkChoices,choice))return null;
+ const plan=choice&&sofiaWalkChoices[choice];
  const slot=sofiaWalk(s,id,kickoff);if(slot.reason!=='ready')return null;
  const p=pool(s).find(x=>x.id===id),before=p.stress;
- p.stress=clamp(p.stress-8);setCityMinute(s,id,slot.end);
- const receipt={day:s.day,start:slot.start,end:slot.end,match:slot.match,opponent:slot.opponent,stress:p.stress-before};
+ const focus=p.focus;
+ p.stress=clamp(p.stress+(plan?.stress??-8));
+ if(plan&&Number.isFinite(focus))p.focus=clamp(focus+plan.focus);
+ setCityMinute(s,id,slot.end);
+ const receipt={day:s.day,start:slot.start,end:slot.end,match:slot.match,opponent:slot.opponent,stress:p.stress-before,
+  ...(plan?{choice,focus:p.focus-focus}:{})};
  s.sofiaWalks??={};s.sofiaWalks[id]=receipt;log(s,p.name+' · прогулка с Софией');
  return receipt;
 }
@@ -869,5 +879,5 @@ function talk(s,id,k,choice,kickoff=null){const p=pool(s).find(x=>x.id===id),n=O
 function dNeedsEnergy(d,p){return d.energy<0&&p.energy<-d.energy}
 function warmup(m){const p=get(m,m.owner),back=m.players.find(z=>z.team===1&&z.slot===2),mate=m.players.find(z=>z.team===0&&z.slot===9);p.x=71;p.y=33;back.x=77.4;back.y=33;mate.x=81;mate.y=20;m.ball={x:p.x+.52,y:p.y+.42,vx:0,vy:0};m.cool=0;m.tutorial=true;return m}
 
-return {yardBallRoll,inRehab,injuryRisk,playingStates,weatherPreview,matchWeatherMind,kits,clubKit,equipKit,skillTrend,skillSupport,spacePassName,canSpacePass,orbitName,canOrbit,sprintMoveName,canSprintMove,rocketName,canRocket,keeperWingsName,canKeeperWings,keeperDomeName,canKeeperDome,keeperGuardName,canKeeperGuard,graniteName,canGranite,careerProgress,focusMoveName,canFocusMove,canFocusTwo,canFocusThree,willMoveName,canWillMove,canWillTwo,canWillThree,rhythmMoveName,canRhythmMove,canRhythmTwo,canRhythmThree,experienceMoveName,canExperienceMove,canExperienceTwo,canExperienceThree,balanceMoveName,canBalanceMove,canBalanceTwo,shieldName,canShield,anchorName,canAnchor,cometName,canComet,thunderName,canThunder,phoenixName,canPhoenix,vortexName,canVortex,vehicles,ownVehicle,equippedVehicle,exhibitStatus,reserveExhibit,cancelExhibit,attendExhibit,photoWalks,emiliaWalk,attendEmiliaWalk,lunaRehearsal,attendLunaRehearsal,lunaFinales,lunaConcert,attendLunaConcert,sofiaWalk,attendSofiaWalk,akiraCoffee,akiraCoffeeChoices,attendAkiraCoffee,victoriaShow,attendVictoriaShow,victoriaCollection,miaPractice,attendMiaPractice,miaSessions,outingOffer,vehicleOffer,buyVehicle,equipVehicle,meetingPlan,meeting,cityMinute,timedTrainingOffer,timedTrain,recordTrainingSlot,trainingAgenda,cityAgenda,leagueCityFinish,leagueCityReceipt,fanGreeting,greetFans,cityPlace,travelOffer,travel,cityStatus,recoveryOffer,homeRestOffer,homeRestModes,takeHomeRest,profileRating,potential,gifts,giftOffer,giveGift,waitCity,facilities,baseLevel,improveBase,social,bond,dialogueHistory,talk,warmup,clamp,dist,weather,forecastWeather,forecastSeason,profile,condition,endurance,composure,effortFactor,skill,skillFactors,overnightMind,recoveryNeed,newCareer,advance,train,visit,locations,drills,surface,surfaceSpeed,startingSpot,match,get,open,resolve,step,select,half,settle,postCoins,coinLedger,seasonCashflow,matchCondition,pairKey,dir,log,restart}
+return {yardBallRoll,inRehab,injuryRisk,playingStates,weatherPreview,matchWeatherMind,kits,clubKit,equipKit,skillTrend,skillSupport,spacePassName,canSpacePass,orbitName,canOrbit,sprintMoveName,canSprintMove,rocketName,canRocket,keeperWingsName,canKeeperWings,keeperDomeName,canKeeperDome,keeperGuardName,canKeeperGuard,graniteName,canGranite,careerProgress,focusMoveName,canFocusMove,canFocusTwo,canFocusThree,willMoveName,canWillMove,canWillTwo,canWillThree,rhythmMoveName,canRhythmMove,canRhythmTwo,canRhythmThree,experienceMoveName,canExperienceMove,canExperienceTwo,canExperienceThree,balanceMoveName,canBalanceMove,canBalanceTwo,shieldName,canShield,anchorName,canAnchor,cometName,canComet,thunderName,canThunder,phoenixName,canPhoenix,vortexName,canVortex,vehicles,ownVehicle,equippedVehicle,exhibitStatus,reserveExhibit,cancelExhibit,attendExhibit,photoWalks,emiliaWalk,attendEmiliaWalk,lunaRehearsal,attendLunaRehearsal,lunaFinales,lunaConcert,attendLunaConcert,sofiaWalk,sofiaWalkChoices,attendSofiaWalk,akiraCoffee,akiraCoffeeChoices,attendAkiraCoffee,victoriaShow,attendVictoriaShow,victoriaCollection,miaPractice,attendMiaPractice,miaSessions,outingOffer,vehicleOffer,buyVehicle,equipVehicle,meetingPlan,meeting,cityMinute,timedTrainingOffer,timedTrain,recordTrainingSlot,trainingAgenda,cityAgenda,leagueCityFinish,leagueCityReceipt,fanGreeting,greetFans,cityPlace,travelOffer,travel,cityStatus,recoveryOffer,homeRestOffer,homeRestModes,takeHomeRest,profileRating,potential,gifts,giftOffer,giveGift,waitCity,facilities,baseLevel,improveBase,social,bond,dialogueHistory,talk,warmup,clamp,dist,weather,forecastWeather,forecastSeason,profile,condition,endurance,composure,effortFactor,skill,skillFactors,overnightMind,recoveryNeed,newCareer,advance,train,visit,locations,drills,surface,surfaceSpeed,startingSpot,match,get,open,resolve,step,select,half,settle,postCoins,coinLedger,seasonCashflow,matchCondition,pairKey,dir,log,restart}
 });

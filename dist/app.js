@@ -1908,9 +1908,13 @@ function sofiaWalkCard(p){
  if(movePin!=='stad')return '';
  const q=F.sofiaWalk(s,p.id,officialKickoff());if(q.reason==='locked')return '';
  const notes={'after-match':'Доступно после зачётного матча, в котором этот футболист вышел на поле.',location:'Сначала доберись до стадиона.',closed:'Сегодня уже поздно. Можно после другого матча.',match:'Прогулка пересекается со следующим матчем.',exhibit:'Прогулка пересекается с выставкой.'};
+ const chosen=Object.hasOwn(F.sofiaWalkChoices,q.choice??'')?F.sofiaWalkChoices[q.choice]:null;
+ const options='<div class="actions" role="group" aria-label="Разговор с Софией">'+Object.entries(F.sofiaWalkChoices).map(([id,o])=>
+  btn('sofiaWalk:'+id,o.label,'quiet')+'<small>Стресс −'+fmt(Math.min(p.stress,-o.stress))+(o.focus?' · концентрация +'+fmt(Math.min(100-p.focus,o.focus)):'')+'</small>').join('')+'</div>';
  return '<section class="world-final"><h3>Прогулка с Софией после матча</h3>'+(q.reason==='done'
-  ?'<p role="status">День '+q.day+' · после матча с «'+reportEscape(q.opponent)+'» · стресс −'+fmt(-q.stress)+'. София оставила разговор вне интервью.</p>'
-  :q.reason==='ready'?'<p>'+clockCity(q.start)+'–'+clockCity(q.end)+' · бесплатно. Поговорить без диктофона. Стресс снизится на '+fmt(Math.min(p.stress,8))+'.</p>'+btn('sofiaWalk','Прогуляться с Софией','quiet'):'<p>'+notes[q.reason]+'</p>')+'</section>';
+  ?'<p role="status">День '+q.day+' · после матча с «'+reportEscape(q.opponent)+'» · стресс −'+fmt(-q.stress)+
+    (q.focus?' · концентрация +'+fmt(q.focus):'')+'. '+(chosen?'София: '+chosen.reply+'.':'София оставила разговор вне интервью.')+'</p>'
+  :q.reason==='ready'?'<p>'+clockCity(q.start)+'–'+clockCity(q.end)+' · бесплатно. София вышла на стадион. Редакция ждёт материал о дворовых полях, но она готова отложить работу.</p>'+options:'<p>'+notes[q.reason]+'</p>')+'</section>';
 }
 function akiraCoffeeCard(p){
  if(movePin!=='date')return '';
@@ -3719,7 +3723,7 @@ if(tab==='city'&&!routeTo&&k==='victoriaShow'&&movePin==='cinema'){
  return
 }
 if(tab==='city'&&!routeTo&&k==='sofiaWalk'&&movePin==='stad'){
- const next=structuredClone(s),receipt=F.attendSofiaWalk(next,psel().id,officialKickoff());
+ const next=structuredClone(s),receipt=F.attendSofiaWalk(next,psel().id,officialKickoff(),v||null);
  if(receipt){if(save(next)){s=next;render();toast('Прогулка с Софией записана.');}else toast('Не удалось сохранить. Время и показатели не изменились.');}
  return
 }
