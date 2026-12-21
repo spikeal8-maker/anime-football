@@ -105,6 +105,14 @@
   const rival=receiver?preview?.pressure?.[receiver.id]:null;
   return Number.isSafeInteger(rival)?players.find(p=>p.id===rival&&p.side!==receiver.side)??null:null;
  }
+ function fieldPassStatus(players,receiver,preview){
+  if(!receiver||!preview?.targets||!Object.hasOwn(preview.targets,receiver.id))return '';
+  const blocker=preview.targets[receiver.id];
+  if(Number.isSafeInteger(blocker))return 'перекрыт';
+  if(blocker!==null)return '';
+  if(fieldReceiverPressure(players,receiver,preview))return 'под отбором';
+  return preview.pressure&&Object.hasOwn(preview.pressure,receiver.id)&&preview.pressure[receiver.id]===null?'свободен':'';
+ }
  function fieldOpenReceiver(players,actor,target,preview=null){
   const marked=players.find(p=>p.id===target);
   if(!fieldPassBlocker(players,actor,marked,preview))return null;
@@ -153,7 +161,7 @@
      ![actor.x,actor.y,owner.x,owner.y].every(Number.isFinite))return null;
   return {line:'M'+actor.x+' '+actor.y+'L'+owner.x+' '+owner.y,cx:owner.x,cy:owner.y,inRange:take===true};
  }
- function draw(x,owner,field,hint,target,steps,aim,lane,interceptor,free,preview,rangeSteps,tackleSteps,defence=null){
+ function draw(x,owner,field,hint,target,steps,aim,lane,interceptor,free,preview,rangeSteps,tackleSteps,defence=null,pressure=null){
 
 
   const elements=field.map(p=>{
@@ -200,6 +208,13 @@
     risk.setAttribute('cx',interceptor.x);risk.setAttribute('cy',interceptor.y);risk.setAttribute('r','.6');
     risk.classList.add('pass-mark','pass-contested');elements.push(risk);
    }
+  }
+  if(pressure&&destination&&!interceptor){
+   const line=document.createElementNS(NS,'path'),mark=document.createElementNS(NS,'circle');
+   line.setAttribute('d','M'+pressure.x+' '+pressure.y+'L'+destination.x+' '+destination.y);
+   mark.setAttribute('cx',pressure.x);mark.setAttribute('cy',pressure.y);mark.setAttribute('r','.64');
+   for(const el of [line,mark]){el.classList.add('receiving-pressure');el.setAttribute('aria-hidden','true');}
+   elements.unshift(line);elements.push(mark);
   }
   if(interceptor&&free){const [line,mark]=fieldAlternativeGuide(ball,free);if(line){elements.unshift(line);elements.push(mark);}}
   const shot=$('field-shot-guide');
@@ -487,7 +502,7 @@
   const ownerLabel=cover?'К защитнику №'+cover.number:'Выбрать №'+owner.number;
   if(ownerChoice.textContent!==ownerLabel)ownerChoice.textContent=ownerLabel;
   const chosen=draft?.target??(fresh?0:Number($('target').value));
-  options($('target'),[{id:0,label:'Выбрать'},...passOptions.map(p=>({id:p.id,label:'№'+p.number+' '+p.role+(fieldInShotRange(direction,p)?' · зона удара':'')}))],chosen);
+  options($('target'),[{id:0,label:'Выбрать'},...passOptions.map(p=>{const risk=fieldPassStatus(v.players,p,passPreview);return {id:p.id,label:'№'+p.number+' '+p.role+(risk?' · '+risk:'')+(fieldInShotRange(direction,p)?' · зона удара':'')};})],chosen);
   $('target').disabled=!allowed||!ours||!passOptions.length;
   $('pass').disabled=$('target').disabled||$('target').value==='0';
   $('lane').disabled=$('shot').disabled=!allowed||!ours||fieldLength>6;$('hold').disabled=!allowed||!ours;
@@ -537,7 +552,7 @@
    selectedPass?selectedPass+(fieldInShotRange(direction,receiver)?' · свободно, в зону удара.':' · линия свободна.')+(pressure?' После приёма №'+pressure.number+' сможет отобрать.':''):(aim&&fieldShotCue(v.shotPreview,actor.id,$('lane').value))||(rangeSteps.length?'Золотая точка: шаг на дистанцию удара. Удержи мяч до своего хода.':tackleSteps.length?'Голубая точка: шаг к мячу. Соперник может сменить позицию.':tip);
   decision.hidden=!cue;
   if(decision.textContent!==cue)decision.textContent=cue;
-  draw(actor.id,v.owner,v.players,v.hint,target,allowed&&!target?legalMovement:null,aim,$('lane').value,interceptor,free,v.shotPreview,rangeSteps,tackleSteps,fieldDefenceGuide(actor,owner,allowed,!$('take').disabled));
+  draw(actor.id,v.owner,v.players,v.hint,target,allowed&&!target?legalMovement:null,aim,$('lane').value,interceptor,free,v.shotPreview,rangeSteps,tackleSteps,fieldDefenceGuide(actor,owner,allowed,!$('take').disabled),pressure);
  }
  const fieldRequestDeadline=7000;
  async function fieldJSON(path,init){
