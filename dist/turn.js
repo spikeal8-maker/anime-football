@@ -661,6 +661,17 @@ function captainPassComparison(g,o){
  const from=Math.round(ordinary.p*100),to=Math.round(live.p*100);
  return to>from?{from,to}:null;
 }
+function captainDefenceComparison(g,o){
+ const skill=o.id==='tackle'||o.id==='slide'?'tackle':o.id==='save'?'save':null;
+ const m=g.m,a=active(g);
+ if(!skill||g.phase!=='choose'||g.restart||!a||own(g)?.team!==1||o.tired||!yardCaptainBonus(g,a,skill))return null;
+ const bare={...g,m:{...m,yardCaptainCall:null}};
+ const option=state=>opts(state).find(x=>x.id===o.id&&!x.tired);
+ const live=option(g),ordinary=option(bare);
+ if(!live||!ordinary||live.p!==o.p)return null;
+ const from=Math.round(ordinary.p*100),to=Math.round(live.p*100);
+ return to>from?{from,to}:null;
+}
 function explainOption(g,o){
  const a=active(g),receiver=o.to?get(g.m,o.to):null;
  if(o.id==='lane-read')return {type:'lane-read',to:get(g.m,o.laneTarget).name,metres:o.d,...(o.metroScreen?{metroScreen:true}:{})};
@@ -674,8 +685,9 @@ function explainOption(g,o){
  if(o.combo)return {type:'combo',first:o.p1,second:o.p2,offside:o.offside||o.returnFlag,to:receiver?.name??''};
  const planComparison=receiver?districtPassComparison(g,o):null,captainComparison=receiver?captainPassComparison(g,o):null;
  if(receiver)return {type:'pass',...(planComparison?{districtPlan:planComparison}:{}),...(captainComparison?{captainPass:captainComparison}:{}),to:receiver.name,metres:dist(a,receiver),blockers:o.blocks??null,offside:o.offside===true,chance:o.p,focusBonus:o.focusBonus||0, ...(o.focusScoreBonus?{focusScoreBonus:o.focusScoreBonus}:{}), ...(o.pressureFocusBonus?{pressureFocusBonus:o.pressureFocusBonus}:{}), ...(o.linkFocusBonus?{linkFocusBonus:o.linkFocusBonus}:{}), ...(o.experienceBonus?{experienceBonus:o.experienceBonus}:{}), ...(o.linkExperienceBonus?{linkExperienceBonus:o.linkExperienceBonus}:{}),...(o.pressureExperienceBonus?{pressureExperienceBonus:o.pressureExperienceBonus}:{}), ...(o.experienceScoreBonus?{experienceScoreBonus:o.experienceScoreBonus}:{}), ...(o.windDrift?{windDrift:Math.abs(o.windDrift)}:{})};
- if(o.foulOnMiss)return {type:'tackle',chance:o.p,foul:(1-o.p)*o.foulOnMiss};
- return {type:'plain',chance:o.p,...(o.rhythmBonus?{rhythmBonus:o.rhythmBonus}:{}),...(o.linkRhythmBonus?{linkRhythmBonus:o.linkRhythmBonus}:{}),...(o.pressureRhythmBonus?{pressureRhythmBonus:o.pressureRhythmBonus}:{}),...(o.balanceBonus?{balanceBonus:o.balanceBonus}:{}),...(o.pressureBalanceBonus?{pressureBalanceBonus:o.pressureBalanceBonus}:{}),...(o.controlScoreBonus?{controlScoreBonus:o.controlScoreBonus}:{})};
+ const captainDefence=captainDefenceComparison(g,o),captainDetail=captainDefence?{captainDefence}:{};
+ if(o.foulOnMiss)return {type:'tackle',chance:o.p,foul:(1-o.p)*o.foulOnMiss,...captainDetail};
+ return {type:'plain',chance:o.p,...captainDetail,...(o.rhythmBonus?{rhythmBonus:o.rhythmBonus}:{}),...(o.linkRhythmBonus?{linkRhythmBonus:o.linkRhythmBonus}:{}),...(o.pressureRhythmBonus?{pressureRhythmBonus:o.pressureRhythmBonus}:{}),...(o.balanceBonus?{balanceBonus:o.balanceBonus}:{}),...(o.pressureBalanceBonus?{pressureBalanceBonus:o.pressureBalanceBonus}:{}),...(o.controlScoreBonus?{controlScoreBonus:o.controlScoreBonus}:{})};
 }
 function learnedAvailability(g,options=opts(g)){
  if(g.phase!=='choose')return [];
