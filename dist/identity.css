@@ -2113,6 +2113,14 @@ body:has(#root>.story-opening):not(:has(#yard-mobile-nav[aria-expanded=true]))>#
  }
 }
 
+/* Only the secondary advice scrolls during a regular move on short or touch-sized screens. */
+@media (max-width:760px) and (min-height:330px),(max-width:1000px) and (max-height:520px) and (min-height:300px){
+ .turn-sidebar:has(#turn-panel>.match-action-dock){display:block;overflow:hidden}
+ #turn-panel:has(>.match-action-dock){display:grid;grid-template-rows:auto minmax(0,1fr);height:100%;max-height:none;min-height:0}
+ .match-action-details{min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;padding-block:2px}
+ .match-action-details:focus-visible{outline:2px solid #e6de9b;outline-offset:-2px;border-radius:4px}
+}
+
 /* On a laptop, keep the full goal and the next action visible at the same time. */
 @media(min-width:960px) and (min-height:521px) and (max-height:1000px){
  [data-opening-frame]:is(.yard-drill:not(.yard-invitation),.yard-pair){
