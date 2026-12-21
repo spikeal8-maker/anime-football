@@ -702,3 +702,7 @@ body.in-turn>#tabs{display:none}
 
 .yard-captain-effect{display:flex;align-items:baseline;justify-content:space-between;gap:.45rem;margin:.28rem 0;padding:.28rem .42rem;border-inline-start:2px solid #e6bd77;color:#fae3b1;background:#263a30;font-size:.73rem;line-height:1.15}
 .yard-captain-effect small{flex:none;color:#dae4d5;font-variant-numeric:tabular-nums}
+
+/* These marks match the two trajectories on the yard pitch. */
+.yard-trajectory-mark{display:inline-block;flex:0 0 .9rem;width:.9rem;border-top:2px solid #ffe1a4}
+.yard-trajectory-loft{border-top-style:dashed;border-color:#b5e9ff}
