@@ -173,7 +173,8 @@ function pair(g,a,b){
  return {reliability,ready:true,reason:''};
 }
 function developLink(m,a,b){
- const k=F.pairKey(a.id,b.id);m.links??={};m.links[k]=Math.min(6,(m.links[k]??0)+1);
+ const k=F.pairKey(a.id,b.id);m.links??={};const before=m.links[k]??0,after=m.links[k]=Math.min(6,before+1);
+ return after>before?[before,after]:null;
 }
 const ordinaryPasses=new Set(['pass','loft','through','cross']);
 function justReceived(g,a){
@@ -928,7 +929,7 @@ function commit(g,version,id,expectedTo){
  m.playerStats??={};
  const cost=actionEnergy(g,option),auditionPress=auditionWindow(g)?.state==='press';
  const before=snap(g);let comboMid=null;let yes=true,res='успех',struck=false,shotResult=null,shotBlocker=null,goalMind=null,oldScore=m.score.join(), attack=o.team===0, interrupted=false;
- const extension=!!g.extension, restart=g.restart;g.air=null;let sentCross=null,completedPass=null,exitPoint=null,forcedReply=null,patternRead=false,bypassDecisive=false;g.extension=false;g.restart=null;
+ const extension=!!g.extension, restart=g.restart;g.air=null;let sentCross=null,completedPass=null,linkGain=null,exitPoint=null,forcedReply=null,patternRead=false,bypassDecisive=false;g.extension=false;g.restart=null;
  if(option.combo){
    const b=get(m,option.to);Stats.mark(m,p,'passes');
    if(rand(g)>=option.p1){owner(g,foe);res='перехвачен первый пас';}
@@ -963,7 +964,7 @@ function commit(g,version,id,expectedTo){
  if(option.to&&!option.combo){
    const receiver=get(m,option.to);Stats.mark(m,p,'passes');
    if(yes&&option.offside){judge(g,'offside',1,receiver,'Наш офсайд · свободный удар соперника');res='офсайд при приёме';interrupted=true}
-   else if(yes){Stats.mark(m,p,'completed');if(option.landing)position(receiver,option.landing);owner(g,receiver);developLink(m,p,receiver);if(!restart&&['pass','cross','through'].includes(id))completedPass={to:receiver.id,move:id,style:m.playStyle,name:receiver.name};if(option.air){sentCross=receiver.id;res='навес дошёл до '+receiver.name}}
+   else if(yes){Stats.mark(m,p,'completed');if(option.landing)position(receiver,option.landing);owner(g,receiver);const gain=developLink(m,p,receiver);if(!restart&&p.role!=='GK'&&receiver.role!=='GK')linkGain=gain;if(!restart&&['pass','cross','through'].includes(id))completedPass={to:receiver.id,move:id,style:m.playStyle,name:receiver.name};if(option.air){sentCross=receiver.id;res='навес дошёл до '+receiver.name}}
    else if(patternRead){
     const defenders=side(m,1).filter(x=>x.role!=='GK');
     const mid={x:p.x+(receiver.x-p.x)*.53,y:p.y+(receiver.y-p.y)*.53};
@@ -1016,6 +1017,7 @@ function commit(g,version,id,expectedTo){
  if(miss)res+=' · упущенный момент'+confidenceNote(-miss.conf);
  if(goalMind?.conf>0)res+=' · уверенность +'+Number(goalMind.conf.toFixed(1));
  const user=note(g,0,option.label+(option.to?' → '+get(m,option.to).name:''),res,(option.offside||option.returnFlag)?null:option.p);
+ if(linkGain)user.linkGain=linkGain;
  if(bypassDecisive&&completedPass?.move==='through')user.bypassDecisive=true;
  const mid=comboMid??snap(g); if(option.to)mid.intended=option.to;
  const shooting=option.pen?o:p, stopper=shotResult?.startsWith('блок')?shotBlocker:shotResult?.startsWith('сейв')?keeper(m,1-shooting.team):null;

@@ -14,6 +14,11 @@ function kickoffWeatherNote(player,weather){
 }
 const weatherTip=g=>g.groundRoll!==1&&g.m.weather==='дождь'?'Мокрое поле замедляет перемещение и усложняет обводку под давлением.':g.groundRoll!==1&&g.m.weather==='снег'?'Игроки проходят меньшую дистанцию за ход.':F.weather[g.m.weather]?.tip;
 const resultLine=x=>x?'<b>'+buttonText(x.label)+'</b>: '+buttonText(x.result)+(x.p!==null?' · '+Math.round(x.p*100)+'%':''):'';
+function passLinkReceipt(note){
+ const level=note?.linkGain;
+ if(!Array.isArray(level)||level.length!==2||!level.every(Number.isInteger)||level[0]<0||level[1]!==level[0]+1||level[1]>6)return '';
+ return '<small class="pass-link-receipt">Сыгранность пары '+level[0]+' → '+level[1]+'/6'+(level[1]===2?' · достигнут порог сыгранности для «Двойного резонанса»':'')+'</small>';
+}
 function receiptLabel(g){
  if(g.phase==='show')return ['Розыгрыш…',''];
  const {result,label,bypassDecisive}=g.last?.user??{},reply=g.last?.rival?.result;
@@ -1566,7 +1571,7 @@ function ui(){
   if(replyNode.textContent!==nextReply)replyNode.textContent=nextReply;
   replyNode.hidden=!reply;
  }
- feed.innerHTML=(user?'<div><span>Наш ход</span> '+resultLine(user)+'</div>':g.phase==='show'?'<div>Идёт розыгрыш.</div>':'<div>Сделай первый ход, чтобы увидеть его результат.</div>')+(rival?'<div><span>Ответ ИИ</span> '+resultLine(rival)+'</div>':'')+
+ feed.innerHTML=(user?'<div><span>Наш ход</span> '+resultLine(user)+passLinkReceipt(user)+'</div>':g.phase==='show'?'<div>Идёт розыгрыш.</div>':'<div>Сделай первый ход, чтобы увидеть его результат.</div>')+(rival?'<div><span>Ответ ИИ</span> '+resultLine(rival)+'</div>':'')+
   (g.phase==='choose'&&!R.manual&&!R.review&&R.previousReplay?button('reviewLast','Повтор розыгрыша','turn-pick turn-review-control')+button('reviewSlow','Повтор по кадрам','turn-pick turn-review-control'):'');
  syncPossession(R.host,g,R.manual||R.review);
  const yardStatus=byId('yard-field-status'),s=!(R.manual||R.review)?yardFieldStatus(g):null;

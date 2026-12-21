@@ -1974,3 +1974,5 @@ body:has(#root>.story-opening):not(:has(#yard-mobile-nav[aria-expanded=true]))>#
 .try-derby{display:flex;align-items:center;flex-wrap:wrap;justify-content:center;gap:.3rem .65rem;margin:.3rem 0;color:#c4d4c9}.try-derby a{display:inline-flex;align-items:center;min-height:44px;padding:0 .25rem;color:#f8d590;text-underline-offset:.18em}.try-derby small{font-size:.78rem}
 
 .club-fixture-budget ul{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;list-style:none;padding:0}.club-fixture-budget li{min-width:0;padding:5px;background:var(--soft);border-radius:4px}.club-fixture-budget :is(b,small){display:block;overflow-wrap:anywhere}
+
+.pass-link-receipt{display:block;margin-top:.2rem;color:var(--muted);overflow-wrap:anywhere}
