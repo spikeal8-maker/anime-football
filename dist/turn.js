@@ -1109,8 +1109,10 @@ function commit(g,version,id,expectedTo){
  const replyGoal=goalSide==='rival'&&rival?.label==='Удар соперника'?{x:(m.half===1?0:105),y:34}:null;
  const readReceiver=patternRead&&m.storyFixture==='yard'&&outletPoint?.kind==='intercept'&&before.p[option.to];
  const readMap=readReceiver?{from:{x:before.ball.x,y:before.ball.y},target:{x:readReceiver.x,y:readReceiver.y},at:{x:outletPoint.point.x,y:outletPoint.point.y}}:null;
+ const yardOpening=yardOutletMove&&mid.p[yardOutletMove]&&end.p[yardOutletMove]?
+  {id:yardOutletMove,from:{...mid.p[yardOutletMove]},to:{...end.p[yardOutletMove]}}:null;
  const yardRoleGoal=m.storyFixture==='yard'&&m.yardRoleGoalRule===1&&m.yardRole==='FW'&&p.id==='P09'&&!restart&&shotResult==='гол'&&goalSide==='our'?'forward':null;
- g.timeline.push({event:g.serial,minute:Math.floor(minutes(g)),actor:p.name,actorId:p.id,...(captainOdds?{captainOdds}:{}),...(yardRoleGoal?{yardRoleGoal}:{}),...(completedPass?{completedPass}:{}),...(linkGain&&outletPoint?.kind==='receive'?{linkGain:{to:outlet.id,name:outlet.name,levels:linkGain}}:{}),...(audition?{audition}:{}),our:compact(user),reply:compact(rival),goal:goalSide,score:[...m.score],...(shotMap?{shotMap}:{}),...(passMap?{passMap}:{}),...(readMap?{readMap}:{}),...(user.bypassDecisive===true&&passMap?{bypassDecisive:true}:{})});
+ g.timeline.push({event:g.serial,minute:Math.floor(minutes(g)),actor:p.name,actorId:p.id,...(captainOdds?{captainOdds}:{}),...(yardRoleGoal?{yardRoleGoal}:{}),...(completedPass?{completedPass}:{}),...(linkGain&&outletPoint?.kind==='receive'?{linkGain:{to:outlet.id,name:outlet.name,levels:linkGain}}:{}),...(audition?{audition}:{}),our:compact(user),reply:compact(rival),goal:goalSide,score:[...m.score],...(shotMap?{shotMap}:{}),...(passMap?{passMap}:{}),...(readMap?{readMap}:{}),...(yardOpening?{yardOpening}:{}),...(user.bypassDecisive===true&&passMap?{bypassDecisive:true}:{})});
  g.serial++;g.phase='show';
  g.fx={before,mid,end,user,rival,special:!!option.super,move:option.id,to:option.to??null,actor:p.id,foe:shotBlocker?.id??foe.id,shotResult,...(motion?{motion}:{}),...(replyGoal?{replyGoal}:{}),...(replyMotion?{replyMotion}:{}),...(yardOutletMove?{yardOutletMove}:{}),...(metroOutletMove?{metroOutletMove}:{}),elapsed:0,duration:option.super?1.38:.82};
  if(exitPoint)mid.ball=exitPoint;

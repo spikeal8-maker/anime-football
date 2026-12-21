@@ -179,6 +179,16 @@ function yardBypassMap(report,row){
   typeof row.actorId!=='string'||typeof row.completedPass.to!=='string'||row.actorId===row.completedPass.to)return null;
  return passCoordinates(row);
 }
+function yardOpeningMap(report,row){
+ const q=row?.yardOpening;
+ if(report?.kind!=='yard'||row?.actorId!=='P09'||row.our?.label!=='Удержать мяч'||row.completedPass||row.goal||!q)return null;
+ const names={P10:'Рен Солнце',P06:'Лео Вега'};
+ if(!Object.hasOwn(names,q.id??'')||typeof row.our.result!=='string')return null;
+ const [result,...lines]=row.our.result.split(' · ');
+ if(result!=='успех'||!lines.includes(names[q.id]+' приблизился под короткий пас'))return null;
+ const spot=passCoordinates({passMap:q});
+ return spot?{name:names[q.id],...spot}:null;
+}
 function yardReadMap(report,row){
  if(report?.kind!=='yard'||row?.our?.result!=='Перехват: соперник прочитал повторный пас'||
     typeof row.our.label!=='string'||!row.our.label.startsWith('Пас в ноги → '))return null;
@@ -352,5 +362,5 @@ function all(s){
  return Array.isArray(club)&&club.length?[...ordinary,...club].sort((a,b)=>b.day-a.day):ordinary;
 }
 const find=(s,id)=>all(s).find(x=>x.id===id)??null;
-return {record,all,find,awayPreparation,managerReport,cityReport,leagueReport,nationalDebutReport,recruitReport,seriesRows,goalMap,turnLinkGain,yardCaptainOdds,yardReport,districtScout,districtScoutArchive,districtCoachPrep,applyDistrictCoachPrep,districtOpenArchive,districtHalfReceipt,formationReview,districtOpponentRead,districtScoutObjective,districtPassPending,districtPassMap,yardBypassMap,yardBypassMoment,yardReadMap,yardRolePass,yardFirstGoal,yardLearning,practiceKey,practiceSeed,practiceSample,practiceReceipt,savePractice}
+return {record,all,find,awayPreparation,managerReport,cityReport,leagueReport,nationalDebutReport,recruitReport,seriesRows,goalMap,turnLinkGain,yardCaptainOdds,yardReport,districtScout,districtScoutArchive,districtCoachPrep,applyDistrictCoachPrep,districtOpenArchive,districtHalfReceipt,formationReview,districtOpponentRead,districtScoutObjective,districtPassPending,districtPassMap,yardBypassMap,yardBypassMoment,yardOpeningMap,yardReadMap,yardRolePass,yardFirstGoal,yardLearning,practiceKey,practiceSeed,practiceSample,practiceReceipt,savePractice}
 });
