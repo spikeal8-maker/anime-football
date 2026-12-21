@@ -744,7 +744,7 @@ function defendingShotChoices(g,options=opts(g)){
  if(a?.team!==0||o?.team!==1||!awayCanSpend(g,o,7))return null;
  const goal={x:attackX(m,o),y:34};
  if(dist(o,goal)>=24+Plans.response(m,minutes(g)).shoot)return null;
- const choices=options.filter(x=>['cover','close','shadow'].includes(x.id)&&!x.tired&&x.dst).map(x=>{
+ const choices=options.filter(x=>['cover','close','shadow','retreat'].includes(x.id)&&!x.tired&&x.dst).map(x=>{
   const changed={...a,...x.dst,spent:a.spent+actionEnergy(g,x).actor};
   const view={...g,m:{...m,players:m.players.map(p=>p.id===a.id?changed:p)}};
   return {id:x.id,chance:replyShotChance(view,o,goal,x.id==='close'),to:x.dst};

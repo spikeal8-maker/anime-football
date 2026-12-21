@@ -1093,7 +1093,7 @@ function fieldGuides(view,ambient){
  const options=T.opts(g),shot=view.shotGuide?.serial===g.serial&&!view.picker?T.shotLane(g,view.shotGuide.id,options):null;
  const opt=T.availableReceiver(g),pass=shot||!opt?null:F.get(g.m,opt.id);
  const move=shot?null:options.find(v=>v.id==='run'||v.id==='cover');
- const threat=g.m.storyFixture==='yard'&&!view.picker&&!view.moreActions&&!shot?T.defendingShotChoices(g,options):null;
+ const threat=!view.picker&&!view.moreActions&&!shot?T.defendingShotChoices(g,options):null;
  const value={shot,threat,angles:shot&&view.shotGuide?.id==='shot'&&!view.moreActions?T.shotAimChoices(g,options):[],pass,target:opt?.id,
   guide:!shot?T.passingGuide(g):null,lane:!shot?T.directPassLane(g):null,
   fog:!shot&&!view.picker?T.fogView(g):null,
@@ -1644,7 +1644,7 @@ function ui(){
 
  const preferred=attacking&&g.target?recommendedPass(g,g.target,R.openTargets,R.targetOrder):null;
  const picked=preferred&&act.find(x=>x.id===preferred.id&&x.to===g.target&&!x.tired);
- const defenderForecast=m.storyFixture==='yard'&&!R.picker&&!attacking?T.defendingShotChoices(g,act):null;
+ const defenderForecast=!R.picker&&!attacking?T.defendingShotChoices(g,act):null;
  let [quick,more]=splitQuickActions(act,picked,m.storyFixture==='street'&&attacking&&!g.restart,!!defenderForecast);
  const advancePass=more.find(x=>x.id==='through'&&derbyTradeoff(g,x));
  if(advancePass&&!quick.some(x=>x.id==='shot'||x.id==='header')){
