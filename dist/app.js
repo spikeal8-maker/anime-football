@@ -165,7 +165,7 @@ function readOpeningScene(continueThroughIntro,gesture=false){
   }
   updateOpeningVoice();
  },()=>{
-  if(!continueThroughIntro||step>=2||openingStep!==step||openingPlaying||document.hidden||
+  if(!continueThroughIntro||step>=1||openingStep!==step||openingPlaying||document.hidden||
    tab!=='career'||Story.roadStage(s)!=='first-ball'||MatchSave.read(s))return;
   setOpeningStep(step+1);showOpening(true);readOpeningScene(true);
  },()=>{
@@ -3641,7 +3641,8 @@ if(['replayYardIntro','stopOpeningAudio','pauseOpening','restartOpening','nextOp
    },GameMusic.opening.cutMs));
    openingTimers.push(setTimeout(()=>{
     if(tab!=='career'||document.hidden||Story.roadStage(s)!=='first-ball')return;
-    setOpeningStep(2);stopOpening();showOpening(true);
+    if(openingStep!==1)return;
+    stopOpening();showOpening(true,true);
    },GameMusic.opening.endMs-(fromDoorway?0:GameMusic.opening.cutMs)));
   };
   if(keepMute)playCuts();
