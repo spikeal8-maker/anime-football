@@ -1453,9 +1453,10 @@ function yardDuoResult(s){
  return {kind,score:[a,b],id:game.id,canRematch:kind==='loss'&&d.games.length===1};
 }
 const duoDrawLate=Object.freeze({id:'late',label:'Отдать раннюю смену соседям и позвать Дана',place:'Запасная площадка у трамвая',allowed:['dan']});
+const duoDrawWork=Object.freeze({id:'restore',label:'Вместе восстановить разметку',place:'Общая школьная коробка',allowed:['kai','dan'],energyCost:8});
 function yardDuoChoices(r){
  if(!r||!Object.hasOwn(duoPlans,r.kind))return [];
- return r.kind==='draw'?[duoPlans.draw,duoDrawLate]:[duoPlans[r.kind]];
+ return r.kind==='draw'?[duoPlans.draw,duoDrawLate,duoDrawWork]:[duoPlans[r.kind]];
 }
 function yardDuoPlan(s){
  const result=yardDuoResult(s),pick=s.campaign?.yardDuo?.choice;
@@ -1471,8 +1472,10 @@ function chooseYardDuoPlan(s,choice=null){
  if(!r||s.pendingMatch||roadStage(s)!=='yard-duo'||yardDuoPlan(s))return false;
  const options=yardDuoChoices(r),p=choice==null?options[0]:options.find(q=>q.id===choice);
  if(!p)return false;
- const b=s.campaign.firstBall;
- s.campaign.yardDuo.choice={matchId:r.id,id:p.id,...(p.id==='late'&&b?.id==='borrow'&&b.ready===true&&b.returned!==true?{returnLoan:true}:{})};
+ const b=s.campaign.firstBall,h=hero(s),cost=p.energyCost??0;
+ if(cost&&(!Number.isFinite(h?.energy)||h.energy<cost))return false;
+ if(cost)h.energy-=cost;
+ s.campaign.yardDuo.choice={matchId:r.id,id:p.id,...(cost?{energySpent:cost}:{}),...(p.id==='late'&&b?.id==='borrow'&&b.ready===true&&b.returned!==true?{returnLoan:true}:{})};
  return true;
 }
 const yardLoanOptions=Object.freeze({

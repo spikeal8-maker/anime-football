@@ -388,7 +388,8 @@ test('Recovery page serves a smaller exact prebuilt gzip body to clients that ac
  assert.equal(gzip.headers.get('Content-Encoding'),'gzip');assert.equal(gzip.headers.get('Vary'),'Accept-Encoding');
  const original=Buffer.from(await plain.arrayBuffer()),small=Buffer.from(await gzip.arrayBuffer());
  assert.deepEqual(gunzipSync(small),original);assert(small.length<original.length*.48);
- assert(original.toString().includes('data-release="01217"'));
+ const build=fs.readFileSync('shell.html','utf8').match(/data-release="(\d+)"/)?.[1];
+ assert(build);assert(original.toString().includes('data-release="'+build+'"'));
  for(const enc of ['gzip;q=0,*;q=1','br','gzip;q=not-a-number','identity']){
   const ignored=await load(enc);assert.equal(ignored.headers.get('Content-Encoding'),null);
   if(ignored.body)await ignored.body.cancel();

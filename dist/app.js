@@ -473,7 +473,7 @@ function openingRoadMarker(stage,progress=null){
  const text=stage==='decision'?'Дерби сыграно':(i+1)+' из '+milestones.length+' · '+milestones[i];
  return '<aside class="opening-road-marker" aria-label="Дорога к первому матчу"><span>'+text+(progress?' <small data-career-level="'+progress.level+'">· Уровень '+progress.level+'</small>':'')+'</span><ol aria-hidden="true">'+milestones.map((name,n)=>'<li title="'+name+'" data-step="'+(n===i?'current':n<i?'complete':'later')+'"></li>').join('')+'</ol></aside>';
 }
-const drawTrialBanner=()=>yardDrawPreview?'<section class="panel" aria-label="Пробный выбор после ничьей"><b>Одна ничья, два дерби</b><p>Движок уже сыграл пробный 2×2 со счётом 0:0. Выбери площадку, собери состав и сыграй дерби. Обычная карьера не изменится.</p>'+(Story.yardDuoPlan(s)?btn('restartDrawPreview','Вернуться к ничьей и сравнить','quiet'):'')+'</section>':'';
+const drawTrialBanner=()=>yardDrawPreview?'<section class="panel" aria-label="Пробный выбор после ничьей"><b>Одна ничья, три решения</b><p>Движок уже сыграл пробный 2×2 со счётом 0:0. Поделите время, уступите его или восстановите разметку. Собери состав и сыграй дерби. Обычная карьера не изменится.</p>'+(Story.yardDuoPlan(s)?btn('restartDrawPreview','Вернуться к ничьей и сравнить','quiet'):'')+'</section>':'';
 const openingFrame=markup=>drawTrialBanner()+openingRoadMarker(Story.roadStage(s),Story.careerProgression(s))+(markup.includes('class="story-opening"')?markup:Story.heroCopy(s,markup)).replace(' aria-labelledby="yard-title"',' data-opening-frame aria-labelledby="yard-title"');
 function firstBallScene(stage){
  if(stage==='first-ball')return YardPrologue.opening(s.coins,Story.firstBallOffers(s),openingStep,openingPlaying,openingAudioState,Presentation.read(s).volume,Story.heroAlias(s),openingNameDraft,Story.homeTouch(s),false,openingYardIntention(),Story.openingBallReturn(s),!!openingReturnFeedback)+
@@ -909,7 +909,7 @@ function career(){
    offer?.accepted?'<p class="road-choice-receipt" data-first-shop-stake><b>Лавка:</b> отдай точный пас товарищу в первой игре. Вернут '+offer.reward+' ◈ независимо от счёта.</p>':'';
   const result=Story.yardDuoResult(s),friend=Story.invites[s.campaign.solo.invite];
   const ball=Story.yardDuoBall(s);
-  root.innerHTML=drawTrialBanner()+openingRoadMarker(roadState,Story.careerProgression(s))+YardPrologue.duo(friend.name,Story.heroAlias(s),result,result?Story.duoPlans[result.kind]:null,F.forecastWeather(s.day,'garden'),Presentation.read(s).weatherFX,yardDuoPreview,Story.yardDuoIntention(s),Story.yardDuoChoices(result),Story.yardDuoShape(s),ball)+shop;mountPracticeArt();return;
+  root.innerHTML=drawTrialBanner()+openingRoadMarker(roadState,Story.careerProgression(s))+YardPrologue.duo(friend.name,Story.heroAlias(s),result,result?Story.duoPlans[result.kind]:null,F.forecastWeather(s.day,'garden'),Presentation.read(s).weatherFX,yardDuoPreview,Story.yardDuoIntention(s),Story.yardDuoChoices(result),Story.yardDuoShape(s),ball,Story.hero(s)?.energy)+shop;mountPracticeArt();return;
  }
  if(!waiting&&roadState==='yard'&&roadPlay){
   const y=s.campaign.yardSettings,weather=roadWeather(s.day,roadPlay);
