@@ -743,3 +743,50 @@ test('A direct boot failure leaves the normal route usable, preserving the exact
  assert.equal(n,1);assert.equal(retry.hidden,false);assert.match(status.textContent,/обычную версию/);
  active=false;status.textContent='live';handlers.error({error:new Error('unrelated')});assert.equal(status.textContent,'live');
 });
+
+test('International away rehearsal compares two fully played matches with identical kickoff and no career writes',()=>{
+ const vm=require('node:vm'),bundle=fs.readFileSync('dist/index.html','utf8'),nodes=new Map();
+ const node=id=>{if(!nodes.has(id))nodes.set(id,{innerHTML:'',textContent:'',children:[],addEventListener(){},querySelector(){return null},focus(){}});return nodes.get(id)};
+ let reads=0;const blocked=()=>{reads++;throw Error('preview touched real storage')};
+ const c=vm.createContext({document:{querySelector:node,body:{classList:{add(){},remove(){}}},addEventListener(){}},
+  location:{search:'?intro=1&scene=international-away',pathname:'/'},localStorage:{getItem:blocked,setItem:blocked},sessionStorage:{getItem:blocked,setItem:blocked},
+  structuredClone,addEventListener(){},requestAnimationFrame(){},setTimeout(){},clearTimeout(){}});
+ c.window=c;for(const m of bundle.matchAll(/<script>([\s\S]*?)<\/script>/g))vm.runInContext(m[1],c);
+ const run=code=>vm.runInContext(code,c),screen=()=>node('#root').innerHTML;
+ run('TurnView.shell=(_host,_match,controls)=>globalThis.matchUI=controls;');
+ assert.match(screen(),/Первый выезд за границу[^]+Пробные матчи и монеты не меняют твою карьеру/);
+ assert.equal(run("League.next(s).away"),'ray');
+ const kickoff=[],plans=[];
+ for(const format of ['closed','open']){
+  assert.match(screen(),/data-action="intlSponsor:open"/);
+  run("act('intlSponsor:"+format+"');act('leagueMatch')");
+  assert.equal(run('matchUI.restore.m.official'),true);
+  assert.equal(run('matchUI.restore.m.score.join(":")'),'0:0');
+  kickoff.push(run('JSON.stringify({seed:matchUI.restore.m.seed,weather:matchUI.restore.m.weather,fixture:matchUI.restore.m.fixture,players:matchUI.restore.m.players})'));
+  plans.push(run('matchUI.restore.m.rivalPlan'));
+  assert.equal(run('!!matchUI.restore.m.intlSponsor'),format==='open');
+  for(let i=0;i<80&&run('matchUI.restore.phase')!=='end';i++){
+   const phase=run('matchUI.restore.phase');
+   if(phase==='show')assert(run('Tactical.complete(matchUI.restore)'));
+   else if(phase==='half')assert(run('Tactical.half(matchUI.restore)'));
+   else if(phase==='storm')assert(run('Tactical.resumeStorm(matchUI.restore)'));
+   else assert(run("(()=>{const g=matchUI.restore,x=Tactical.opts(g).find(x=>!x.tired&&!x.offside&&!x.returnFlag);return !!x&&Tactical.commit(g,g.serial,x.id,x.to)})()"));
+   run('matchUI.store(matchUI.restore)');
+  }
+  assert.equal(run('matchUI.restore.phase'),'end');
+  assert(run('matchUI.restore.timeline.length>=12'));
+  const score=run('matchUI.restore.m.score.join(":")');
+  run('matchUI.done(matchUI.restore);matchUI.exit(true)');
+  assert.equal(run("intlTrialResults.get('"+format+"').score.join(':')"),score);
+  if(format==='closed'){
+   assert.match(screen(),/data-intl-trial-results[^]+Закрытая разминка[^]+Без контракта/);
+   run("act('restartIntlTrial')");
+   assert.equal(run('intlTrialResults.size'),1);
+  }else{
+   assert.match(screen(),/data-intl-trial-results[^]+Закрытая разминка[^]+Открытая разминка[^]+Спонсор: (100|0) ◈/);
+   assert.equal(run("intlTrialResults.get('open').earned"),run('League.intlSponsorReceipt(s.league).earned'));
+  }
+ }
+ assert.equal(kickoff[0],kickoff[1]);assert.notEqual(plans[0],plans[1]);
+ assert.equal(reads,0);
+});

@@ -125,7 +125,7 @@ packed[appUrl]=[app.toString('base64'),'text/javascript; charset=utf-8'];
 packed['/index.html']=[Buffer.from(offlineTemplate).toString('base64'),'text/html; charset=utf-8'];
 packed['/']=[Buffer.from(online).toString('base64'),'text/html; charset=utf-8'];
 packed['/play-current']=[Buffer.from(directTemplate).toString('base64'),'text/html; charset=utf-8'];
-const lighterScenes=['yard-duo','yard-draw','training','derby','city-world','city-attack','city-challenge','city-sponsor','city-festival','national-debut','away-prep','rebuild','club-budget'];
+const lighterScenes=['yard-duo','yard-draw','training','derby','city-world','city-attack','city-challenge','city-sponsor','city-festival','national-debut','international-away','away-prep','rebuild','club-budget'];
 const lightRecovery=openingMotionKeys.reduce((body,key)=>body.replace(yardInline[key],yardOnline[key]),direct);
 const recoveryGzip=gzipSync(Buffer.from(direct),{level:9});
 const lightRecoveryGzip=gzipSync(Buffer.from(lightRecovery),{level:9});
