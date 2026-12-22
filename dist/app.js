@@ -592,7 +592,7 @@ function yardHuddle(stage){
  const step=recruit?'recruit':captain?'captain':'role', title=recruit?'Кого позвать в команду?':captain?'Кто поведёт команду?':Story.heroAlias(s)?'Где ты сыграешь?':'Где сыграет Алекс?';
  const ask=recruit?'Нужны вратарь и защитник. Выбери, кто придёт первым.':captain?'Кому доверить подсказки во время матча?':Story.heroAlias(s)?'Выбери: завершать атаки или вести розыгрыш.':'Выбери: Алекс завершает атаки или ведёт розыгрыш.';
  return YardPrologue.lineup(step,title,ask,list,Story.invites[s.campaign.solo?.invite],pairMotion?.finish?pairMotion.finish:null,recruit?[prep?.receipt?prep.plan.later:'',Story.pairFinishNote(s)].filter(Boolean).join(' '):'',Presentation.read(s).reduce,s.campaign.yardSettings?.recruit,pairMotion?.recruit,Story.borrowedBallReturn(s),pairMotion?.returned===true,s.campaign.yardSettings?.captain,pairMotion?.captain,recruit?Story.pairReceipt(s):null,recruit?Object.fromEntries(Object.keys(list).map(id=>[id,Story.yardRecruitPreview(s,id)])):null,Story.heroAlias(s),
-  step==='role'&&!yardPreview&&!derbyPreview?Object.fromEntries(Object.keys(list).map(id=>[id,Story.yardRoleStake(s,id)])):null,recruit&&!!Story.pairFinishReplay(s),captain?yardMeetCard():'');
+  step==='role'&&!yardPreview&&!derbyPreview?Object.fromEntries(Object.keys(list).map(id=>[id,Story.yardRoleStake(s,id)])):null,recruit&&!!Story.pairFinishReplay(s),captain?yardMeetCard():'',recruit?Story.yardCourtWork(s):null);
 }
 function districtResetReport(state){
  const first=state.campaign?.district?.group?.[0];
@@ -1051,6 +1051,8 @@ function storyTrailFacts(){
  }
  const duo=Story.yardDuoResult(s),plan=Story.yardDuoPlan(s);
  if(duo)add('Матч 2×2',duo.score.join(':')+(plan?' · '+plan.place:' · время следующей игры ещё не выбрано')+'.');
+ const work=Story.yardCourtWork(s);
+ if(work)add('Разметка двора','Восстановили вместе с соседями · −'+work.energy+' энергии героя.');
  const yard=c?.results?.yard;
  if(pair(yard?.score))add('Первое дерби',yard.score.join(':')+' · '+(yard.score[0]>yard.score[1]?'победа':yard.score[0]===yard.score[1]?'ничья':'поражение')+'.','yard',yard.matchId,yard.score);
  const ground=Story.yardGround(s)?.selected;

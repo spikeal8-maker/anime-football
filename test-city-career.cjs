@@ -398,3 +398,51 @@ test('Recovery page serves a smaller exact prebuilt gzip body to clients that ac
  const main=await load('gzip','HEAD','/');assert.equal(main.headers.get('Content-Encoding'),null);
  console.log('recovery bytes',original.length,small.length);
 });
+
+test('Public draw trial can play three distinct derby paths through their engine receipts without touching career saves',()=>{
+ const vm=require('node:vm'),bundle=fs.readFileSync('dist/index.html','utf8'),nodes=new Map();
+ const node=id=>{if(!nodes.has(id))nodes.set(id,{innerHTML:'',textContent:'',children:[],addEventListener(){},querySelector(){return null},focus(){}});return nodes.get(id)};
+ let storageCalls=0;const blocked=()=>{storageCalls++;throw Error('preview touched real storage')};
+ const c=vm.createContext({document:{querySelector:node,body:{classList:{add(){},remove(){}}},addEventListener(){}},
+  location:{search:'?intro=1&scene=yard-draw',pathname:'/'},localStorage:{getItem:blocked,setItem:blocked},sessionStorage:{getItem:blocked,setItem:blocked},
+  structuredClone,addEventListener(){},requestAnimationFrame(){},setTimeout(){},clearTimeout(){}});
+ c.window=c;for(const m of bundle.matchAll(/<script>([\s\S]*?)<\/script>/g))vm.runInContext(m[1],c);
+ const run=code=>vm.runInContext(code,c),screen=()=>node('#root').innerHTML;
+ run('TurnView.shell=(_host,_match,controls)=>globalThis.matchUI=controls;');
+ for(const [kind,recruit,field] of [['shared','kai','Общая школьная коробка'],['late','dan','Запасная площадка у трамвая'],['restore','dan','Общая школьная коробка']]){
+  assert.match(screen(),/Одна ничья, три решения[^]+0:0[^]+yardDuoPlan:late/);
+  const before=run('Story.hero(s).energy'),coins=run('s.coins');
+  run("act('yardDuoPlan"+(kind==='shared'?"":":"+kind)+"')");
+  if(kind==='restore'){
+   assert.equal(run('Story.hero(s).energy'),before-8);
+   assert.equal(run('s.coins'),coins);
+   assert.match(screen(),/data-lineup-shot="court-work"[^]+yard-court-chalk[^]+data-court-work-receipt[^]+yardSetup:recruit:kai/);
+   assert.equal(run("Story.yardCourtWork(JSON.parse(JSON.stringify(s))).energy"),8);
+   assert.equal(run("Story.yardCourtWork({...s,campaign:{...s.campaign,yardDuo:{...s.campaign.yardDuo,choice:{...s.campaign.yardDuo.choice,energySpent:0}}}})"),null);
+   run("act('yardDuoPlan:restore')");
+   assert.equal(run('Story.hero(s).energy'),before-8);
+  }
+  if(kind!=='restore')assert.doesNotMatch(screen(),/data-court-work-receipt/);
+  if(kind==='late'){assert.match(screen(),/Мяч нужно вернуть/);run("act('yardLoanGear:team')");}
+  assert.match(screen(),new RegExp('yardSetup:recruit:'+recruit));
+  run("act('yardSetup:recruit:"+recruit+"');act('yardSetup:captain:ren');act('yardSetup:role:forward');act('roadMatch:yard')");
+  assert.equal(run('matchUI.restore.m.venue'),field);
+  if(kind==='restore')assert.equal(run("F.get(matchUI.restore.m,'P09').energy"),before-8);
+  assert.equal(run('matchUI.restore.m.kickoffLight ?? null'),kind==='late'?'night':null);
+  for(let n=0;n<40&&run('matchUI.restore.phase')!=='end';n++){
+   const phase=run('matchUI.restore.phase');
+   if(phase==='half')assert(run('Tactical.half(matchUI.restore)'));
+   else if(phase==='storm')assert(run('Tactical.resumeStorm(matchUI.restore)'));
+   else if(phase==='show')assert(run('Tactical.complete(matchUI.restore)'));
+   else assert(run(`(()=>{const g=matchUI.restore,x=Tactical.opts(g).find(x=>!x.tired&&!x.offside&&!x.returnFlag);return !!x&&Tactical.commit(g,g.serial,x.id,x.to);})()`));
+   run('matchUI.store(matchUI.restore)');
+  }
+  assert.equal(run('matchUI.restore.phase'),'end');
+  run('matchUI.done(matchUI.restore);matchUI.exit(true)');
+  assert.equal(run('s.campaign.results.yard.path.venue'),field);
+  assert.equal(run('MatchReport.yardReport(s,s.campaign.results.yard).venue'),field);
+  assert.match(screen(),/Вернуться к ничьей и сравнить/);
+  run("act('restartDrawPreview')");
+ }
+ assert.equal(storageCalls,0);
+});
