@@ -1213,11 +1213,17 @@ function commit(g,version,id,expectedTo){
   return {move:id,before:approach.metres,afterMove:move?gap(mid):null,afterReply:reply?gap(end):null,
    map:{goalX:approachGoal.x,start:point(before),move:move?point(mid):null,reply:reply?point(end):null}};
  })():null;
+ // A tackle can win possession, then lose it during the opponent's reply.
+ // Store both observed changes, not merely the outcome of our first action.
+ const reclaim=motion?.won===true&&rival?.label==='Прессинг'&&rival.result==='перехват'&&!g.restart&&
+  before.score.every((n,i)=>n===end.score[i])?get(m,end.owner):null;
+ const turnover=reclaim?.team===1&&mid.owner===p.id&&get(m,before.owner)?.team===1?
+  {actor:p.id,by:reclaim.id,name:reclaim.name}:null;
  const duoWish=m.yardDuoIntention;
  const duoIntentionProof=m.storyFixture==='yard-duo'&&m.yardDuoAttempt===1&&p.id==='P09'&&p.team===0&&!restart&&
   (duoWish?.id==='team'&&completedPass?.to===duoWish.target&&outletPoint?.kind==='receive'&&outletPoint.id===duoWish.target||
    duoWish?.id==='chance'&&duoWish.target==='P09'&&shotResult==='гол'&&goalSide==='our')?duoWish.id:null;
- g.timeline.push({event:g.serial,minute:Math.floor(minutes(g)),actor:p.name,actorId:p.id,...(duoIntentionProof?{duoIntentionProof}:{}),...(m.storyFixture==='yard-duo'&&m.yardDuoAttempt===1&&p.id==='P09'&&m.firstShopPledge&&completedPass?.to===m.firstShopPledge.to&&outletPoint?.kind==='receive'&&outletPoint.id===completedPass.to?{firstShopPass:true}:{}),...(nationalEvidence?{nationalEvidence}:{}),...(approachReceipt?{approach:approachReceipt}:{}),...(captainOdds?{captainOdds}:{}),...(crowdHold&&crowdHold.withSupport>crowdHold.without?{crowdHold}:{}),...(yardRoleGoal?{yardRoleGoal}:{}),...(academyGoal?{academyGoal:true}:{}),...(completedPass?{completedPass}:{}),...(linkGain&&outletPoint?.kind==='receive'?{linkGain:{to:outlet.id,name:outlet.name,levels:linkGain}}:{}),...(audition?{audition}:{}),our:compact(user),reply:compact(rival),goal:goalSide,score:[...m.score],...(shotMap?{shotMap}:{}),...(passMap?{passMap}:{}),...(readMap?{readMap}:{}),...(yardOpening?{yardOpening}:{}),...(user.bypassDecisive===true&&passMap?{bypassDecisive:true}:{})});
+ g.timeline.push({event:g.serial,minute:Math.floor(minutes(g)),actor:p.name,actorId:p.id,...(turnover?{turnover}:{}),...(duoIntentionProof?{duoIntentionProof}:{}),...(m.storyFixture==='yard-duo'&&m.yardDuoAttempt===1&&p.id==='P09'&&m.firstShopPledge&&completedPass?.to===m.firstShopPledge.to&&outletPoint?.kind==='receive'&&outletPoint.id===completedPass.to?{firstShopPass:true}:{}),...(nationalEvidence?{nationalEvidence}:{}),...(approachReceipt?{approach:approachReceipt}:{}),...(captainOdds?{captainOdds}:{}),...(crowdHold&&crowdHold.withSupport>crowdHold.without?{crowdHold}:{}),...(yardRoleGoal?{yardRoleGoal}:{}),...(academyGoal?{academyGoal:true}:{}),...(completedPass?{completedPass}:{}),...(linkGain&&outletPoint?.kind==='receive'?{linkGain:{to:outlet.id,name:outlet.name,levels:linkGain}}:{}),...(audition?{audition}:{}),our:compact(user),reply:compact(rival),goal:goalSide,score:[...m.score],...(shotMap?{shotMap}:{}),...(passMap?{passMap}:{}),...(readMap?{readMap}:{}),...(yardOpening?{yardOpening}:{}),...(user.bypassDecisive===true&&passMap?{bypassDecisive:true}:{})});
  g.serial++;g.phase='show';
  g.fx={before,mid,end,user,rival,special:!!option.super,move:option.id,to:option.to??null,actor:p.id,foe:shotBlocker?.id??foe.id,shotResult,...(motion?{motion}:{}),...(replyGoal?{replyGoal}:{}),...(replyMotion?{replyMotion}:{}),...(yardOutletMove?{yardOutletMove}:{}),...(metroOutletMove?{metroOutletMove}:{}),elapsed:0,duration:option.super?1.38:.82};
  if(exitPoint)mid.ball=exitPoint;

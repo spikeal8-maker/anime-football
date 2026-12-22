@@ -1144,3 +1144,39 @@ test('First yard 2x2 preview quotes the actual first move for the chosen shape w
  assert.equal(run('matchUI.restore.timeline.length'),1);
  assert.equal(outside,0);
 });
+
+test('First yard tackle separates winning the ball from conceding it immediately to the counterpress',()=>{
+ const vm=require('node:vm'),F=require('./dist/core'),S=require('./dist/story'),T=require('./dist/turn'),M=require('./dist/matchsave');
+ const R=JSON.parse(fs.readFileSync('dist/roster.js','utf8').replace('window.ROSTER=','').replace(/;$/,''));
+ const view=fs.readFileSync('dist/turnview.js','utf8'),label=vm.runInNewContext(view.slice(view.indexOf('function receiptLabel('),view.indexOf('let R=null'))+';receiptLabel');
+ const base=S.beginRoad(F.newCareer(R),true);
+ assert(S.pickFirstBall(base,'borrow'));
+ for(const lane of S.soloTargets)assert(S.soloShot(base,lane).hit);
+ assert(S.inviteRoad(base,'ren'));
+ for(const action of ['feet','right','shot'])assert(S.pairChoice(base,action)?.ok);
+ let regain=null,keep=null;
+ for(let seed=1;seed<500&&!(regain&&keep);seed+=2){
+  const s=structuredClone(base),m=S.yardDuoMatch(s,R,seed),g=T.create(m,{short:true,windFlight:1,groundRoll:1,defensiveHandoffRules:2});
+  const fx=T.commit(g,g.serial,'tackle');
+  if(!fx?.motion?.won)continue;
+  const row=g.timeline.at(-1),other=F.get(m,fx.end.owner);
+  if(other.team===0)keep={s,g,fx,row};
+  else if(fx.rival?.result==='перехват')regain={s,g,fx,row};
+ }
+ assert(regain&&keep);
+ const {s,g,fx,row}=regain;
+ assert.equal(F.get(g.m,fx.before.owner).team,1);
+ assert.equal(F.get(g.m,fx.mid.owner).team,0);
+ assert.equal(F.get(g.m,fx.end.owner).team,1);
+ assert.deepEqual(row.turnover,{actor:fx.mid.owner,by:fx.end.owner,name:F.get(g.m,fx.end.owner).name});
+ assert.equal(label(g)[0],'Розыгрыш…');
+ assert(T.complete(g));assert(M.begin(s,g,'short'));
+ const loaded=M.read(JSON.parse(JSON.stringify(s))).g;
+ assert.match(label(loaded)[0],/Отобрали, но мяч снова у соперника/);
+ assert.equal(label(loaded)[1],'Прессинг: '+row.turnover.name+' вернул мяч');
+ delete loaded.timeline.at(-1).turnover;
+ assert.equal(label(loaded)[0],'Отбор · успех');
+ assert.equal(keep.row.turnover,undefined);
+ assert(T.complete(keep.g));
+ assert.equal(label(keep.g)[0],'Отбор · успех');
+});

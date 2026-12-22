@@ -23,6 +23,8 @@ function receiptLabel(g){
  if(g.phase==='show')return ['Розыгрыш…',''];
  const {result,label,bypassDecisive}=g.last?.user??{},reply=g.last?.rival?.result;
  if(typeof result!=='string')return ['Пока без ходов',''];
+ const reclaim=receiptTurnover(g);
+ if(reclaim)return ['Отобрали, но мяч снова у соперника','Прессинг: '+reclaim.name+' вернул мяч'];
  let headline=result.split(' · ')[0];
  if(headline==='успех'&&typeof label==='string'){
   const [action,recipient]=label.split(' → ');
@@ -33,6 +35,14 @@ function receiptLabel(g){
   }
  }
  return [headline,typeof reply==='string'?reply.split(' · ')[0]:''];
+}
+function receiptTurnover(g){
+ if(g.phase==='show')return null;
+ const row=g.timeline?.at(-1),q=row?.turnover;
+ if(!q||row.actorId!==q.actor||typeof q.actor!=='string'||typeof q.by!=='string'||q.actor===q.by||
+    typeof q.name!=='string'||!q.name||q.name.length>80||row.reply?.label!=='Прессинг'||row.reply.result!=='перехват'||
+    row.our?.label!==g.last?.user?.label||row.our?.result!==g.last?.user?.result)return null;
+ return q;
 }
 let R=null,obs=null,frameId=0,ambientId=0;
 function canAnimateField(){
@@ -1902,6 +1912,7 @@ function ui(){
   replyNode.hidden=!reply;
  }
  feed.innerHTML=(user?'<div><span>Наш ход</span> '+resultLine(user)+passLinkReceipt(user)+'</div>':g.phase==='show'?'<div>Идёт розыгрыш.</div>':'<div>Сделай первый ход, чтобы увидеть его результат.</div>')+(rival?'<div><span>Ответ ИИ</span> '+resultLine(rival)+'</div>':'')+
+  (receiptTurnover(g)?'<p class="muted">После отбора мы владели мячом, но '+buttonText(receiptTurnover(g).name)+' вернул его в ответном действии.</p>':'')+
   (g.phase==='choose'&&!R.manual&&!R.review&&R.previousReplay?button('reviewLast','Повтор розыгрыша','turn-pick turn-review-control')+button('reviewSlow','Повтор по кадрам','turn-pick turn-review-control'):'');
  syncPossession(R.host,g,R.manual||R.review);
  const fieldStatus=byId('match-field-status'),s=!(R.manual||R.review)?matchFieldStatus(g):null;
