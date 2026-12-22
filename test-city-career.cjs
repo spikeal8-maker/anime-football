@@ -231,8 +231,12 @@ test('First shop quote pays once for a played pass in the first true 2x2 match, 
  for(const lane of S.soloTargets)assert(S.soloShot(career,lane).hit);
  assert(S.inviteRoad(career,'ren'));
  for(const a of ['feet','right','shot'])assert(S.pairChoice(career,a).ok);
- function play(s,seed,wantPass){
-  const m=S.yardDuoMatch(s,rows,seed),g=T.create(m,{short:true});
+ function play(s,seed,wantPass,wantShot=false){
+  const m=S.yardDuoMatch(s,rows,seed);
+  if(wantShot){
+   const h=F.get(m,'P09');Object.assign(h,{x:94,y:34});m.ball={...m.ball,x:94,y:34};m.owner=h.id;
+  }
+  const g=T.create(m,{short:true});
   assert(MS.begin(s,g,'short'));assert.equal(S.recordYardDuo(s,g),false);
   for(let n=0;n<12&&g.phase!=='end';n++){
    if(g.phase==='half'){assert(T.half(g));continue;}
@@ -242,7 +246,8 @@ test('First shop quote pays once for a played pass in the first true 2x2 match, 
      if(o&&T.commit(g,g.serial,o.id,o.to)){assert(T.complete(g));continue;}
     }
    }
-   const x=T.opts(g).find(x=>!x.tired&&!x.offside&&!x.returnFlag&&x.id!=='pass');
+   const options=T.opts(g).filter(x=>!x.tired&&!x.offside&&!x.returnFlag&&x.id!=='pass');
+   const x=(wantShot?options.find(x=>x.id==='shot'):null)??options[0];
    assert(x&&T.commit(g,g.serial,x.id,x.to));assert(T.complete(g));
   }
   assert.equal(g.phase,'end');const score=[...m.score];assert(S.recordYardDuo(s,g));
@@ -258,9 +263,24 @@ test('First shop quote pays once for a played pass in the first true 2x2 match, 
  assert.equal(S.firstShopOffer(winner.s).receipt.earned,20);
  const done=S.yardDuoGoal(JSON.parse(JSON.stringify(winner.s)));
  assert(done.done);assert.equal(done.minute,winner.g.timeline.find(t=>t.duoIntentionProof==='team').minute);
+ const link=F.pairKey('P09','P10'),before=career.links[link];
+ assert.deepEqual(done.growth,{kind:'link',delta:1,before,after:before+1});
+ assert.equal(winner.s.links[link],before+1);assert.equal(nonqualifying.s.links[link],before);
+ const rematch=structuredClone(winner.s);rematch.pendingMatch=null;
+ if(S.yardDuoResult(rematch)?.canRematch){
+  const next=S.yardDuoMatch(rematch,rows,22,true);
+  assert(next);assert.equal(next.links[link],before+1);assert.equal(next.yardDuoIntention,undefined);
+ }
+
  const chance=structuredClone(career);chance.campaign.yardIntention='chance';
- const played=play(chance,22,false);
+ const played=play(structuredClone(chance),22,false);
  assert.equal(S.yardDuoGoal(played.s).done,played.g.timeline.some(t=>t.actorId==='P09'&&t.goal==='our'));
+ let scored;
+ for(let seed=2;seed<=40&&!scored;seed+=2){const q=play(structuredClone(chance),seed,false,true);if(S.yardDuoGoal(q.s).done)scored=q;}
+ assert(scored);
+ const proof=S.yardDuoGoal(scored.s),confidence=S.hero(chance).conf;
+ assert.equal(proof.growth.kind,'confidence');assert.equal(S.hero(scored.s).conf,Math.min(100,confidence+3));
+
 
 });
 

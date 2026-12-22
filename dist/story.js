@@ -1677,7 +1677,20 @@ function recordYardDuo(s,g){
  const objective=m.yardDuoIntention;
  const proved=wish&&objective?.id===wish.id&&objective.target===wish.target;
  const turn=proved?g.timeline.find(t=>t.actorId==='P09'&&t.duoIntentionProof===wish.id&&Number.isSafeInteger(t.minute)&&t.minute>=0&&t.minute<=90):null;
- const intention=proved?{id:wish.id,target:wish.target,minute:turn?.minute??null}:null;
+ let growth=null;
+ if(turn&&wish.id==='team'){
+  const key=F.pairKey('P09',wish.target),before=s.links?.[key];
+  if(Number.isInteger(before)&&before>=0&&before<=6){
+   const after=Math.min(6,before+1);
+   s.links[key]=after;growth={kind:'link',before,after};
+  }
+ }else if(turn&&wish.id==='chance'){
+  const p=hero(s),before=p?.conf;
+  if(Number.isFinite(before)&&before>=0&&before<=100){
+   const after=F.clamp(before+3);p.conf=after;growth={kind:'confidence',before,after};
+  }
+ }
+ const intention=proved?{id:wish.id,target:wish.target,minute:turn?.minute??null,...(growth?{growth}:{})}:null;
  d.games.push({id:m.matchId,score:[...m.score],...(shop?{shop}:{}),...(intention?{intention}:{})});return true;
 }
 function yardDuoGoal(s){
@@ -1685,7 +1698,11 @@ function yardDuoGoal(s){
  const mate=invites[s.campaign?.solo?.invite];
  if(!Object.hasOwn(yardIntentions,id??'')||!mate||id!==q?.id||q.target!==(id==='team'?mate.player:'P09')||
   (q.minute!==null&&(!Number.isSafeInteger(q.minute)||q.minute<0||q.minute>90)))return null;
- return {id,label:yardIntentions[id].label,minute:q.minute,done:q.minute!==null};
+ const x=q.growth,link=id==='team';
+ const range=link?6:100,max=link?1:3;
+ const growth=q.minute!==null&&x?.kind===(link?'link':'confidence')&&Number.isFinite(x.before)&&x.before>=0&&x.before<=range&&
+  (!link||Number.isInteger(x.before))&&x.after===Math.min(range,x.before+max)?{kind:x.kind,delta:x.after-x.before,before:x.before,after:x.after}:null;
+ return {id,label:yardIntentions[id].label,minute:q.minute,done:q.minute!==null,growth,friend:mate.name};
 }
 function yardPath(s,report=null){
  const c=s.campaign,q=yardDuoResult(s),plan=yardDuoPlan(s),result=c?.results?.yard;
