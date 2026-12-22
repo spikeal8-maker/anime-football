@@ -720,7 +720,7 @@ window.YardPrologue=(()=>{
   return '<aside class="city-coach-brief" aria-label="Задание тренера"><div><span>Задача в матче</span><b>'+esc(goal.label)+'</b><small>'+status+'</small></div>'+
    '<div><span>Цель тренера</span><b>80 из 100</b><small>'+practiceNote+'</small></div></aside>';
  }
- function cityResult(r,hasNext,canPlay,short,report,effects,heroAlias=''){
+ function cityResult(r,hasNext,canPlay,short,report,effects,heroAlias='',archive=false){
   const labels={win:['Победа в дебюте','Сыграли первым составом. Теперь надо держать темп.'],draw:['Ничья в первом туре','Первое очко в городе. На тренировке разберём, как вскрывать оборону.'],loss:['Дебют без очков','Счёт уже в таблице. Разберём матч и подготовимся к следующему туру.']};
   const [title,note]=labels[r.outcome];
   const plan=r.coachPlan;
@@ -735,8 +735,8 @@ window.YardPrologue=(()=>{
   const scene=painted?'<g class="city-debrief-legacy">'+team+coach+'</g>'+practiceImage('city-debrief',0,0,640,352):team+coach;
   return '<section class="yard-intro yard-kickoff yard-aftermath yard-city-result'+(short?' yard-short':'')+'" data-outcome="'+r.outcome+'" aria-labelledby="yard-title"><div class="yard-window"'+(painted?' data-city-debrief-painted':'')+'>'+
    art(true,scene,sky.overlay,false,sky.backdrop)+'<div class="yard-scrim"></div>'+sky.label+'<div class="yard-title"><span>Городская лига · тур '+r.round+'</span><h2 id="yard-title">'+title+' '+result+'</h2></div>'+
-   '<p class="yard-aftermath-voice"><b>Тренер</b> «'+(plan?.praise??note)+'»</p></div><div class="yard-actions"><p>В таблице: '+r.points+' очк. · '+r.rank+'-е место</p>'+contribution+'<div class="yard-places"><button type="button" data-action="openLeague">'+icons.hold+'<b>Таблица и сезон</b></button>'+
-   (hasNext&&!canPlay?'<button type="button" data-action="advance">'+icons.right+'<b>Следующий день</b></button>':canPlay?'<button type="button" data-action="leagueMatch">'+icons.shot+'<b>Играть следующий тур</b></button>':'')+(report?'<button type="button" data-action="openCityReport">'+icons.replay+'<b>Протокол дебюта</b></button>':'')+(Number.isSafeInteger(plan?.score)?'<button type="button" data-action="showCityTrialProgress">'+icons.hold+'<b>Зачтено · '+plan.score+' из 100</b></button>':plan?'<button type="button" data-action="cityDebutTrain">'+icons.right+'<b>'+plan.name+'</b></button>':'')+'</div></div></section>';
+   '<p class="yard-aftermath-voice"><b>Тренер</b> «'+(plan?.praise??note)+'»</p></div><div class="yard-actions"><p>'+(archive?'Таблица после дебюта: ':'В таблице: ')+r.points+' очк. · '+r.rank+'-е место</p>'+contribution+'<div class="yard-places"><button type="button" data-action="openLeague">'+icons.hold+'<b>Таблица и сезон</b></button>'+
+   (archive?'':hasNext&&!canPlay?'<button type="button" data-action="advance">'+icons.right+'<b>Следующий день</b></button>':canPlay?'<button type="button" data-action="leagueMatch">'+icons.shot+'<b>Играть следующий тур</b></button>':'')+(report?'<button type="button" data-action="openCityReport">'+icons.replay+'<b>Протокол дебюта</b></button>':'')+(Number.isSafeInteger(plan?.score)?'<button type="button" data-action="showCityTrialProgress">'+icons.hold+'<b>Зачтено · '+plan.score+' из 100</b></button>':plan?'<button type="button" data-action="cityDebutTrain">'+icons.right+'<b>'+plan.name+'</b></button>':'')+'</div></div></section>';
  }
  function nationalKickoff(entry,mode,short,heroAlias=''){
   const esc=v=>String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');

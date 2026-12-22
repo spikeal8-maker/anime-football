@@ -760,18 +760,21 @@ function nationalEntry(s,fixture){
  return {fixture:match,promotion:first,season:l.number};
 }
 // The scene reads the settled league receipt, never the provisional pitch score.
-function cityDebrief(s){
- const c=s.campaign?.results?.city,l=s.league,row=l?.results?.at(-1);
- if(!c||!row||c.season!==l.number||c.day!==s.day||c.day!==row.day||c.fixture!==row.key||c.matchId!==row.matchId)return null;
+function cityDebrief(s,archive=false){
+ const c=s.campaign?.results?.city,l=s.league;
+ if(!c||!Array.isArray(l?.results)||c.season!==l.number||!archive&&c.day!==s.day)return null;
+ const index=archive?l.results.findIndex(r=>c.day===r.day&&c.fixture===r.key&&c.matchId===r.matchId):l.results.length-1;
+ const row=l.results[index];
+ if(!row||c.day!==row.day||c.fixture!==row.key||c.matchId!==row.matchId)return null;
  const game=row.matches?.find(g=>g.home==='ray'||g.away==='ray');
  if(!game)return null;
  const score=game.home==='ray'?[game.goalsHome,game.goalsAway]:[game.goalsAway,game.goalsHome];
  if(!score.every(g=>Number.isSafeInteger(g)&&g>=0)||c.score?.[0]!==score[0]||c.score?.[1]!==score[1])return null;
- const standing=League.standings(l).find(x=>x.id==='ray');
+ const standing=League.standings(archive?{...l,results:l.results.slice(0,index+1)}:l).find(x=>x.id==='ray');
  if(!standing)return null;
  const role=Object.hasOwn(cityRolePlans,c.role)?cityRolePlans[c.role]:null;
  const coachPlan=role?{exercise:role.exercise,name:role.name,score:cityRoleMilestones(s)?.drill?.score??null,praise:Number.isSafeInteger(c.contribution?.[role.stat])&&c.contribution[role.stat]>0?role.praise:null}:null;
- return {matchId:c.matchId,coachPlan,score,round:row.round??l.results.length,points:standing.pts,rank:standing.rank,outcome:score[0]>score[1]?'win':score[0]===score[1]?'draw':'loss',
+ return {matchId:c.matchId,coachPlan,score,round:row.round??index+1,points:standing.pts,rank:standing.rank,outcome:score[0]>score[1]?'win':score[0]===score[1]?'draw':'loss',
   contributions:Object.entries(cityContribution(c.contribution)).map(([k,count])=>({label:cityContributions[k],count}))};
 }
 const lessons={
