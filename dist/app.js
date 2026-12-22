@@ -834,7 +834,7 @@ function cityLeagueContinue(l,f,available){
  const title=f?'Тур '+f.round+': '+reportEscape(f.opponent.name):'Итоги сезона';
  return '<section class="panel" aria-labelledby="city-league-title"><div class="eyebrow">'+League.division(l.level).name+' · сезон '+l.number+'</div><h2 id="city-league-title">'+title+'</h2><p>'+status+'</p>'+last+
   '<p>Сейчас: '+us.pts+' очк. · '+(us.p?us.rank+'-е место · ':'')+l.results.length+' из '+League.rounds(l).length+' туров</p>'+
-  '<div class="home-links">'+btn('openLeague',f?'Подготовка и календарь':'Посмотреть итоги','primary')+(f?btn('goteam','Состав','quiet'):'')+'</div></section>';
+  (Story.awayPrepContext(s,f?.key)?.kind==='city-first'?firstAwayCard(f):'')+'<div class="home-links">'+btn('openLeague',f?'Подготовка и календарь':'Посмотреть итоги','primary')+(f?btn('goteam','Состав','quiet'):'')+'</div></section>';
 }
 function career(){
  const waiting=MatchSave.read(s),league=League.ensure(s),stage=League.division(league.level),f=League.next(s),first=!s.chapterSeen,next=League.available(s),chapter=Story.next(s);
@@ -913,7 +913,7 @@ function career(){
  const debut=Story.cityDebrief(s);
  const debutArchive=debut??Story.cityDebrief(s,true);
  if(!waiting&&roadState==='pro'&&debutArchive){
-  const archive=!debut;
+  const archive=!debut||Story.awayPrepContext(s,f?.key)?.kind==='city-first';
   const result=YardPrologue.cityResult(debutArchive,!!f,!!next,Presentation.read(s).reduce,MatchReport.cityReport(s,debutArchive),Presentation.read(s).weatherFX,Story.heroAlias(s),archive);
   root.innerHTML=(archive?cityLeagueContinue(league,f,next):result)+cityAcademyReceipt()+cityTrialCard(false)+cityPracticeCard(f)+cityRecruitCard()+cityShortlistCard()+cityFestivalCard()+
    (archive?'<details class="yard-district-more"><summary>Первый городской матч · '+debutArchive.score.join(':')+'</summary>'+result+'</details>':'<div class="home-links city-entry-links">'+btn('goteam','Состав','quiet')+'</div>');mountPracticeArt();return;
@@ -1154,7 +1154,7 @@ function firstAwayCard(f){
  const number=x=>Number(x.toFixed(2)).toLocaleString('ru-RU');
  const preview=id=>{const p=Story.awayPrepImpact(hero,id);return p?
   ' <small>Силы '+number(p.energy)+' · концентрация '+number(p.focus)+'</small>':'';};
- return '<section class="form-details first-away"><h3>'+(context.kind==='double'?'Следующий выезд':'Первый выезд')+' · что делать в дороге?</h3>'+
+ return '<section class="form-details first-away"><h3>'+(context.kind==='double'?'Следующий выезд':context.kind==='city-first'?'Первый выезд из Заречья':'Первый выезд')+' · что делать в дороге?</h3>'+
  (context.kind==='double'?'<p class="muted">'+'Прошлый выезд: '+reportEscape(context.previous.venue)+' · Следующий: '+reportEscape(f.venue)+'</p>':'')+
  '<p class="muted">Влияет только на этот матч и только если герой в стартовом составе.</p>'+
  '<div class="actions" role="group" aria-label="Подготовка к выезду">'+Object.entries(Story.awayPrepPlans).map(([id,x])=>
@@ -3881,7 +3881,7 @@ if(k==='seasonDeal'&&tab==='league'&&!MatchSave.read(s)&&!TurnView.active()){
  else toast('Договор не сохранился.');
  return;
 }
-if(k==='awayPrep'&&tab==='league'&&!MatchSave.read(s)&&!TurnView.active()){
+if(k==='awayPrep'&&(tab==='league'||tab==='career'&&Story.awayPrepContext(s,League.next(s)?.key)?.kind==='city-first')&&!MatchSave.read(s)&&!TurnView.active()){
  const next=structuredClone(s);
  if(!Story.pickAwayPrep(next,League.next(next)?.key,v))return;
  if(!save(next)){toast('Не удалось сохранить решение перед выездом.');return;}

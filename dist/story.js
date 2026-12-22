@@ -721,6 +721,9 @@ function awayPrepContext(s,key){
  const l=s.league,f=l&&League.fixture(l,l.results.length);
  if(!f||f.key!==key||!s.campaign)return null;
  if(firstNationalAway(s)?.key===key)return {kind:'debut',fixture:f};
+ // Preparation for the city's first trip follows a played home debut, never an exhibition or a seeded table.
+ if(l.number===1&&l.level===0&&f.index===1&&f.away==='ray'&&League.fixture(l,0)?.home==='ray'&&cityDebrief(s,true)?.round===1)
+  return {kind:'city-first',fixture:f};
  // The first away result opens preparation for later trips in the same calendar.
  if(![1,2].includes(l.calendarPattern)||f.away!=='ray')return null;
  const previous=League.fixture(l,f.index-1)?.away==='ray'?League.fixture(l,f.index-1):League.fixture(l,f.index-2);
