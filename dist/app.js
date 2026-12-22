@@ -2,6 +2,7 @@
 const yardPreview=typeof location!=='undefined'&&typeof location.search==='string'&&/(?:^|[?&])intro=1(?:&|$)/.test(location.search);
 const awayTrial=yardPreview&&/(?:^|[?&])scene=away-prep(?:&|$)/.test(location.search);
 const citySponsorPreview=yardPreview&&/(?:^|[?&])scene=city-sponsor(?:&|$)/.test(location.search);
+const cityAttackPreview=yardPreview&&/(?:^|[?&])scene=city-attack(?:&|$)/.test(location.search);
 const cityFestivalPreview=yardPreview&&/(?:^|[?&])scene=city-festival(?:&|$)/.test(location.search);
 const rebuildPreview=yardPreview&&/(?:^|[?&])scene=rebuild(?:&|$)/.test(location.search);
 const openingPreview=yardPreview&&/(?:^|[?&])scene=opening(?:&|$)/.test(location.search);
@@ -13,11 +14,12 @@ const derbyReadPreview=derbyPreview&&/(?:^|[?&])demo=read-pass(?:&|$)/.test(loca
 const derbyOutletPreview=derbyPreview&&/(?:^|[?&])demo=outlet(?:&|$)/.test(location.search);
 const derbyOutletFriend=derbyOutletPreview&&/(?:^|[?&])friend=leo(?:&|$)/.test(location.search)?'leo':'ren';
 let openingPreviewSave=null,readPassStart=null,readPassPrevious=null,readPassArchive=[],outletDemoStart=null,outletDemoPrevious=null;
+let cityAttackStart=null,cityAttackPrevious=null;
 const trialDerbyScores=new Map();
 const temporaryOpeningStore={getItem:()=>openingPreviewSave,setItem:(key,raw)=>{openingPreviewSave=raw;}};
-const careerStorage=()=>openingPreview||derbyPreview||yardTrainingPreview||yardDuoPreview||rebuildPreview||cityFestivalPreview||citySponsorPreview||awayTrial?temporaryOpeningStore:yardPreview?sessionStorage:localStorage;
+const careerStorage=()=>openingPreview||derbyPreview||yardTrainingPreview||yardDuoPreview||rebuildPreview||cityFestivalPreview||citySponsorPreview||cityAttackPreview||awayTrial?temporaryOpeningStore:yardPreview?sessionStorage:localStorage;
 const F=Football,$=s=>document.querySelector(s),root=$('#root'),tabs=$('#tabs'),rows=ROSTER,key=yardPreview?'rising-stars-prologue-preview-v1':'rising-stars-v1',palette=['#f3c679','#82dccc','#caa5fb','#f39e82','#9fc5ff'];
-let s,tab=rebuildPreview||cityFestivalPreview||citySponsorPreview||awayTrial?'league':'career',d=null,msgId,scene=null,movePin='home',lineSlot=null,offerId=null,marketRole='all',academyTab='training',candidate=null,trialReview=-1,chapterId=null,baseQuote=null,reportId=null;
+let s,tab=rebuildPreview||cityFestivalPreview||citySponsorPreview||cityAttackPreview||awayTrial?'league':'career',d=null,msgId,scene=null,movePin='home',lineSlot=null,offerId=null,marketRole='all',academyTab='training',candidate=null,trialReview=-1,chapterId=null,baseQuote=null,reportId=null;
 function replayDrawExample(trial){
  const m=Story.yardDuoMatch(trial,rows,1);
  if(!m)return false;
@@ -44,7 +46,7 @@ function freshCareer(derbyRole='forward'){
   trial.day=League.next(trial).day;
   const hero=Story.hero(trial);hero.energy=76;hero.focus=70;return trial;
  }
- if(cityFestivalPreview||citySponsorPreview){
+ if(cityFestivalPreview||citySponsorPreview||cityAttackPreview){
   delete trial.campaign.solo;
   delete trial.campaign.yardSettings;
   League.ensure(trial);
@@ -55,7 +57,7 @@ function freshCareer(derbyRole='forward'){
    if(!f||!road('street',f.districtKey,[0,2]))return newStory();
   }
   if(!road('street','D-TRY',[1,0])||!Story.cityDecision(trial,'borrow'))return newStory();
-  if(citySponsorPreview){trial.day=League.next(trial).day;return trial;}
+  if(citySponsorPreview||cityAttackPreview){trial.day=League.next(trial).day;return trial;}
   if(!Story.enterCityFestival(trial))return newStory();
   const first=League.next(trial),sample={fixture:first.key,matchId:'demo-festival-first-tour',phase:'FINISHED',score:[1,1],weather:first.weather,storyCity:true};
   trial.day=first.day;
@@ -92,7 +94,7 @@ let careerRaw=null;
 try{careerRaw=careerStorage().getItem(key)??null;const q=JSON.parse(careerRaw);if(q?.v===1&&q.p?.length===11)s=q}catch(_){}s??=freshCareer();Story.prepareRoadIntro(s);
 if(yardPreview){
  const back=$('#yard-preview-return');
- if(back){back.href=location.pathname==='/play-current'?'/play-current':'/';if(derbyPreview)back.textContent='Пробное дерби · к своей карьере';if(yardTrainingPreview)back.textContent='Пробная тренировка · к своей карьере';if(yardDuoPreview)back.textContent=yardDrawPreview?'Две дороги после 0:0 · к своей карьере':'Пробный матч 2×2 · к своей карьере';if(rebuildPreview)back.textContent='Пробный сезон · к своей карьере';if(cityFestivalPreview)back.textContent='Пробное событие · к своей карьере';if(citySponsorPreview)back.textContent='Пробный договор · к своей карьере';if(awayTrial)back.textContent='Пробный выезд · к своей карьере';back.hidden=false;}
+ if(back){back.href=location.pathname==='/play-current'?'/play-current':'/';if(derbyPreview)back.textContent='Пробное дерби · к своей карьере';if(yardTrainingPreview)back.textContent='Пробная тренировка · к своей карьере';if(yardDuoPreview)back.textContent=yardDrawPreview?'Две дороги после 0:0 · к своей карьере':'Пробный матч 2×2 · к своей карьере';if(rebuildPreview)back.textContent='Пробный сезон · к своей карьере';if(cityFestivalPreview)back.textContent='Пробное событие · к своей карьере';if(citySponsorPreview)back.textContent='Пробный договор · к своей карьере';if(cityAttackPreview)back.textContent='Пробная атака · к своей карьере';if(awayTrial)back.textContent='Пробный выезд · к своей карьере';back.hidden=false;}
  const online=tabs.querySelector('[data-tab="duel"]');if(online)online.hidden=true;
 }
 const rk={GK:'ВР',DF:'ЗЩ',MF:'ПЗ',FW:'НП'},sn={shot:'Удар',pass:'Пас',dribble:'Дриблинг',tackle:'Отбор',hold:'Контроль',save:'Сейв',pace:'Скорость',endurance:'Выносливость',composure:'Самообладание',focus:'Концентрация'};
@@ -2495,6 +2497,26 @@ function retryOutletDemo(p,g){
  if(!matchWrite()){p.g=g;return false;}
  outletDemoPrevious=receipt;openMatch(p);$('#turn-canvas')?.focus({preventScroll:true});return true;
 }
+function retryCityAttack(p,g){
+ if(!cityAttackPreview||!cityAttackStart||g?.phase!=='choose'||g.round!==1||
+    cityAttackStart.m.matchId!==g.m.matchId||MatchSave.read(s)!==p||p.settled||p.g!==g)return false;
+ const row=g.timeline?.at(-1);if(!row?.our)return false;
+ const receipt=Tactical.cityApproachReceipt(row);
+ if(!MatchSave.update(s,structuredClone(cityAttackStart)))return false;
+ if(!matchWrite()){p.g=g;return false;}
+ cityAttackPrevious={label:row.our.label,result:row.our.result,remaining:receipt?.afterReply??null,outcomeKnown:!!receipt};
+ openMatch(p);$('#turn-canvas')?.focus({preventScroll:true});return true;
+}
+function stageCityAttack(kickoff){
+ if(!kickoff?.m?.storyCity||!kickoff.m.official||kickoff.m.fixture!=='L1-R1')return false;
+ const m=kickoff.m,hero=F.get(m,'P09'),partner=F.get(m,'P10');
+ if(!hero||!partner)return false;
+ kickoff.restart=null;
+ Object.assign(hero,{x:40,y:34,spent:0,energy:100});Object.assign(partner,{x:55,y:31,spent:0,energy:100});
+ for(const p of m.players.filter(x=>x.team===1))Object.assign(p,{x:p.role==='GK'?101:79,y:p.role==='GK'?34:8+p.number*2});
+ m.owner=m.control=hero.id;m.ball={x:hero.x,y:hero.y,vx:0,vy:0};
+ return !!Tactical.cityAttackApproach(kickoff)?.target;
+}
 function openMatch(p,locked=false){
  // A reload between the final whistle and the reward has the same gate.
  if(!locked&&p.g.phase==='end'&&!p.settled&&typeof navigator!=='undefined'&&navigator.locks?.request)
@@ -2502,6 +2524,8 @@ function openMatch(p,locked=false){
  tab=p.kind==='network'?'club-network':p.kind==='community'?'city':p.kind==='cup'?'cup':(p.kind==='league'||p.kind==='world')?'league':'career';
  document.body.classList.add('in-turn');
  TurnView.shell(root,p.g.m,{restore:p.g,short:p.kind==='short',presentation:Presentation.read(s),
+  cityAttackPrevious,
+  retryCityAttack:cityAttackPreview&&cityAttackStart?.m.matchId===p.g.m.matchId?g=>retryCityAttack(p,g):null,
   previousReadPass:derbyReadPreview&&readPassPrevious?.matchId===p.g.m.matchId?readPassPrevious:null,
   readPassArchive:derbyReadPreview&&p.g.readPassDemo===true?readPassArchive.slice():[],
   retryReadPass:derbyReadPreview&&p.g.readPassDemo===true?g=>retryReadPassMatch(p,g):null,
@@ -2574,7 +2598,7 @@ function startYardDuo(rematch){
 function start(first=false,fixture=null,cup=false,road=null){
  if(TurnView.active())return;const block=drillLeaveBlock(d);if(block){toast(block);return;}d=null;scene=null;const existing=MatchSave.read(s);if(existing){openMatch(existing);return;}
  const matchNumber=++s.nextMatch;
- const seed=awayTrial&&fixture?.key==='L3-R4'&&!cup?22998:(derbyPreview||yardDrawPreview)&&road?.id==='yard'?425217:(Date.now()^Math.imul(matchNumber,2654435761))>>>0;
+ const seed=cityAttackPreview&&fixture?.key==='L1-R1'&&!cup?91:awayTrial&&fixture?.key==='L3-R4'&&!cup?22998:(derbyPreview||yardDrawPreview)&&road?.id==='yard'?425217:(Date.now()^Math.imul(matchNumber,2654435761))>>>0;
  const opponent=road?League.club(road.club):fixture?.opponent,arena=road?.arena||fixture?.arena||(s.day%2?'aurora':'port');
  const m=F.match({...s,weather:road?roadWeather(s.day,road):fixture?.weather??F.forecastWeather(s.day,arena)},opponent?League.opponentRows(rows,opponent):rows,seed);
  if(!first)m.rivalPlan=officialRivalTactic(opponent);
@@ -2601,6 +2625,7 @@ function start(first=false,fixture=null,cup=false,road=null){
  if(m.storyCity===true&&m.official===true)kickoff.shotAimRules=2;
  if(road?.id==='yard'&&!yardPreview&&!derbyPreview)m.yardRoleReward=1;
  if(road?.id==='yard'){kickoff.yardPatternRules=3;kickoff.shotAimRules=1;const ball=Story.yardMatchBall(s);if(ball)kickoff.yardBall=ball;const outlet=Story.yardSupport(s);if(outlet)kickoff.yardOutlet=outlet.id;const finish=Story.yardFinishDrill(s);if(finish)kickoff.yardFinish=finish.id;}
+ if(cityAttackPreview&&stageCityAttack(kickoff)){cityAttackStart=structuredClone(kickoff);cityAttackPrevious=null;}
  if(road?.id==='yard'&&Object.hasOwn(Story.invites,s.campaign.solo?.invite??'')){
   const partner=Story.invites[s.campaign.solo.invite].player;
   Tactical.stageYardPartner(kickoff,partner);
@@ -4764,4 +4789,6 @@ document.addEventListener('visibilitychange',()=>{
 addEventListener('orientationchange',()=>interruptTraining(true));
 function frame(now){if(d?.interrupted){requestAnimationFrame(frame);return;}if(d?.k==='strengthlab')strengthFrame(now);else if(d?.k==='pacelab')paceFrame(now);else if(d?.k==='sprintlab')sprintFrame(now);else if(d?.k==='powerlab')powerFrame(now);else if(d?.k==='catchlab')catchFrame(now);else if(d?.k==='rhythm')rhythmTick(now);else if(d?.k==='signal')signalTick(now);else if(d?.k==='penlab')penFrame(now);else if(d)drawDrill(now);requestAnimationFrame(frame)}
 if(typeof navigator!=='undefined')navigator.serviceWorker?.addEventListener('controllerchange',()=>refreshOfflineStatus());
-Squad.ensure(s);League.ensure(s);save();render();requestAnimationFrame(frame);
+Squad.ensure(s);League.ensure(s);save();render();
+if(cityAttackPreview){const f=League.next(s);if(f?.key==='L1-R1')start(false,f);}
+requestAnimationFrame(frame);

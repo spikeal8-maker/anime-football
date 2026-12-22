@@ -1747,6 +1747,18 @@ function readPassExtras(g){
  const history=previous?'<details class="yard-match-cue"><summary>Прошлая попытка</summary><p>'+buttonText(previous)+'</p></details>':'';
  return retry||receipt||history||older?'<div class="read-pass-tools">'+retry+receipt+history+older+'</div>':'';
 }
+function cityAttackTrialTools(g){
+ if(!R?.opts?.retryCityAttack||R.manual||R.review||g.phase!=='choose'||![0,1].includes(g.round))return '';
+ const last=R.opts.cityAttackPrevious;
+ const fmt=v=>typeof v==='number'?Number(v.toFixed(1)).toLocaleString('ru-RU')+' м до ворот':null;
+ const describe=(prefix,v)=>v?.label?'<p>'+buttonText(prefix+v.label+' · '+v.result+(v.outcomeKnown?' · '+(fmt(v.remaining)??'атака прервана'):''))+'</p>':'';
+ const row=g.round===1?g.timeline?.at(-1):null,q=T.cityApproachReceipt(row);
+ return '<div class="read-pass-tools" data-city-attack-trial>'+
+  (g.round===0?'<p class="yard-match-cue"><b>Пробная атака.</b> Подойди к воротам с мячом или выбери адресата и отдай пас. Карьера не меняется.</p>':
+      button('retryCityAttack','Вернуться к той же позиции','quiet'))+
+  (last?'<div class="read-pass-result" role="status" aria-label="Сравнение атаки">'+describe('Прошлый ход: ',last)+
+   (row?describe('Текущий ход: ',{...row.our,remaining:q?.afterReply??null,outcomeKnown:!!q}):'')+'</div>':'')+'</div>';
+}
 function outletDemoExtras(g){
  if(!R?.opts?.retryOutlet||R.manual||R.review||g.phase!=='choose'||![0,1].includes(g.round))return '';
  const last=R.opts.previousOutlet;
@@ -1998,7 +2010,7 @@ function ui(){
  const noteScroll=quickDock?P.querySelector('.match-action-details')?.scrollTop:0;
  P.innerHTML=(quickDock?'<div class="match-action-dock">':'')+actionScore(g,clock)+(R.playError?'<p role="alert">Ход не сохранился. Можно повторить действие.</p>':'')+restartDisplay(g.restart)+toolbar+directions+(restartAims?'<div class="match-restart-aims">'+shotButtons+'</div>':'')+
   '<div class="turn-live-actions">'+(R.picker?'<section class="turn-picker" aria-label="'+pickText+'"><h3>'+(R.nearby?'Игроки рядом':pickText)+'</h3>'+(R.nearby?'<p class="muted">'+(R.nearby.length===1?'Этому игроку сейчас нельзя отдать пас.'+(alternative?' Можешь выбрать другого здесь.':''):'Точки пересеклись. Выбери игрока по номеру и имени.')+'</p>':'')+targetFilters+'<div class="turn-player-grid">'+(list||'<p class="muted">Открытых адресатов нет. Посмотри все варианты.</p>')+'</div>'+(R.nearby?button('allTargets','Показать всех','quiet'):'')+'</section>': aimedStrike?derbyAimDock(shotAimButtons,command(aimedStrike,0),shotHint,R.aimError):'<div id="match-command-list" class="turn-buttons match-command-grid'+(R.moreActions?' match-variants':'')+'">'+
-   R.visibleMoves.map(command).join('')+'</div>')+'</div>'+(quickDock?'</div><div class="match-action-details" role="region" aria-label="Подсказки к ходу" tabindex="0">':'')+matchObjectives+readCue+(!R.picker&&!aimedStrike?yardRoleCallout(g,personal,R.previousReplay)+readPassExtras(g)+outletDemoExtras(g):'')+
+   R.visibleMoves.map(command).join('')+'</div>')+'</div>'+(quickDock?'</div><div class="match-action-details" role="region" aria-label="Подсказки к ходу" tabindex="0">':'')+matchObjectives+readCue+(!R.picker&&!aimedStrike?yardRoleCallout(g,personal,R.previousReplay)+readPassExtras(g)+outletDemoExtras(g)+cityAttackTrialTools(g):'')+
   (!aimedStrike&&!variants&&!restartAims&&shotButtons?'<div class="match-aim-strip">'+shotButtons+'</div>':'')+(aimedStrike?'':shotHint)+distanceHint+(!R.picker&&!variants&&!aimedStrike?cityApproachFollowup(g)+cityAttackCue(g,act):'')+
   (g.restart||R.picker||R.moreActions||aimedStrike?'':'<p class="match-keys" aria-label="Горячие клавиши"><kbd>Q</kbd> '+(attacking?'адресат':'защитник')+(quick.some(x=>quickShortcut(x)==='E')?' · <kbd>E</kbd> '+(quick.some(x=>passKeyReady(g,x))?'пас':'выбрать адресата'):'')+(quick.some(x=>quickShortcut(x)==='R')?' · <kbd>R</kbd> удар':'')+(g.plan?' · <kbd>Пробел</kbd> движение':'')+'</p>')+
 
@@ -2299,6 +2311,7 @@ function action(value){
  }
  const receipt=R.host?.querySelector('.turn-receipt');if(receipt?.open)receipt.open=false;
  if(R.review){if(value==='reviewStop'||value==='menu')stopReview();else reviewControl(value);return;}
+ if(value==='retryCityAttack'){if(!R.manual&&g.round===1&&g.phase==='choose')R.opts.retryCityAttack?.(g);return;}
  if(value==='retryOutlet'){if(!R.manual&&g.round===1&&g.phase==='choose')R.opts.retryOutlet?.(g);return;}
  if(value==='retryReadPass'){if(!R.manual&&g.readPassDemo===true&&g.round===3&&['choose','half'].includes(g.phase))R.opts.retryReadPass?.(g);return;}
  if(value==='reviewLast'||value==='reviewSlow'){startReview(value==='reviewSlow');return;}
