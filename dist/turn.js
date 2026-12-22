@@ -655,6 +655,24 @@ function attackDistance(g){
  const metres=dist(a,{x:attackX(g.m,a),y:34});
  return metres>openPlayShotRange?{metres,needed:metres-openPlayShotRange}:null;
 }
+function cityAttackApproach(g,choices){
+ if(g?.m?.storyCity!==true||g.m?.official!==true||g.round>=5||g.target)return null;
+ const reading=attackDistance(g);
+ if(!reading)return null;
+ const a=active(g),goal={x:attackX(g.m,a),y:34};
+ const run=(choices??opts(g)).find(x=>x.id==='run'&&!x.tired&&x.dst);
+ const movement=run&&dist(run.dst,goal)+.5<reading.metres?{gain:reading.metres-dist(run.dst,goal),chance:run.p}:null;
+ // A ground pass reference must be the same eligible command the recipient gets once selected.
+ const links=receivers(g).flatMap(r=>{
+  const p=get(g.m,r.id);
+  if(!p||g.target===p.id||p.role==='GK')return [];
+  const option=r.options.find(x=>x.id==='pass'&&!x.offside&&!x.returnFlag&&(x.blocks??r.route)===0&&canAffordAction(g,x)&&x.p>=.64);
+  if(!option)return [];
+  const remaining=dist(option.landing??p,goal),gain=reading.metres-remaining;
+  return gain>=4?[{id:p.id,name:p.name,number:p.number,gain,chance:option.p,remaining}]:[];
+ }).sort((a,b)=>a.remaining-b.remaining||b.chance-a.chance||a.id.localeCompare(b.id));
+ return links.length||movement?{distance:reading.metres,needed:reading.needed,movement,target:links[0]??null}:null;
+}
 function shotLane(g,id,options=opts(g)){
  if(g.phase!=='choose'||own(g)?.team!==0)return null;
  const o=options.find(q=>q.id===id&&!q.tired&&q.parts);
@@ -1293,5 +1311,5 @@ function half(g){
  }
  return flip(g,2,1)
 }
-return {create,bootStride,yardCaptainSupport,districtYardSupport,districtHoldComparison,plan,movePadOpen,setMovePad,nudgePlan,clearPlan,target,clearTarget,opts,movementAlternatives,anchorPreview,actionEnergy,attackDistance,shotAimValue,setShotAim,shotAimChoices,shotLane,defendingShotChoices,explainOption,canAffordAction,learnedAvailability,receivers,receiverChoices,stageYardPartner,suggestYardPartner,passingGuide,yardOutletPassChance,yardOpenedReceiver,directPassLane,openPassFilter,setOpenPassFilter,fogView,windPreview,receivingPreview,availableReceiver,commit,complete,resumeStorm,half,halftimeEnergy,halftimeFitness,halftimeRoleSkill,snap,active,own,restartInfo,fieldStepLabel,auditionWindow,speed,minutes,shooter,firstKickerOptions,chooseFirstKicker,shootoutPreview,seriesStake,kickout};
+return {create,bootStride,yardCaptainSupport,districtYardSupport,districtHoldComparison,plan,movePadOpen,setMovePad,nudgePlan,clearPlan,target,clearTarget,opts,movementAlternatives,anchorPreview,actionEnergy,attackDistance,cityAttackApproach,shotAimValue,setShotAim,shotAimChoices,shotLane,defendingShotChoices,explainOption,canAffordAction,learnedAvailability,receivers,receiverChoices,stageYardPartner,suggestYardPartner,passingGuide,yardOutletPassChance,yardOpenedReceiver,directPassLane,openPassFilter,setOpenPassFilter,fogView,windPreview,receivingPreview,availableReceiver,commit,complete,resumeStorm,half,halftimeEnergy,halftimeFitness,halftimeRoleSkill,snap,active,own,restartInfo,fieldStepLabel,auditionWindow,speed,minutes,shooter,firstKickerOptions,chooseFirstKicker,shootoutPreview,seriesStake,kickout};
 });
