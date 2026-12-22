@@ -645,6 +645,24 @@ function yardMeetCard(){
   '</b><small>Твои силы: '+fmtDelta(x.energy)+' · концентрация новичка: '+fmtDelta(x.focus)+'</small></span></button>').join('')+
   '</div><small>Влияет только на дерби. Можно ничего не менять.</small></details>';
 }
+function buildYardDuoKickoff(state,seed,rematch=false){
+ const match=Story.yardDuoMatch(state,rows,seed,rematch);
+ return match?Tactical.create(match,{short:true,windFlight:1,groundRoll:1,defensiveHandoffRules:2}):null;
+}
+function yardDuoOpeningRead(state){
+ const shape=Story.yardDuoShape(state);
+ if(!shape||MatchSave.read(state))return null;
+ const g=buildYardDuoKickoff(state,2);
+ const to=g?.m.players.find(p=>p.team===0&&p.id!=='P09');
+ if(!to||g.m.owner!=='P09'||!Tactical.target(g,to.id))return null;
+ const options=Tactical.opts(g);
+ const offer=id=>{
+  const q=options.find(x=>x.id===id&&x.to===to.id);
+  return q&&Number.isFinite(q.p)&&!q.offside&&!q.tired&&!q.returnFlag?Math.round(q.p*100):null;
+ };
+ const hero=F.get(g.m,'P09');
+ return {feet:offer('pass'),lead:offer('through'),hero:{x:hero.x,y:hero.y}};
+}
 function duoGoalGrowth(q){
  if(!q?.growth)return '';
  const g=q.growth,name=g.kind==='link'?'Сыгранность с товарищем':'Уверенность героя';
@@ -1028,7 +1046,7 @@ function career(){
   const result=Story.yardDuoResult(s),friend=Story.invites[s.campaign.solo.invite];
   const ball=Story.yardDuoBall(s);
   const wish=Story.yardDuoGoal(s),wishNote=wish?'<p class="road-choice-receipt" data-duo-goal-result><b>'+reportEscape(wish.label)+':</b> '+(wish.done?(wish.id==='team'?reportEscape(wish.friend)+' принял пас':'Ты забил')+' на '+wish.minute+'′.':'Не получилось в первом матче. Дерби всё равно впереди.')+' '+duoGoalGrowth(wish)+'</p>':'';
-  root.innerHTML=drawTrialBanner()+openingRoadMarker(roadState,Story.careerProgression(s))+YardPrologue.duo(friend.name,Story.heroAlias(s),result,result?Story.duoPlans[result.kind]:null,F.forecastWeather(s.day,'garden'),Presentation.read(s).weatherFX,yardDuoPreview,Story.yardDuoIntention(s),Story.yardDuoChoices(result),Story.yardDuoShape(s),ball,Story.hero(s)?.energy)+wishNote+shop;mountPracticeArt();return;
+  root.innerHTML=drawTrialBanner()+openingRoadMarker(roadState,Story.careerProgression(s))+YardPrologue.duo(friend.name,Story.heroAlias(s),result,result?Story.duoPlans[result.kind]:null,F.forecastWeather(s.day,'garden'),Presentation.read(s).weatherFX,yardDuoPreview,Story.yardDuoIntention(s),Story.yardDuoChoices(result),Story.yardDuoShape(s),ball,Story.hero(s)?.energy,yardDuoOpeningRead(s))+wishNote+shop;mountPracticeArt();return;
  }
  if(!waiting&&roadState==='yard'&&roadPlay){
   const y=s.campaign.yardSettings,weather=roadWeather(s.day,roadPlay);
@@ -2872,8 +2890,7 @@ function stageYardOutletDemo(kickoff){
 function startYardDuo(rematch){
  if(TurnView.active()||MatchSave.read(s))return false;
  const next=structuredClone(s),number=++next.nextMatch,seed=(Date.now()^Math.imul(number,2654435761))>>>0;
- const m=Story.yardDuoMatch(next,rows,seed,rematch);if(!m)return false;
- const g=Tactical.create(m,{short:true,windFlight:1,groundRoll:1,defensiveHandoffRules:2});
+ const g=buildYardDuoKickoff(next,seed,rematch);if(!g)return false;
  const pending=MatchSave.begin(next,g,'short');if(!pending||!save(next)){toast('Не удалось сохранить начало матча. Попробуй ещё раз.');return false;}
  s=next;openMatch(pending);return true;
 }

@@ -1109,3 +1109,38 @@ test('Opening pitch allows direct targets and scoped numeric shortcuts without a
  assert.equal(key('1',true),true);assert.equal(run('Story.openingBallReturn(s).selected'),'partner');
  assert.equal(run('openingStep'),1);
 });
+
+test('First yard 2x2 preview quotes the actual first move for the chosen shape without granting a goal',()=>{
+ const vm=require('node:vm'),bundle=fs.readFileSync('dist/index.html','utf8'),nodes=new Map();
+ const node=id=>{if(!nodes.has(id))nodes.set(id,{innerHTML:'',textContent:'',children:[],addEventListener(){},querySelector(){return null},focus(){}});return nodes.get(id)};
+ let outside=0;const blocked=()=>{outside++;throw Error('preview touched real storage')};
+ let instant=0;
+ const c=vm.createContext({Date:class extends Date{static now(){return instant;}},document:{querySelector:node,body:{classList:{add(){},remove(){}}},addEventListener(){}},
+  location:{search:'?intro=1&scene=yard-duo&motive=team',pathname:'/'},localStorage:{getItem:blocked,setItem:blocked},sessionStorage:{getItem:blocked,setItem:blocked},
+  structuredClone,addEventListener(){},requestAnimationFrame(){},setTimeout(){},clearTimeout(){}});
+ c.window=c;for(const m of bundle.matchAll(/<script>([\s\S]*?)<\/script>/g))vm.runInContext(m[1],c);
+ const run=code=>vm.runInContext(code,c),screen=()=>node('#root').innerHTML;
+ run('TurnView.shell=(_host,_match,controls)=>globalThis.matchUI=controls;');
+ assert.match(screen(),/Если начинаешь с мячом[^]+Пас в ноги[^]+Шансы только для начальной позиции/);
+ const first=run('JSON.stringify(yardDuoOpeningRead(s))'),coins=run('s.coins');
+ run("act('yardDuoShape:wide')");
+ const shown=run('JSON.stringify(yardDuoOpeningRead(s))');
+ assert.notEqual(first,shown);
+ assert.equal(run('s.coins'),coins);assert.equal(run('s.campaign.yardDuo.games.length'),0);
+ assert.match(screen(),/yardDuoShape:wide" aria-pressed="true"/);
+ assert.notEqual(run("buildYardDuoKickoff(s,3).m.owner"),'P09');
+ instant=(Math.imul(run('s.nextMatch')+1,2654435761)^2)>>>0;
+ run("act('yardDuoMatch')");
+ assert.equal(run('matchUI.restore.m.owner'),'P09');
+ assert.equal(run('matchUI.restore.m.score.join(":")'),'0:0');
+ const fromMatch=run(`(()=>{const g=matchUI.restore,to=F.get(g.m,'P10');
+  if(!Tactical.target(g,to.id))return null;
+  const list=Tactical.opts(g),read=id=>{const x=list.find(q=>q.id===id&&q.to===to.id);
+   return x&&Number.isFinite(x.p)&&!x.offside&&!x.tired&&!x.returnFlag?Math.round(x.p*100):null;};
+  const hero=F.get(g.m,'P09');return JSON.stringify({feet:read('pass'),lead:read('through'),hero:{x:hero.x,y:hero.y}});})()`);
+ assert.equal(fromMatch,shown);
+ assert(run("Tactical.commit(matchUI.restore,matchUI.restore.serial,'pass','P10')"));
+ assert(run('Tactical.complete(matchUI.restore)'));
+ assert.equal(run('matchUI.restore.timeline.length'),1);
+ assert.equal(outside,0);
+});

@@ -2398,3 +2398,5 @@ body:has(#root>.story-opening):not(:has(#yard-mobile-nav[aria-expanded=true]))>#
  .story-opening .opening-cinematic-tools :is(.story-opening-sound,.story-opening-quiet){font-size:.75rem;padding-inline:5px}
  .story-opening .opening-return-controls .story-opening-controls button{min-height:44px;font-size:.81rem}
 }
+
+.duo-opening-read{margin:0 0 .45rem;padding:.4rem .55rem;border-inline-start:2px solid #efcd87;color:#e3ead6;font-size:.81rem}.duo-opening-read small{display:block;color:#b9c9b5}
