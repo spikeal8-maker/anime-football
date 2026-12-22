@@ -62,7 +62,7 @@
   const purchase={day:s.day,before:s.coins,after:q.after,price:q.price,openingBudget:q.budget};
   const next={version:1,id,season:1,level:0,budget:q.budget,players,lineup:players.slice(0,11).map(x=>x.id),schedule:calendar(id,1,0,s.day),results:[],plan:'balanced',purchase};
   if(F.postCoins(s,-q.price,'Покупка клуба «'+q.name+'»','career')!==-q.price)return false;
-  s.clubNetwork=next;F.log(s,'Клуб «'+q.name+'» теперь в управлении Алекса.');return true;
+  s.clubNetwork=next;F.log(s,'Клуб «'+q.name+'» теперь под твоим управлением.');return true;
  }
  function state(s){const c=s.clubNetwork;return c?.version===1&&Object.hasOwn(offers,c.id)?c:null;}
  function saleQuote(s){

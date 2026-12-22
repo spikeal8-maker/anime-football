@@ -1696,6 +1696,26 @@ function clubRunwayCard(q){
     ' <small>Остаток после тура: при поражениях '+cash(q.base.rows[i].after)+' · при ничьих '+cash(q.draw.rows[i].after)+'.</small>')+'</li>').join('')+'</ol>'+
   (q.clinic?'<p>Если сейчас купить одно занятие за '+q.clinic.cost+' ◈, остаток при поражениях составит '+cash(q.clinic.after)+' вместо '+cash(q.base.after)+'. Баланс пока не изменён.</p>':'')+'</details>';
 }
+function clubDebutGuide(c,offer,f,lineupStatus,pending){
+ if(ClubNetwork.season(c)!==1||!ClubNetwork.purchaseReceipt(s)||c.results.length>1)return '';
+ const heading='<section class="panel club-debut-guide" aria-labelledby="club-debut-title"><div class="eyebrow">После мирового финала</div><h2 id="club-debut-title" tabindex="-1">';
+ if(!c.results.length&&f?.round===1){
+  const price=ClubNetwork.wages(c),wait=s.day<f.day;
+  const action=pending?'':wait?btn('advance','Следующий день','primary'):
+   lineupStatus!=='ready'?'<p>Собери 11 разных игроков на своих позициях.</p>':c.budget<price?'<p>Не хватает монет на выплаты. Внизу можно проверить перевод из первого клуба.</p>':
+   btn('networkKickoff:'+f.key,'Играть первый матч','primary')+btn('networkPlay:'+f.key,'Доверить матч тренеру','quiet');
+  return heading+'Дебют «'+reportEscape(offer.name)+'»</h2><p>'+reportEscape(f.op)+' · '+(f.home?'дома':'в гостях')+' · день '+f.day+'.</p>'+
+   '<p>Касса: <b>'+c.budget+' ◈</b> · выплаты за матч: '+price+' ◈. Бюджет Атлетик Рэй отдельно.</p>'+(action?'<div class="actions">'+action+'</div>':'')+'</section>';
+ }
+ const first=c.results[0],source=c.schedule[0],money=ClubNetwork.roundBudget(first);
+ if(!first||first.round!==1||first.key!==source?.key||!money||!['played','simulated'].includes(first.mode))return '';
+ const r=first.mode==='played'?MatchReport.find(s,first.matchId):null;
+ const review=r?.networkKey===first.key&&r.kind==='network'?btn('openClubRoundReport','Разобрать дебют','quiet'):'';
+ return heading+'Первый результат «'+reportEscape(offer.name)+'»</h2>'+
+  '<p><b>'+first.score.join(':')+'</b> против «'+reportEscape(source.op)+'» · '+(first.mode==='played'?'сыграно вручную':'тренер провёл матч')+'.</p>'+
+  '<p>Касса: '+money.before+' ◈'+(money.support?' + '+money.support+' ◈ перевод':'')+(money.training?' − '+money.training+' ◈ тренировка':'')+
+  ' + '+money.income+' ◈ доход − '+money.wage+' ◈ выплаты = <b>'+money.after+' ◈</b>.</p>'+review+'</section>';
+}
 function networkPage(){
  const c=ClubNetwork.state(s),pending=MatchSave.read(s);
  const heading='<div class="subhead"><h1 id="club-network-title" tabindex="-1">Управление клубами</h1>'+btn('openLeague','К чемпионату Атлетик Рэй','quiet')+'</div>'+
@@ -1788,17 +1808,17 @@ function networkPage(){
  const networkSubs=Array.isArray(last?.changes)&&last.changes.length?
   '<p>Замены в перерыве: '+last.changes.map(q=>reportEscape(q.out)+' → '+reportEscape(q.in)).join(' · ')+'.</p>':'';
  const exact=last?.mode==='played'?MatchReport.find(s,last.matchId):null;
- const matchReview=exact?.kind==='network'&&exact.networkKey===last.key?btn('openClubRoundReport','Протокол ручного матча','quiet'):'';
+ const matchReview=exact?.kind==='network'&&exact.networkKey===last.key&&!(n===1&&c.results.length===1&&ClubNetwork.purchaseReceipt(s))?btn('openClubRoundReport','Протокол ручного матча','quiet'):'';
  const result=last?clubRoundSummary(last,c.schedule.find(x=>x.key===last.key))+ '<p>Доход +'+reportEscape(last.income)+' ◈ · выплаты −'+reportEscape(last.wage)+' ◈</p>'+networkTactic+networkSubs+matchReview:'';
  const honours=ClubNetwork.honours(s);
  const achievements=honours?.seasons?'<details class="form-details"><summary>Достижения клуба</summary><p>Сезонов в истории: '+honours.seasons+' · Повышений: '+honours.promotions+' · Национальных титулов: '+honours.titles+'.</p>'+
   (honours.lastTitle?'<p>Последний национальный титул: сезон '+honours.lastTitle+'.</p>':'')+
   (honours.lastPromotion?'<p>Последнее повышение: сезон '+honours.lastPromotion+'.</p>':'')+
   (honours.partial?'<p class="muted">Считаются только сезоны с сохранённым итогом.</p>':'')+'</details>':'';
- const purchase=ClubNetwork.purchaseReceipt(s);
+ const purchase=ClubNetwork.purchaseReceipt(s),debut=clubDebutGuide(c,x,f,lineupStatus,pending),debutActions=!!debut&&c.results.length===0;
  const purchaseNote=purchase?'<details class="panel form-details"><summary>Покупка клуба · день '+purchase.day+'</summary><p>Атлетик Рэй: '+purchase.before+' → '+purchase.after+' ◈ (−'+purchase.price+' ◈). Стартовый бюджет «'+reportEscape(x.name)+'»: '+purchase.openingBudget+' ◈.</p></details>':'';
- root.innerHTML=heading+soldClubStory()+clubPortfolio(League.next(s),f,s.coins,c.budget,x.name)+purchaseNote+YardPrologue.secondClubArrival(x,c,Presentation.read(s).reduce)+'<div class="season-grid"><section class="panel"><h2>'+x.name+'</h2><p>'+x.place+' · '+ClubNetwork.levels[ClubNetwork.level(c)]+' · Сезон '+n+'<br>Тренер: '+x.coach+' · '+x.pitch+'</p>'+roster+loanInfo+generations+'</section><section class="panel"><h2>Следующий матч</h2><p>Выбери состав и установку. Сыграй пошагово или доверь матч тренеру.</p>'+plan+strategy+prep+
-  (f?'<p>Тур '+f.round+'/6 · '+(f.home?'Дома':'В гостях')+' · '+f.op+' · день '+f.day+'</p>'+forecast+opponentRead+clubFinalRoundCard(s,f)+clubFixtureBudget(ClubNetwork.fixtureBudgetPreview(s))+clubRunwayCard(ClubNetwork.planningRunway(s))+support+(!pending&&!mustWait&&!sameDay&&lineupStatus==='ready'&&c.budget>=ClubNetwork.wages(c)?(btn('networkKickoff:'+f.key,'Играть матч','primary')+btn('networkPlay:'+f.key,'Симулировать тур','quiet')):'<p class="muted">'+(pending?'Сначала закончи сохранённый матч.':mustWait?'До тура нужно дождаться дня '+f.day+'.':sameDay?'Следующий тур нельзя провести в тот же день.':lineupStatus==='loan'?'Арендованный игрок сможет выйти с дня '+reportEscape(c.loan.availableFrom)+'.':lineupStatus==='invalid'?'В стартовом составе нужны 11 разных игроков на своих позициях.':'Не хватает средств на выплаты.')+'</p>')+(mustWait&&!pending?btn('advance','Следующий день','quiet'):''):verdict?'<p>Итог сезона: '+verdict.rank+'-е место.</p>'+following+rollover+mentorChoice+networkSuccessionCard()+(transition?btn('networkRoll:'+n,'Начать сезон '+transition.nextSeason,'primary'):''):'')+result+mission+table+achievements+seasonFinance+archive+
+ root.innerHTML=heading+debut+soldClubStory()+clubPortfolio(League.next(s),f,s.coins,c.budget,x.name)+purchaseNote+YardPrologue.secondClubArrival(x,c,Presentation.read(s).reduce)+'<div class="season-grid"><section class="panel"><h2>'+x.name+'</h2><p>'+x.place+' · '+ClubNetwork.levels[ClubNetwork.level(c)]+' · Сезон '+n+'<br>Тренер: '+x.coach+' · '+x.pitch+'</p>'+roster+loanInfo+generations+'</section><section class="panel"><h2>Следующий матч</h2><p>Выбери состав и установку. Сыграй пошагово или доверь матч тренеру.</p>'+plan+strategy+prep+
+  (f?'<p>Тур '+f.round+'/6 · '+(f.home?'Дома':'В гостях')+' · '+f.op+' · день '+f.day+'</p>'+forecast+opponentRead+clubFinalRoundCard(s,f)+clubFixtureBudget(ClubNetwork.fixtureBudgetPreview(s))+clubRunwayCard(ClubNetwork.planningRunway(s))+support+(debutActions?'':(!pending&&!mustWait&&!sameDay&&lineupStatus==='ready'&&c.budget>=ClubNetwork.wages(c)?(btn('networkKickoff:'+f.key,'Играть матч','primary')+btn('networkPlay:'+f.key,'Симулировать тур','quiet')):'<p class="muted">'+(pending?'Сначала закончи сохранённый матч.':mustWait?'До тура нужно дождаться дня '+f.day+'.':sameDay?'Следующий тур нельзя провести в тот же день.':lineupStatus==='loan'?'Арендованный игрок сможет выйти с дня '+reportEscape(c.loan.availableFrom)+'.':lineupStatus==='invalid'?'В стартовом составе нужны 11 разных игроков на своих позициях.':'Не хватает средств на выплаты.')+'</p>')+(mustWait&&!pending?btn('advance','Следующий день','quiet'):'')):verdict?'<p>Итог сезона: '+verdict.rank+'-е место.</p>'+following+rollover+mentorChoice+networkSuccessionCard()+(transition?btn('networkRoll:'+n,'Начать сезон '+transition.nextSeason,'primary'):''):'')+result+mission+table+achievements+seasonFinance+archive+
    '<details class="form-details"><summary>Календарь второго клуба</summary><ol>'+c.schedule.map(y=>{const r=c.results.find(z=>z.key===y.key),b=ClubNetwork.roundBudget(r);
     const label=reportEscape(y.op)+' · день '+reportEscape(y.day)+(r?' · '+r.score.join(' : '):'');
     return '<li>'+(b?'<details class="club-round-budget"><summary>'+label+'</summary>'+clubRoundSummary(r,y)+'<p>До тура '+b.before+' ◈'+(b.support?' · перевод +'+b.support+' ◈':'')+(b.training?' · занятие −'+b.training+' ◈':'')+' · доход +'+b.income+' ◈ · выплаты −'+b.wage+' ◈ · остаток '+b.after+' ◈</p></details>':label)+'</li>';
@@ -2811,6 +2831,7 @@ function openMatch(p,locked=false){
    MatchSave.clear(s,p.g.m.matchId);matchWrite();document.body.classList.remove('in-turn');
    if(coach){nav('career');$('#city-trial-heading')?.focus();}
    else if(club){networkOffer=networkLoanSelection=networkArchiveQuery=networkRecallSelection=null;nav('club-network');$('#club-network-title')?.focus();}
+   else if(done&&p.kind==='network'&&ClubNetwork.state(s)?.results.length===1){nav('club-network');$('#club-debut-title')?.focus();}
    else if(worldFinalTrial&&done&&p.kind==='world'){nav('league');$('#final-trial-title')?.focus();}
    else if(intlAwayTrial&&done&&intlTrialResults.size){nav('league');$('#intl-trial-title')?.focus();}
    else if(nationalTrial&&done&&League.nationalDebut(s)?.matchId===p.g.m.matchId){
@@ -3627,7 +3648,7 @@ if(tab==='club-network'&&['networkSalePreview','networkSaleConfirm','networkSale
 }
 if(tab==='club-network'&&['buySecond','networkPlan','networkSwap','networkPlay','networkRoll','networkLoan','networkClinic'].includes(k)&&!MatchSave.read(s)){
  const next=structuredClone(s), ok=k==='buySecond'?(v===networkOffer&&ClubNetwork.acquire(next,v)):k==='networkPlan'?ClubNetwork.selectPlan(next,v):k==='networkSwap'?ClubNetwork.swap(next,v,j):k==='networkRoll'?ClubNetwork.roll(next,+v):k==='networkLoan'?(v===networkLoanSelection&&ClubNetwork.loanPlayer(next,v)):k==='networkClinic'?ClubNetwork.trainYoung(next,v,j):ClubNetwork.play(next,v);
- if(ok){if(save(next)){s=next;networkOffer=networkLoanSelection=null;render();if(k==='networkLoan')$('#network-loan-summary')?.focus();}else toast('Настройка клуба не сохранилась.');}return;
+ if(ok){if(save(next)){s=next;networkOffer=networkLoanSelection=null;render();if(k==='networkLoan')$('#network-loan-summary')?.focus();if(k==='buySecond')$('#club-debut-title')?.focus();}else toast('Настройка клуба не сохранилась.');}return;
 }
 if(k==='openNationalDebutReport'&&tab==='story'&&!chapterId&&!MatchSave.read(s)){
  const report=MatchReport.nationalDebutReport(s,League.nationalDebut(s));

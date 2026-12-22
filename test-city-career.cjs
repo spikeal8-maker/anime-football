@@ -910,6 +910,36 @@ test('Public World Final starts from 0:0, plays the deciding turns, and awards o
   run("act('buySecond:harbor')");
   assert.equal(run('ClubNetwork.state(s).id'),'harbor');
   assert.equal(run('s.coins'),3650-price);
+  assert.match(screen(),/club-debut-title[^]+Дебют «Луз Норте»[^]+выплаты за матч: 78 ◈[^]+Следующий день/);
+  assert(screen().indexOf('club-debut-title')<screen().indexOf('Старт и запас'));
+  run("act('advance')");
+  assert.equal((screen().match(/data-action="networkKickoff:/g)??[]).length,1);
+  const own=run('s.coins'), opening=run('ClubNetwork.state(s).budget');
+  const debut=run('ClubNetwork.next(s).key');
+  run("globalThis.clubBeforeDebut=structuredClone(s);act('networkPlay:"+debut+"')");
+  assert.equal(run('ClubNetwork.state(s).results[0].mode'),'simulated');
+  assert.match(screen(),/Первый результат «Луз Норте»[^]+тренер провёл матч/);
+  assert.doesNotMatch(screen(),/Разобрать дебют/);
+  run("s=clubBeforeDebut;save();render();act('networkKickoff:"+debut+"')");
+  assert.equal(run('matchUI.restore.m.networkKey'),debut);
+  for(let i=0;i<80&&run('matchUI.restore.phase')!=='end';i++){
+   const phase=run('matchUI.restore.phase');
+   if(phase==='show')assert(run('Tactical.complete(matchUI.restore)'));
+   else if(phase==='half')assert(run('Tactical.half(matchUI.restore)'));
+   else if(phase==='storm')assert(run('Tactical.resumeStorm(matchUI.restore)'));
+   else assert(run("(()=>{const g=matchUI.restore,x=Tactical.opts(g).find(q=>!q.tired&&!q.offside&&!q.returnFlag);return !!x&&Tactical.commit(g,g.serial,x.id,x.to)})()"));
+   run('matchUI.store(matchUI.restore)');
+  }
+  assert.equal(run('matchUI.restore.phase'),'end');
+  const playedClub=run('matchUI.restore.m.matchId');
+  run('matchUI.done(matchUI.restore);matchUI.exit(true)');
+  assert.equal(run('s.coins'),own);
+  assert.equal(run('ClubNetwork.state(s).results[0].matchId'),playedClub);
+  assert.equal(run('ClubNetwork.state(s).results[0].before'),opening);
+  assert.equal(run('ClubNetwork.state(s).results[0].after'),run('ClubNetwork.state(s).budget'));
+  assert.match(screen(),/Первый результат «Луз Норте»[^]+сыграно вручную[^]+выплаты[^]+Разобрать дебют/);
+  run("act('openClubRoundReport')");
+  assert.equal(run('reportId'),playedClub);
   run("act('openLeague')");
  }else{
   run("act('trialWorldClubs')");assert.equal(run('tab'),'league');
