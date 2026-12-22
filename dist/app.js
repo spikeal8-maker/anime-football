@@ -889,8 +889,15 @@ function citySeasonEventCard(){
  const action=e.status==='offered'?btn('citySeasonEnter','Принять вызов','quiet'):
   e.status==='ready'?btn('citySeasonClaim','Забрать '+e.plan.reward+' ◈','primary'):
   e.status==='active'&&tab==='career'?btn('openLeague','К ближайшему туру','quiet'):'';
+ const schedule='<ol class="city-season-board">'+e.fixtures.map(f=>{
+  const r=f.state==='played'?MatchReport.leagueReport(s,s.league,s.league.results[f.index]):null;
+  const after=f.state==='played'?f.score.join(':')+' · '+(e.id==='points'?'+'+f.earned+' очк.':f.earned?'Сухой матч':'Пропустили'):
+   f.state==='missed'?'Не засчитан':'В календаре';
+  return '<li data-season-tie="'+f.key+'"><b>Тур '+f.round+' · '+reportEscape(f.opponent)+'</b><small>День '+f.day+' · '+(f.home?'дома':'в гостях')+' · '+after+'</small>'+
+   (r?.id===f.matchId&&r?btn('citySeasonReport:'+f.index,'Протокол','quiet'):'')+'</li>';
+ }).join('')+'</ol>';
  return '<section class="panel" aria-label="Событие сезона"><h2 id="city-season-event-title" tabindex="-1">'+e.plan.label+'</h2><p>'+e.plan.rule+'. Премия: '+e.plan.reward+' ◈.</p>'+
-  '<p role="status">'+progress+(e.status==='claimed'?' Премия получена.':e.status==='missed'?' Вызов завершён без премии.':'')+'</p>'+action+'</section>';
+  '<p role="status">'+progress+(e.status==='claimed'?' Премия получена.':e.status==='missed'?' Вызов завершён без премии.':'')+'</p>'+schedule+action+'</section>';
 }
 function cityFestivalCard(){
  const seasonal=citySeasonEventCard(),e=Story.cityFestival(s);
@@ -4265,6 +4272,11 @@ if(['cityFestivalEnter','cityFestivalClaim','cityFestivalLights'].includes(k)&&[
   else toast('Не удалось сохранить событие. Повтори после восстановления карьеры.');
  }
  return;
+}
+if(k==='citySeasonReport'&&['career','league'].includes(tab)&&!MatchSave.read(s)&&/^\d+$/.test(v)){
+ const g=Story.citySeasonEvent(s)?.fixtures.find(f=>f.index===Number(v)&&f.state==='played');
+ const r=g&&MatchReport.leagueReport(s,s.league,s.league.results[g.index]);
+ if(r&&r.id===g.matchId){reportId=r.id;nav('reports');$('.report-overview h1')?.focus({preventScroll:true});}return;
 }
 if(['citySeasonEnter','citySeasonClaim'].includes(k)&&['career','league'].includes(tab)&&!MatchSave.read(s)&&!TurnView.active()){
  const next=structuredClone(s),action=k==='citySeasonEnter'?Story.enterCitySeasonEvent:Story.claimCitySeasonEvent;

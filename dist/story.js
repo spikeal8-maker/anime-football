@@ -458,28 +458,34 @@ function citySeasonEvent(s){
  const l=s.league;
  if(!careerProgression(s)?.cityAccess||l?.level!==0||!Number.isSafeInteger(l.number)||l.number<2)return null;
  const id=l.number%2===0?'points':'defence',plan=citySeasonEvents[id],a=s.campaign.citySeasonEvent;
- if(a?.season!==l.number){
-  const first=League.next(s),third=League.fixture(l,l.results.length+2);
-  return first&&third&&third.day<=s.day+9?{id,plan,status:'offered',deadline:s.day+9}:null;
- }
- if(a.id!==id||!Number.isSafeInteger(a.from)||a.from<0||!Number.isSafeInteger(a.start)||a.deadline!==a.start+9)return null;
+ const saved=a?.season===l.number,from=saved?a.from:l.results.length;
+ if(!Number.isSafeInteger(from)||from<0||saved&&(a.id!==id||!Number.isSafeInteger(a.start)||a.deadline!==a.start+9))return null;
+ const fixtures=[0,1,2].map(n=>League.fixture(l,from+n));
+ if(fixtures.some(f=>!f))return null;
+ const board=f=>({index:f.index,key:f.key,day:f.day,round:f.round,opponent:f.opponent.name,home:f.home==='ray'});
+ if(!saved)return fixtures[2].day<=s.day+9?{id,plan,status:'offered',deadline:s.day+9,fixtures:fixtures.map(board)}:null;
+ if(a.keys&&(!Array.isArray(a.keys)||a.keys.length!==3||!fixtures.every((f,i)=>f.key===a.keys[i])))return null;
+ const stamp=f=>[f.opponent,f.day,f.home].join('|');
+ if(a.schedule&&(!Array.isArray(a.schedule)||a.schedule.length!==3||!fixtures.every((f,i)=>stamp(board(f))===a.schedule[i])))return null;
  const used=new Set();let value=0;
- for(let i=a.from;i<a.from+3;i++){
-  const r=l.results[i],f=League.fixture(l,i);
-  if(!r||!f||r.key!==f.key||typeof r.matchId!=='string'||!r.matchId||used.has(r.matchId)||!Number.isSafeInteger(r.day)||r.day<a.start||r.day>a.deadline)continue;
+ const schedule=fixtures.map(f=>{
+  const r=l.results[f.index],base=board(f);
+  if(!r)return {...base,state:s.day>a.deadline?'missed':'waiting'};
+  if(r.key!==f.key||typeof r.matchId!=='string'||!r.matchId||used.has(r.matchId)||!Number.isSafeInteger(r.day)||r.day<a.start||r.day>a.deadline)return {...base,state:'missed'};
   const g=r.matches?.find(x=>x.home===f.home&&x.away===f.away);
-  if(!g||![g.goalsHome,g.goalsAway].every(n=>Number.isSafeInteger(n)&&n>=0))continue;
+  if(!g||![g.goalsHome,g.goalsAway].every(n=>Number.isSafeInteger(n)&&n>=0))return {...base,state:'missed'};
   used.add(r.matchId);
-  const own=f.home==='ray'?g.goalsHome:g.goalsAway,other=f.home==='ray'?g.goalsAway:g.goalsHome;
-  value+=id==='points'?(own>other?3:own===other?1:0):Number(other===0);
- }
- const status=a.claimed===true?'claimed':value>=plan.need?'ready':l.results.length>=a.from+3||s.day>a.deadline?'missed':'active';
- return {id,plan,status,value,played:used.size,deadline:a.deadline};
+  const own=base.home?g.goalsHome:g.goalsAway,other=base.home?g.goalsAway:g.goalsHome;
+  const earned=id==='points'?(own>other?3:own===other?1:0):Number(other===0);
+  value+=earned;return {...base,state:'played',matchId:r.matchId,score:[own,other],earned,playedDay:r.day};
+ });
+ const status=a.claimed===true?'claimed':value>=plan.need?'ready':l.results.length>=from+3||s.day>a.deadline?'missed':'active';
+ return {id,plan,status,value,played:used.size,deadline:a.deadline,fixtures:schedule};
 }
 function enterCitySeasonEvent(s){
  const q=citySeasonEvent(s);
  if(s.pendingMatch||q?.status!=='offered')return false;
- s.campaign.citySeasonEvent={season:s.league.number,id:q.id,from:s.league.results.length,start:s.day,deadline:q.deadline};return true;
+ s.campaign.citySeasonEvent={season:s.league.number,id:q.id,from:s.league.results.length,start:s.day,deadline:q.deadline,keys:q.fixtures.map(f=>f.key),schedule:q.fixtures.map(f=>[f.opponent,f.day,f.home].join('|'))};return true;
 }
 function claimCitySeasonEvent(s){
  const q=citySeasonEvent(s);

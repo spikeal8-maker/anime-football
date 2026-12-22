@@ -537,13 +537,22 @@ test('City seasonal events rotate goals and pay only once from official fixtures
    let s=career();assert.equal(S.citySeasonEvent(s),null);
    s.league.number=number;
    const record=score=>{const f=L.next(s);s.day=f.day;assert(L.record(s,{phase:'FINISHED',fixture:f.key,matchId:'city-event-'+f.key,score}));};
-   record([3,0]);assert.equal(S.citySeasonEvent(s)?.id,id);assert(S.enterCitySeasonEvent(s));assert(!S.enterCitySeasonEvent(s));
+   record([3,0]);const offer=S.citySeasonEvent(s);assert.equal(offer?.id,id);
+   assert.deepEqual(offer.fixtures.map(f=>f.key),[1,2,3].map(i=>L.fixture(s.league,i).key));
+   assert(S.enterCitySeasonEvent(s));assert(!S.enterCitySeasonEvent(s));
+   const wrong=structuredClone(s);wrong.campaign.citySeasonEvent.keys[0]='wrong';assert.equal(S.citySeasonEvent(wrong),null);
+   const wrongVenue=structuredClone(s);wrongVenue.campaign.citySeasonEvent.schedule[0]='wrong';assert.equal(S.citySeasonEvent(wrongVenue),null);
    assert.equal(S.citySeasonEvent(s).value,0);assert(!S.claimCitySeasonEvent(s));
    for(const score of scores)record(score);
    s=JSON.parse(JSON.stringify(s));return s;
   };
   const yes=run(success),no=run(fail),coins=yes.coins;
-  assert.equal(S.citySeasonEvent(yes).status,'ready');assert(S.claimCitySeasonEvent(yes));assert.equal(yes.coins,coins+120);assert(!S.claimCitySeasonEvent(yes));
+  const progress=S.citySeasonEvent(yes);assert.equal(progress.status,'ready');
+  assert.deepEqual(progress.fixtures.map(f=>f.state),['played','played','waiting']);
+  assert.deepEqual(progress.fixtures.slice(0,2).map(f=>f.score),success);
+  assert.deepEqual(progress.fixtures.slice(0,2).map(f=>f.earned),id==='points'?[3,1]:[1,1]);
+  const legacy=structuredClone(yes);delete legacy.campaign.citySeasonEvent.keys;delete legacy.campaign.citySeasonEvent.schedule;assert.equal(S.citySeasonEvent(legacy).value,progress.value);
+  assert(S.claimCitySeasonEvent(yes));assert.equal(yes.coins,coins+120);assert(!S.claimCitySeasonEvent(yes));
   assert.equal(S.citySeasonEvent(no).status,'missed');assert(!S.claimCitySeasonEvent(no));
  }
 });

@@ -2373,3 +2373,8 @@ body:has(#root>.story-opening):not(:has(#yard-mobile-nav[aria-expanded=true]))>#
 .city-world-stages summary small{display:block;color:#a6bcaa;margin-left:1rem}
 .city-world-stages ul{padding-inline-start:1.25rem}
 @media(max-width:540px){.city-world-stages{grid-template-columns:minmax(0,1fr)}}
+
+.city-season-board{list-style:none;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem}
+.city-season-board li{min-width:0;padding:.6rem;border:1px solid #6c837964;border-radius:10px}
+.city-season-board small{display:block;margin:.25rem 0}
+@media(max-width:620px){.city-season-board{grid-template-columns:minmax(0,1fr)}}
