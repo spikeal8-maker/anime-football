@@ -376,3 +376,24 @@ test('First 2x2 shows complete action labels and a one-line cue for the availabl
  const css=fs.readFileSync('dist/identity.css','utf8');
  assert.match(css,/#turn-match\[data-yard-duo-match\][^{]*\.match-command-word\{overflow:visible;text-overflow:clip;white-space:normal/);
 });
+
+test('Recovery page serves a smaller exact prebuilt gzip body to clients that accept it',async()=>{
+ const {gunzipSync}=require('node:zlib');
+ const {default:worker}=await import('data:text/javascript;base64,'+fs.readFileSync('dist/server/index.js').toString('base64'));
+ const load=(encoding,method='GET',path='/play-current')=>worker.fetch(new Request('https://game.example'+path+'?intro=1&scene=yard-duo',
+  {method,headers:encoding?{'Accept-Encoding':encoding}:{}}),{});
+ const plain=await load('identity'),gzip=await load('gzip, br');
+ assert.equal(plain.status,200);assert.equal(gzip.status,200);
+ assert.equal(plain.headers.get('Content-Encoding'),null);
+ assert.equal(gzip.headers.get('Content-Encoding'),'gzip');assert.equal(gzip.headers.get('Vary'),'Accept-Encoding');
+ const original=Buffer.from(await plain.arrayBuffer()),small=Buffer.from(await gzip.arrayBuffer());
+ assert.deepEqual(gunzipSync(small),original);assert(small.length<original.length*.48);
+ assert(original.toString().includes('data-release="01217"'));
+ for(const enc of ['gzip;q=0,*;q=1','br','gzip;q=not-a-number','identity']){
+  const ignored=await load(enc);assert.equal(ignored.headers.get('Content-Encoding'),null);
+  if(ignored.body)await ignored.body.cancel();
+ }
+ const head=await load('gzip','HEAD');assert.equal(head.headers.get('Content-Encoding'),'gzip');assert.equal(head.body,null);
+ const main=await load('gzip','HEAD','/');assert.equal(main.headers.get('Content-Encoding'),null);
+ console.log('recovery bytes',original.length,small.length);
+});

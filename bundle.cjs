@@ -1,4 +1,5 @@
 const fs=require('node:fs');const path=require('node:path');const {createHash}=require('node:crypto');
+const {gzipSync}=require('node:zlib');
 const shell=fs.readFileSync('shell.html','utf8');
 const version=/<small id="game-release" data-release="([0-9]{4,6})">ANIME FOOTBALL · (0\.[0-9]{3,5})<\/small>/.exec(shell);
 if(!version)throw Error('Missing game release in shell');
@@ -118,6 +119,8 @@ packed[appUrl]=[app.toString('base64'),'text/javascript; charset=utf-8'];
 packed['/index.html']=[Buffer.from(offlineTemplate).toString('base64'),'text/html; charset=utf-8'];
 packed['/']=[Buffer.from(online).toString('base64'),'text/html; charset=utf-8'];
 packed['/play-current']=[Buffer.from(directTemplate).toString('base64'),'text/html; charset=utf-8'];
+const recoveryGzip=gzipSync(Buffer.from(direct),{level:9});
+if(recoveryGzip.length>Buffer.byteLength(direct)*.48)throw Error('Recovery gzip exceeds budget');
 packed['/game-release.txt']=[Buffer.from(release+'\n').toString('base64'),'text/plain; charset=utf-8'];
 Object.assign(packed,openingImages,yardAssets);
 packed[networkPitchUrl]=[networkPitch.toString('base64'),'image/webp'];
@@ -125,11 +128,32 @@ fs.mkdirSync('dist/server',{recursive:true});fs.mkdirSync('dist/.openai',{recurs
 fs.copyFileSync('.openai/hosting.json','dist/.openai/hosting.json');
 fs.writeFileSync('dist/server/index.js',fs.readFileSync('worker/field.mjs','utf8')+'\n'+fs.readFileSync('worker/duel.mjs','utf8')+'\nconst assets='+JSON.stringify(packed)+';\n'+`
 const directRanges=${JSON.stringify(directRanges)};
+const recoveryGzip='${recoveryGzip.toString('base64')}';
+function base64Bytes(value){
+ if(typeof Uint8Array.fromBase64==='function')return Uint8Array.fromBase64(value);
+ const raw=atob(value),bytes=new Uint8Array(raw.length);
+ for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+ return bytes;
+}
+function allowsRecoveryGzip(header){
+ if(!header)return false;
+ let gzip=null,star=null;
+ for(const part of header.toLowerCase().split(',')){
+  const [name,...params]=part.trim().split(';').map(x=>x.trim());
+  if(name!=='gzip'&&name!=='*')continue;
+  const raw=params.find(x=>x.startsWith('q=')),q=raw?Number(raw.slice(2)):1;
+  const enabled=Number.isFinite(q)&&q>0&&q<=1;
+  if(name==='gzip')gzip=gzip===null?enabled:gzip&&enabled;
+  else star=star===null?enabled:star&&enabled;
+ }
+ return gzip??star??false;
+}
+
 function directPage(bytes){
- const js=atob(assets['${runtimeUrl}'][0])+atob(assets['${appUrl}'][0]),decoder=new TextDecoder();
+ const code=base64Bytes(assets['${runtimeUrl}'][0]),app=base64Bytes(assets['${appUrl}'][0]),decoder=new TextDecoder();
  return decoder.decode(bytes).replace(/__RISING_DIRECT_([0-9]+)__/g,(_,id)=>{
   const [from,to]=directRanges[id];
-  return decoder.decode(Uint8Array.from(js.slice(from,to),ch=>ch.charCodeAt(0))).replace(/<\\/script/gi,'<\\\\/script');
+  return decoder.decode(from>=code.length?app.subarray(from-code.length,to-code.length):code.subarray(from,to)).replace(/<\\/script/gi,'<\\\\/script');
  });
 }
 export default {async fetch(req,env){
@@ -138,13 +162,19 @@ export default {async fetch(req,env){
  // This ordinary same-origin route is deliberately outside the offline worker's navigation fallback.
  const f=Object.hasOwn(assets,path)?assets[path]:null;if(!f)return new Response('Не найдено',{status:404});
  if(!['GET','HEAD'].includes(req.method))return new Response(null,{status:405});
+ const recovery=path==='/play-current';
+ const headers={'Content-Type':f[1],'Cache-Control':path.startsWith('/runtime/')?'public, max-age=31536000, immutable':(recovery||path==='/game-release.txt')?'no-store':'no-cache','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'};
+ if(recovery)headers.Vary='Accept-Encoding';
+ if(recovery&&allowsRecoveryGzip(req.headers.get('Accept-Encoding'))){
+  headers['Content-Encoding']='gzip';
+  return new Response(req.method==='HEAD'?null:base64Bytes(recoveryGzip),{headers,encodeBody:'manual'});
+ }
  let body=null;
  if(req.method!=='HEAD'){
-  const raw=atob(f[0]);const bytes=new Uint8Array(raw.length);
-  for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+  const bytes=base64Bytes(f[0]);
   body=path==='/index.html'?directPage(bytes).replace(/__RISING_OFFLINE_WEBP_((?:yard-art|intro-shot)-[a-f0-9]{24}\.webp)__/g,(_,id)=>
    'data:image/webp;base64,'+assets['/runtime/'+id][0]):path==='/play-current'?directPage(bytes):bytes;
  }
- return new Response(body,{headers:{'Content-Type':f[1],'Cache-Control':path.startsWith('/runtime/')?'public, max-age=31536000, immutable':(path==='/play-current'||path==='/game-release.txt')?'no-store':'no-cache','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'}});
+ return new Response(body,{headers});
 }};
 `);
