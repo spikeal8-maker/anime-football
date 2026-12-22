@@ -224,7 +224,7 @@ test('First shop quote pays once for a played pass in the first true 2x2 match, 
  const F=require('./dist/core'),S=require('./dist/story'),T=require('./dist/turn'),MS=require('./dist/matchsave');
  const rows=JSON.parse(fs.readFileSync('dist/roster.js','utf8').replace('window.ROSTER=','').replace(/;$/,''));
  const career=S.beginRoad(F.newCareer(rows),true);
- assert(S.playOpeningBallReturn(career,'partner'));assert(S.pickFirstBall(career,'buy',true));
+ assert(S.playOpeningBallReturn(career,'partner'));assert(S.pickYardIntention(career,'team'));assert(S.pickFirstBall(career,'buy',true));
  assert.equal(career.coins,975);assert(S.deferYardBallReceipt(career));
  assert(S.acceptFirstShopOffer(career));assert(!S.acceptFirstShopOffer(career));assert.equal(career.coins,975);
  assert(S.dismissYardBallReceipt(career));
@@ -251,10 +251,17 @@ test('First shop quote pays once for a played pass in the first true 2x2 match, 
  }
  const nonqualifying=play(structuredClone(career),22,false);
  assert.equal(nonqualifying.s.coins,975);assert.equal(S.firstShopOffer(nonqualifying.s).receipt.earned,0);
+ assert.equal(S.yardDuoGoal(nonqualifying.s).done,false);
  let winner;
  for(let seed=2;seed<=28&&!winner;seed+=2){const q=play(structuredClone(career),seed,true);if(q.s.coins===995)winner=q;}
  assert(winner);assert(winner.g.timeline.some(x=>x.firstShopPass===true&&x.completedPass?.to==='P10'));
  assert.equal(S.firstShopOffer(winner.s).receipt.earned,20);
+ const done=S.yardDuoGoal(JSON.parse(JSON.stringify(winner.s)));
+ assert(done.done);assert.equal(done.minute,winner.g.timeline.find(t=>t.duoIntentionProof==='team').minute);
+ const chance=structuredClone(career);chance.campaign.yardIntention='chance';
+ const played=play(chance,22,false);
+ assert.equal(S.yardDuoGoal(played.s).done,played.g.timeline.some(t=>t.actorId==='P09'&&t.goal==='our'));
+
 });
 
 test('First 2x2 uses ball provenance to change only the actual lead-pass landing',()=>{

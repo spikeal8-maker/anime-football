@@ -988,7 +988,8 @@ function career(){
    offer?.accepted?'<p class="road-choice-receipt" data-first-shop-stake><b>Лавка:</b> отдай точный пас товарищу в первой игре. Вернут '+offer.reward+' ◈ независимо от счёта.</p>':'';
   const result=Story.yardDuoResult(s),friend=Story.invites[s.campaign.solo.invite];
   const ball=Story.yardDuoBall(s);
-  root.innerHTML=drawTrialBanner()+openingRoadMarker(roadState,Story.careerProgression(s))+YardPrologue.duo(friend.name,Story.heroAlias(s),result,result?Story.duoPlans[result.kind]:null,F.forecastWeather(s.day,'garden'),Presentation.read(s).weatherFX,yardDuoPreview,Story.yardDuoIntention(s),Story.yardDuoChoices(result),Story.yardDuoShape(s),ball,Story.hero(s)?.energy)+shop;mountPracticeArt();return;
+  const wish=Story.yardDuoGoal(s),wishNote=wish?'<p class="road-choice-receipt" data-duo-goal-result><b>'+reportEscape(wish.label)+':</b> '+(wish.done?(wish.id==='team'?'Товарищ принял пас':'Ты забил')+' на '+wish.minute+'′.':'Не получилось в первом матче. Дерби всё равно впереди.')+'</p>':'';
+  root.innerHTML=drawTrialBanner()+openingRoadMarker(roadState,Story.careerProgression(s))+YardPrologue.duo(friend.name,Story.heroAlias(s),result,result?Story.duoPlans[result.kind]:null,F.forecastWeather(s.day,'garden'),Presentation.read(s).weatherFX,yardDuoPreview,Story.yardDuoIntention(s),Story.yardDuoChoices(result),Story.yardDuoShape(s),ball,Story.hero(s)?.energy)+wishNote+shop;mountPracticeArt();return;
  }
  if(!waiting&&roadState==='yard'&&roadPlay){
   const y=s.campaign.yardSettings,weather=roadWeather(s.day,roadPlay);
@@ -1130,6 +1131,8 @@ function storyTrailFacts(){
  }
  const duo=Story.yardDuoResult(s),plan=Story.yardDuoPlan(s);
  if(duo)add('Матч 2×2',duo.score.join(':')+(plan?' · '+plan.place:' · время следующей игры ещё не выбрано')+'.');
+ const wish=Story.yardDuoGoal(s);
+ if(wish)add('Личная цель',wish.label+' · '+(wish.done?'выполнена на '+wish.minute+'′':'не выполнена, путь продолжился')+'.');
  const work=Story.yardCourtWork(s);
  if(work)add('Разметка двора','Восстановили вместе с соседями · −'+work.energy+' энергии героя.');
  const yard=c?.results?.yard;

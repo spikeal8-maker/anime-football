@@ -1166,7 +1166,7 @@ window.YardPrologue=(()=>{
    result?.kind==='draw'?'Марк предлагает разделить время. Можно сыграть на общей коробке с Каем или уступить раннюю смену и позвать Дана на запасную площадку.':
    'Марк забрал удобное время. Дан и Никита могут сыграть позже на запасной площадке.';
   const talk=!result&&intention?'<p class="yard-route-story" data-duo-intention><b>'+mate+':</b> '+escapeText(intention.line)+
-   ' <small>'+escapeText(intention.name)+' · до +5: '+escapeText(intention.label)+' на старте.</small></p>':'';
+   ' <small>'+escapeText(intention.name)+' · до +5: '+escapeText(intention.label)+' на старте.</small><br><b>Твоя цель:</b> '+escapeText(intention.objective)+' Не влияет на допуск к дерби.</p>':'';
   const position=shape?.options[shape.key];
   const positions=!result&&position?'<section class="duo-shape" aria-label="Стартовая расстановка 2 на 2"><div><b>Где начнёт '+escapeText(mate.split(' ')[0])+'?</b>'+
    '<p role="status">'+escapeText(position.note)+'</p><div class="duo-shape-options">'+Object.entries(shape.options).map(([id,x])=>
