@@ -937,7 +937,7 @@ function career(){
    (archive?'<details class="yard-district-more"><summary>Первый городской матч · '+debutArchive.score.join(':')+'</summary>'+result+'</details>':'<div class="home-links city-entry-links">'+btn('goteam','Состав','quiet')+'</div>');mountPracticeArt();return;
  }
  if(!waiting&&roadState==='pro'&&league.level===0&&Story.careerProgression(s)?.cityAccess){
-  root.innerHTML=cityLeagueContinue(league,f,next)+cityRecruitCard()+cityShortlistCard()+cityFestivalCard();mountPracticeArt();return;
+  root.innerHTML=cityLeagueContinue(league,f,next)+leagueRebuildReceipt(league)+cityRecruitCard()+cityShortlistCard()+cityFestivalCard();mountPracticeArt();return;
  }
  const national=roadState==='national'?Story.nationalEntry(s,f):null;
  if(!waiting&&national){
@@ -1232,8 +1232,10 @@ function leagueRebuildPreview(){
 }
 function leagueRebuildCard(l){
  const q=League.rebuildOffer(s,l);if(!q)return '';
- return '<section class="form-details" aria-label="Подготовка после вылета"><h3>Как собраться после вылета?</h3>'+
-  '<p>Новый сезон начнётся уровнем ниже. Сейчас '+q.balance+' ◈. Решение применяется один раз при старте сезона.</p>'+
+ const city=q.reason==='city';
+ const title=city?'Как начать снова после трудного сезона?':'Как собраться после вылета?';
+ return '<section class="form-details" aria-label="'+title+'"><h3>'+title+'</h3>'+
+  '<p>'+(city?'Команда остаётся в городской лиге.':'Новый сезон начнётся уровнем ниже.')+' Сейчас '+q.balance+' ◈. Решение применяется один раз при старте сезона.</p>'+
   '<div class="actions" role="group" aria-label="План восстановления">'+Object.entries(q.options).map(([id,p])=>
    '<button type="button" data-action="leagueRebuild:'+id+'" aria-pressed="'+(q.selected===id)+'"'+(q.balance<p.cost?' disabled':'')+'>'+p.title+' · '+(p.cost?p.cost+' ◈':'бесплатно')+'</button>').join('')+
   '<button type="button" data-action="leagueRebuild:none" aria-pressed="'+!q.selected+'">Без подготовки</button></div>'+
@@ -1242,7 +1244,7 @@ function leagueRebuildCard(l){
 function leagueRebuildReceipt(l){
  const q=League.rebuildReceipt(s,l);if(!q||l.results.length>=2)return '';
  const amount=q.changes.reduce((n,x)=>n+x.delta,0);
- return '<p class="road-choice-receipt" data-league-rebuild><b>После вылета: '+q.plan.title+'.</b> '+(q.cost?'В кассе −'+q.cost+' ◈. ':'Без расходов. ')+
+ return '<p class="road-choice-receipt" data-league-rebuild><b>'+(q.reason==='city'?'После городского сезона: ':'После вылета: ')+q.plan.title+'.</b> '+(q.cost?'В кассе −'+q.cost+' ◈. ':'Без расходов. ')+
   (amount?'Игроков с улучшением: '+q.changes.length+' · '+(q.plan.stat==='bond'?'связь с командой':'мотивация')+' выросла.':'Показатели уже на пределе.')+'</p>';
 }
 function citySponsorCard(f){

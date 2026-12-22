@@ -1,4 +1,4 @@
-(function(root,factory){const s=factory(typeof module==='undefined'?root.Football:require('./core'));if(typeof module!=='undefined')module.exports=s;else root.League=s})(globalThis,F=>{
+(function(root,factory){const s=factory(typeof module==='undefined'?root.Football:require('./core'),()=>typeof module==='undefined'?root.Squad:require('./squad'));if(typeof module!=='undefined')module.exports=s;else root.League=s})(globalThis,(F,squad)=>{
 const clubs=[
  ['ray','Атлетик Рэй','Аврора','Сбалансированная игра',0,'aurora'],
  ['nord','Норд Юнайтед','Северный порт','Контратаки',1,'port'],
@@ -273,9 +273,13 @@ const rebuildPlans=Object.freeze({
  camp:Object.freeze({title:'Оплатить короткий сбор',cost:140,stat:'mot',amount:10,note:'До +10 мотивации каждому игроку основного состава.'})
 });
 function rebuildOffer(s,l){
- if(!l||s.pendingMatch||outcome(l)?.movement!=='down'||!Number.isSafeInteger(s.coins)||s.coins<0)return null;
+ if(!l||s.pendingMatch||!Number.isSafeInteger(s.coins)||s.coins<0)return null;
+ const r=outcome(l),first=l.results[0],debut=s.campaign?.results?.city;
+ const city=l.number===1&&r?.from===0&&r.to===0&&r.rank>=7&&debut?.season===1&&typeof debut.matchId==='string'&&debut.matchId===first?.matchId&&debut.fixture===first.key;
+ const reason=r?.movement==='down'?'down':city?'city':null;
+ if(!reason)return null;
  const selected=Object.hasOwn(rebuildPlans,l.rebuild??'')?l.rebuild:null;
- return {selected,options:rebuildPlans,balance:s.coins};
+ return {selected,options:rebuildPlans,balance:s.coins,reason};
 }
 function pickRebuild(s,id){
  const l=s.league,q=rebuildOffer(s,l);
@@ -285,21 +289,23 @@ function pickRebuild(s,id){
 function settleRebuild(s,l){
  const q=rebuildOffer(s,l),id=q?.selected,p=id&&q.options[id];
  if(!p||q.balance<p.cost)return null;
- if(p.cost&&F.postCoins(s,-p.cost,'Подготовка после вылета · сбор','rebuild')!==-p.cost)return null;
+ const city=q.reason==='city',lineup=city?squad().shape(s).map(slot=>slot.p):s.p??[];
+ if(p.cost&&F.postCoins(s,-p.cost,city?'Подготовка после городского сезона · сбор':'Подготовка после вылета · сбор','rebuild')!==-p.cost)return null;
  const seen=new Set(),changes=[];
- for(const x of s.p??[]){
+ for(const x of lineup){
   if(typeof x?.id!=='string'||seen.has(x.id)||!Number.isFinite(x[p.stat])||x[p.stat]<0||x[p.stat]>100)continue;
   seen.add(x.id);
   const value=F.clamp(x[p.stat]+p.amount);
   if(value>x[p.stat])changes.push({player:x.id,delta:value-x[p.stat]});
   x[p.stat]=value;
  }
- journal(s,p.title+' · после вылета'+(p.cost?' · −'+p.cost+' монет':''));
- return {season:l.number,id,cost:p.cost,changes};
+ journal(s,p.title+(city?' · после городского сезона':' · после вылета')+(p.cost?' · −'+p.cost+' монет':''));
+ return {season:l.number,id,cost:p.cost,changes,...(city?{reason:q.reason}:{})};
 }
 function rebuildReceipt(s,l){
  const q=l?.rebuildReceipt,p=Object.hasOwn(rebuildPlans,q?.id??'')?rebuildPlans[q.id]:null;
- const last=s.leagueHistory?.find(x=>x.number===l?.number-1&&x.movement==='down'&&x.nextLevel===l?.level);
+ const city=q?.reason==='city',last=s.leagueHistory?.find(x=>x.number===l?.number-1&&x.nextLevel===l?.level&&
+  (city?x.number===1&&x.level===0&&x.nextLevel===0&&x.rank>=7&&x.movement==='stay':x.movement==='down'));
  return last&&p&&q.season===last.number&&q.cost===p.cost&&Array.isArray(q.changes)&&
   q.changes.length<=11&&new Set(q.changes.map(x=>x.player)).size===q.changes.length&&
   q.changes.every(x=>typeof x.player==='string'&&Number.isFinite(x.delta)&&x.delta>0&&x.delta<=p.amount)?{...q,plan:p}:null;
