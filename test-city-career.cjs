@@ -675,3 +675,15 @@ test('Late opening assets leave controls usable and enable an explicit replay wi
  assert.equal(frames.length,0);assert.equal(button.hidden,false);
  assert(O.replayOpeningPass(canvas));assert.equal(canvas.dataset.openingFallback,undefined);assert.equal(frames.length,1);
 });
+
+test('Non-opening direct demos save over 150 KB compressed without changing the opening or fallback variants',async()=>{
+ const {gunzipSync}=require('node:zlib');
+ const {default:worker}=await import('data:text/javascript;base64,'+fs.readFileSync('dist/server/index.js').toString('base64'));
+ const load=async(q,enc)=>Buffer.from(await (await worker.fetch(new Request('https://game.example/play-current'+q,{headers:{'Accept-Encoding':enc}}),{})).arrayBuffer());
+ const play='?intro=1&scene=club-budget',opening='?intro=1&scene=opening';
+ const [little,big,plain,full,ambiguous]=await Promise.all([load(play,'gzip'),load(opening,'gzip'),load(play,'identity'),load('','identity'),load(play+'&scene=opening','identity')]);
+ assert(big.length-little.length>150000);assert.deepEqual(gunzipSync(little),plain);
+ assert.deepEqual(gunzipSync(big),full);assert.deepEqual(ambiguous,full);
+ assert(plain.includes(Buffer.from('"opening-pass-cels":"/runtime/yard-art-')));
+ assert(full.includes(Buffer.from('"opening-pass-cels":"data:image/webp;base64,')));
+});

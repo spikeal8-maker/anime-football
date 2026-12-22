@@ -125,7 +125,11 @@ packed[appUrl]=[app.toString('base64'),'text/javascript; charset=utf-8'];
 packed['/index.html']=[Buffer.from(offlineTemplate).toString('base64'),'text/html; charset=utf-8'];
 packed['/']=[Buffer.from(online).toString('base64'),'text/html; charset=utf-8'];
 packed['/play-current']=[Buffer.from(directTemplate).toString('base64'),'text/html; charset=utf-8'];
+const lighterScenes=['yard-duo','yard-draw','training','derby','city-world','city-attack','city-challenge','city-sponsor','city-festival','national-debut','away-prep','rebuild','club-budget'];
+const lightRecovery=openingMotionKeys.reduce((body,key)=>body.replace(yardInline[key],yardOnline[key]),direct);
 const recoveryGzip=gzipSync(Buffer.from(direct),{level:9});
+const lightRecoveryGzip=gzipSync(Buffer.from(lightRecovery),{level:9});
+if(recoveryGzip.length-lightRecoveryGzip.length<150000)throw Error('Light recovery unexpectedly contains opening art');
 if(recoveryGzip.length>Buffer.byteLength(direct)*.48)throw Error('Recovery gzip exceeds budget');
 packed['/game-release.txt']=[Buffer.from(release+'\n').toString('base64'),'text/plain; charset=utf-8'];
 Object.assign(packed,openingImages,yardAssets);
@@ -135,6 +139,8 @@ fs.copyFileSync('.openai/hosting.json','dist/.openai/hosting.json');
 fs.writeFileSync('dist/server/index.js',fs.readFileSync('worker/field.mjs','utf8')+'\n'+fs.readFileSync('worker/duel.mjs','utf8')+'\nconst assets='+JSON.stringify(packed)+';\n'+`
 const directRanges=${JSON.stringify(directRanges)};
 const recoveryGzip='${recoveryGzip.toString('base64')}';
+const lightRecoveryGzip='${lightRecoveryGzip.toString('base64')}';
+const lighterScenes=new Set(${JSON.stringify(lighterScenes)});
 function base64Bytes(value){
  if(typeof Uint8Array.fromBase64==='function')return Uint8Array.fromBase64(value);
  const raw=atob(value),bytes=new Uint8Array(raw.length);
@@ -163,23 +169,25 @@ function directPage(bytes){
  });
 }
 export default {async fetch(req,env){
- const path=new URL(req.url).pathname;
+ const url=new URL(req.url),path=url.pathname;
  if(path==='/api/duel'||path.startsWith('/api/duel/')||path==='/api/field'||path.startsWith('/api/field/')){try{return await duel(req,env);}catch{return error('temporary',503);}}
  // This ordinary same-origin route is deliberately outside the offline worker's navigation fallback.
  const f=Object.hasOwn(assets,path)?assets[path]:null;if(!f)return new Response('Не найдено',{status:404});
  if(!['GET','HEAD'].includes(req.method))return new Response(null,{status:405});
  const recovery=path==='/play-current';
+ const intro=url.searchParams.getAll('intro'),scene=url.searchParams.getAll('scene');
+ const light=recovery&&intro.length===1&&intro[0]==='1'&&scene.length===1&&lighterScenes.has(scene[0]);
  const headers={'Content-Type':f[1],'Cache-Control':path.startsWith('/runtime/')?'public, max-age=31536000, immutable':(recovery||path==='/game-release.txt')?'no-store':'no-cache','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'};
  if(recovery)headers.Vary='Accept-Encoding';
  if(recovery&&allowsRecoveryGzip(req.headers.get('Accept-Encoding'))){
   headers['Content-Encoding']='gzip';
-  return new Response(req.method==='HEAD'?null:base64Bytes(recoveryGzip),{headers,encodeBody:'manual'});
+  return new Response(req.method==='HEAD'?null:base64Bytes(light?lightRecoveryGzip:recoveryGzip),{headers,encodeBody:'manual'});
  }
  let body=null;
  if(req.method!=='HEAD'){
   const bytes=base64Bytes(f[0]);
   body=path==='/index.html'||recovery?directPage(bytes).replace(/__RISING_OFFLINE_WEBP_((?:yard-art|intro-shot)-[a-f0-9]{24}\.webp)__/g,(_,id)=>
-   'data:image/webp;base64,'+assets['/runtime/'+id][0]):bytes;
+   light?'/runtime/'+id:'data:image/webp;base64,'+assets['/runtime/'+id][0]):bytes;
  }
  return new Response(body,{headers});
 }};
