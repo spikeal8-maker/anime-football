@@ -1199,6 +1199,11 @@ function commit(g,version,id,expectedTo){
   {id:yardOutletMove,from:{...mid.p[yardOutletMove]},to:{...end.p[yardOutletMove]}}:null;
  const academyGoal=m.storyCity===true&&m.cityAcademy?.key==='finish'&&p.id==='P09'&&p.team===0&&attack&&!restart&&goalSide==='our'&&shotResult==='гол';
  const yardRoleGoal=m.storyFixture==='yard'&&m.yardRoleGoalRule===1&&m.yardRole==='FW'&&p.id==='P09'&&!restart&&shotResult==='гол'&&goalSide==='our'?'forward':null;
+ const task=m.nationalTask;
+ const nationalEvidence=m.official===true&&p.team===0&&!restart&&!interrupted&&(
+  (task==='regular'||task==='wide')&&completedPass&&outletPoint?.kind==='receive'&&outletPoint.id===completedPass.to&&
+    (task==='regular'||mid.ball.y<=17||mid.ball.y>=51)?{key:task,to:completedPass.to}:
+  task==='block'&&['tackle','slide','wall','granite'].includes(id)&&yes&&mid.owner===p.id&&before.ball.y>=20&&before.ball.y<=48?{key:task}:null);
  const approachReceipt=approachGoal?(()=>{
   const owns=z=>get(m,z.owner)?.team===0;
   const gap=z=>dist(z.ball,approachGoal);
@@ -1207,7 +1212,7 @@ function commit(g,version,id,expectedTo){
   return {move:id,before:approach.metres,afterMove:move?gap(mid):null,afterReply:reply?gap(end):null,
    map:{goalX:approachGoal.x,start:point(before),move:move?point(mid):null,reply:reply?point(end):null}};
  })():null;
- g.timeline.push({event:g.serial,minute:Math.floor(minutes(g)),actor:p.name,actorId:p.id,...(approachReceipt?{approach:approachReceipt}:{}),...(captainOdds?{captainOdds}:{}),...(crowdHold&&crowdHold.withSupport>crowdHold.without?{crowdHold}:{}),...(yardRoleGoal?{yardRoleGoal}:{}),...(academyGoal?{academyGoal:true}:{}),...(completedPass?{completedPass}:{}),...(linkGain&&outletPoint?.kind==='receive'?{linkGain:{to:outlet.id,name:outlet.name,levels:linkGain}}:{}),...(audition?{audition}:{}),our:compact(user),reply:compact(rival),goal:goalSide,score:[...m.score],...(shotMap?{shotMap}:{}),...(passMap?{passMap}:{}),...(readMap?{readMap}:{}),...(yardOpening?{yardOpening}:{}),...(user.bypassDecisive===true&&passMap?{bypassDecisive:true}:{})});
+ g.timeline.push({event:g.serial,minute:Math.floor(minutes(g)),actor:p.name,actorId:p.id,...(nationalEvidence?{nationalEvidence}:{}),...(approachReceipt?{approach:approachReceipt}:{}),...(captainOdds?{captainOdds}:{}),...(crowdHold&&crowdHold.withSupport>crowdHold.without?{crowdHold}:{}),...(yardRoleGoal?{yardRoleGoal}:{}),...(academyGoal?{academyGoal:true}:{}),...(completedPass?{completedPass}:{}),...(linkGain&&outletPoint?.kind==='receive'?{linkGain:{to:outlet.id,name:outlet.name,levels:linkGain}}:{}),...(audition?{audition}:{}),our:compact(user),reply:compact(rival),goal:goalSide,score:[...m.score],...(shotMap?{shotMap}:{}),...(passMap?{passMap}:{}),...(readMap?{readMap}:{}),...(yardOpening?{yardOpening}:{}),...(user.bypassDecisive===true&&passMap?{bypassDecisive:true}:{})});
  g.serial++;g.phase='show';
  g.fx={before,mid,end,user,rival,special:!!option.super,move:option.id,to:option.to??null,actor:p.id,foe:shotBlocker?.id??foe.id,shotResult,...(motion?{motion}:{}),...(replyGoal?{replyGoal}:{}),...(replyMotion?{replyMotion}:{}),...(yardOutletMove?{yardOutletMove}:{}),...(metroOutletMove?{metroOutletMove}:{}),elapsed:0,duration:option.super?1.38:.82};
  if(exitPoint)mid.ball=exitPoint;

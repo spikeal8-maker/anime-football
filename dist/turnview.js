@@ -1829,7 +1829,8 @@ function ui(){
  const objective=byId('turn-city-objective'),cityTask=g.phase!=='show'&&!R.review?opts.cityObjective?.(m):null,academy=g.phase!=='show'&&!R.review?opts.academyObjective?.(g):null;
  if(objective&&g.phase!=='show'&&!R.review){
   const task=cityTask,label=task?(opts.heroAlias?(task.done?'Выполнено: ':'Твоя задача: '):(task.done?'Алекс выполнил: ':'Задача Алекса: '))+task.label:'';
-  const summary=[label,academy?'Академия: '+academy.label+' · '+academy.count+'/'+academy.needed:''].filter(Boolean).join(' | ');
+  const national=opts.nationalObjective?.(g);
+  const summary=[label,national?'Задача: '+national.label+' · '+national.count+'/'+national.needed:'',academy?'Академия: '+academy.label+' · '+academy.count+'/'+academy.needed:''].filter(Boolean).join(' | ');
   objective.hidden=!summary;if(objective.textContent!==summary)objective.textContent=summary;
  }
  const sponsor=byId('turn-sponsor-progress');
@@ -2003,7 +2004,7 @@ function ui(){
  const captainEffect=captainSupport?'<p class="yard-captain-effect"><b>'+buttonText(captainSupport.name)+' · +'+captainSupport.bonus+' '+({save:'к сейвам',tackle:'к отбору защитников',pass:'к пасу полузащиты и атаки'}[captainSupport.skill])+'</b><small>Ходов: '+captainSupport.remaining+'</small></p>':'';
  const yardStand=m.districtYardBoost===2&&!R.picker&&!aimedStrike?T.districtYardSupport(g):null;
  const crowdHold=yardStand?T.districtHoldComparison(g,act):null;
- const matchObjectives=captainEffect+(yardStand?'<p class="yard-captain-effect"><b>Поддержка двора · +2 к контролю героя</b><small>'+
+ const matchObjectives=(()=>{const q=opts.nationalObjective?.(g);return q?'<p class="yard-match-cue" data-national-task-progress><b>'+buttonText(q.label)+'</b> · '+q.count+'/'+q.needed+'</p>':'';})()+captainEffect+(yardStand?'<p class="yard-captain-effect"><b>Поддержка двора · +2 к контролю героя</b><small>'+
   (crowdHold?'Удержание: '+crowdHold.without+'% без поддержки → '+crowdHold.withSupport+'% сейчас · ':'')+'Ходов: '+yardStand.remaining+'</small></p>':'')+(districtCue?'<p class="district-live-cue" role="status">'+buttonText(districtCue)+(scoutHint?' <small>'+buttonText(scoutHint)+'</small>':'')+'</p>':'')+
   (yardCue?'<p class="yard-match-cue" role="status">'+buttonText(yardCue)+'</p>':'');
  const quickDock=usesActionDock(R,g,variants,aimedStrike);

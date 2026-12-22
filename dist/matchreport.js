@@ -66,6 +66,8 @@ function record(s,g,kind){
   if(prep&&row?.key===m.fixture&&row?.matchId===m.matchId&&match&&match.goalsAway===m.score[0]&&match.goalsHome===m.score[1])report.awayPreparation=prep;
  }
  if(kind==='league'&&m.official===true&&s.league?.results?.at(-1)?.matchId===m.matchId&&s.league.results.at(-1).key===m.fixture)report.fixture=m.fixture;
+ if(report.fixture&&['regular','block','wide'].includes(m.nationalTask)&&nationalDebutReport({matchReports:[report]},(typeof module==='undefined'?globalThis.League:require('./season')).nationalDebut(s)))
+  report.nationalTask=m.nationalTask;
   if(report.fixture){
   const row=s.league.results.at(-1),x=row.intlSponsor;
   const result=row.matches?.find(q=>q.home==='ray'||q.away==='ray');
@@ -147,6 +149,22 @@ function nationalDebutReport(s,chapter){
  const r=find(s,chapter.matchId);
  return r?.kind==='league'&&r.season===chapter.season&&r.day===chapter.day&&r.opponent===chapter.name&&
   r.venue===chapter.venue&&Array.isArray(r.score)&&r.score.length===2&&r.score.every((v,i)=>v===chapter.score[i])?r:null;
+}
+function nationalTaskProgress(turns,key){
+ if(!['regular','block','wide'].includes(key)||!Array.isArray(turns))return null;
+ const seen=new Set(),events=[],needed=key==='regular'?2:1;
+ for(const row of turns){
+  const n=row?.nationalEvidence,target=n?.to;
+  if(n?.key!==key||!Number.isSafeInteger(row.event)||row.event<0||events.some(x=>x.event===row.event)||
+     !Number.isSafeInteger(row.minute)||row.minute<0||row.minute>120)continue;
+  if(key!=='block'){
+   if(typeof target!=='string'||target!==row.completedPass?.to||seen.has(target))continue;
+   seen.add(target);
+  }
+  events.push({event:row.event,minute:row.minute});
+  if(events.length===needed)break;
+ }
+ return {key,needed,count:events.length,done:events.length===needed,events};
 }
 function managerReport(s,path){
  const d=path?.done;
@@ -450,5 +468,5 @@ function all(s){
  return Array.isArray(club)&&club.length?[...ordinary,...club].sort((a,b)=>b.day-a.day):ordinary;
 }
 const find=(s,id)=>all(s).find(x=>x.id===id)??null;
-return {record,all,find,intlSponsorDetail,awayPreparation,footballGear,yardLightsReceipt,managerReport,cityReport,leagueReport,nationalDebutReport,recruitReport,seriesRows,goalMap,turnLinkGain,yardCaptainOdds,districtCrowdHold,yardReport,districtScout,districtScoutArchive,districtCoachPrep,applyDistrictCoachPrep,districtOpenArchive,districtHalfReceipt,formationReview,districtOpponentRead,districtScoutObjective,districtPassPending,districtPassMap,districtResetPassMap,yardBypassMap,yardBypassMoment,yardOpeningMap,yardOpeningMoment,yardReadMap,yardRolePass,yardFirstGoal,yardLearning,matchLearning,practiceKey,practiceSeed,practiceSample,practiceReceipt,savePractice}
+return {record,all,find,intlSponsorDetail,awayPreparation,footballGear,yardLightsReceipt,managerReport,cityReport,leagueReport,nationalDebutReport,nationalTaskProgress,recruitReport,seriesRows,goalMap,turnLinkGain,yardCaptainOdds,districtCrowdHold,yardReport,districtScout,districtScoutArchive,districtCoachPrep,applyDistrictCoachPrep,districtOpenArchive,districtHalfReceipt,formationReview,districtOpponentRead,districtScoutObjective,districtPassPending,districtPassMap,districtResetPassMap,yardBypassMap,yardBypassMoment,yardOpeningMap,yardOpeningMoment,yardReadMap,yardRolePass,yardFirstGoal,yardLearning,matchLearning,practiceKey,practiceSeed,practiceSample,practiceReceipt,savePractice}
 });

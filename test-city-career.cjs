@@ -83,5 +83,36 @@ test('Public national debut rehearsal starts in the tunnel and opens its real re
  assert.equal(run('League.nationalDebut(s).matchId'),played.id);
  assert.deepEqual(JSON.parse(run('JSON.stringify(League.nationalDebut(s).score)')),played.score);
  assert.match(screen(),/national-debut-chapter[^]+Сыграть с другим планом[^]+Ходы дебютного матча/);
+ assert.match(screen(),/data-national-task-result[^]+Чисто отобрать мяч/);
+ assert.equal(run("MatchReport.nationalDebutReport(s,League.nationalDebut(s)).nationalTask"),'block');
  assert.equal(reads,0);
+});
+
+test('National tasks credit only played, completed pass events and distinct receivers',()=>{
+ const F=require('./dist/core'),Turn=require('./dist/turn'),M=require('./dist/matchreport');
+ const rows=JSON.parse(fs.readFileSync('dist/roster.js','utf8').replace('window.ROSTER=','').replace(/;$/,''));
+ const career=F.newCareer(rows), m=F.match(career,rows,91);
+ Object.assign(m,{official:true,nationalTask:'wide'});
+ const hero=F.get(m,'P09'),partner=F.get(m,'P10');
+ Object.assign(hero,{x:40,y:20,spent:0,energy:100});Object.assign(partner,{x:54,y:15,spent:0,energy:100});
+ for(const p of m.players.filter(x=>x.team===1))Object.assign(p,{x:80,y:p.role==='GK'?34:8+p.number*2});
+ m.owner=m.control=hero.id;m.ball={x:hero.x,y:hero.y,vx:0,vy:0};
+ const g=Turn.create(m);g.restart=null;
+ assert(Turn.target(g,partner.id));assert(Turn.commit(g,g.serial,'pass',partner.id));
+ const row=g.timeline.at(-1),q=M.nationalTaskProgress(g.timeline,'wide');
+ assert.equal(row.completedPass.to,'P10');assert.equal(q.done,true);
+ assert.equal(M.nationalTaskProgress([{...row,completedPass:null}],'wide').count,0);
+ const scored={...row,nationalEvidence:{key:'regular',to:'P10'}};
+ assert.equal(M.nationalTaskProgress([scored,{...scored,event:2}],'regular').count,1);
+ assert.equal(M.nationalTaskProgress([scored,{...scored,event:2,nationalEvidence:{key:'regular',to:'P08'},completedPass:{to:'P08'}}],'regular').done,true);
+ const defenders=Array.from({length:24},(_,i)=>{
+  const m=F.match(career,rows,Math.imul(i+1,2654435761)>>>0),mine=F.get(m,'P04'),foe=m.players.find(p=>p.team===1&&p.role==='FW');
+  Object.assign(m,{official:true,nationalTask:'block'});Object.assign(mine,{x:40,y:34,spent:0,energy:100});Object.assign(foe,{x:41,y:34});
+  m.control=mine.id;m.owner=foe.id;m.ball={x:foe.x,y:foe.y,vx:0,vy:0};
+  const g=Turn.create(m);g.restart=null;m.control=mine.id;m.owner=foe.id;m.ball={x:foe.x,y:foe.y,vx:0,vy:0};
+  if(!Turn.opts(g).some(x=>x.id==='tackle'&&!x.tired)||!Turn.commit(g,g.serial,'tackle'))return null;
+  return M.nationalTaskProgress(g.timeline,'block').done;
+ }).filter(x=>x!==null);
+ assert(defenders.includes(true)&&defenders.includes(false));
+
 });

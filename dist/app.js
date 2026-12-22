@@ -748,7 +748,7 @@ function nationalPlanCard(entry){
  return '<section class="panel city-kickoff-plans" aria-labelledby="national-plan-title"><h3 id="national-plan-title">План на дебют</h3>'+
   '<p><b>'+reportEscape(rival.name)+'.</b> '+reportEscape(rival.tip)+'</p><div class="row" role="group" aria-label="Тактика первого матча чемпионата страны">'+
   Object.entries(Story.nationalPlans).map(([id,[label]])=>'<button type="button" class="quiet" data-action="nationalPlan:'+id+'" aria-pressed="'+(id===plan)+'">'+label+'</button>').join('')+
-  '</div><p role="status">'+Story.nationalPlans[plan][1]+' Только на этот тур.</p></section>';
+  '</div><p role="status">'+Story.nationalPlans[plan][1]+' Только на этот тур.</p><p><b>Задача:</b> '+Story.nationalTasks[plan].label+'.</p></section>';
 }
 function cityRoleControls(){
  const choice=Squad.cityLineupOption(s);
@@ -988,9 +988,12 @@ const storyDeltas=delta=>'<ul class="story-delta">'+delta.map(d=>'<li class="'+(
 function nationalDebutChapter(){
  const result=League.nationalDebut(s);if(!result)return '';
  const art=window.RisingYardArt?.['national-tunnel'],report=MatchReport.nationalDebutReport(s,result);
+ const task=report?.partial===false&&report.nationalTask?MatchReport.nationalTaskProgress(report.turns,report.nationalTask):null;
  return '<details id="national-debut-chapter" class="panel national-debut-chapter"><summary><b>Первый матч чемпионата страны</b> · сезон '+result.season+'</summary>'+
   '<p>После '+result.rank+'-го места команда поднялась из любительской лиги. '+reportEscape(result.venue)+' · день '+result.day+'.</p>'+
   '<p><b>Атлетик Рэй '+result.score.join(' : ')+' '+reportEscape(result.name)+'</b></p>'+
+  (task?'<p data-national-task-result><b>'+Story.nationalTasks[task.key].label+':</b> '+task.count+'/'+task.needed+
+   (task.done?' · выполнено'+(task.events.length?' на '+task.events.map(x=>x.minute+'′').join(', '):''):' · не выполнено. Результат матча засчитан.')+'</p>':'')+
   (typeof nationalTrial!=='undefined'&&nationalTrial?'<p>Это матч пробной карьеры. <a class="quiet" href="?intro=1&amp;scene=national-debut">Сыграть с другим планом</a></p>':'')+
   (art?'<figure class="fixture-venue-preview"><img src="'+reportEscape(art)+'" alt="Футболисты в тоннеле перед выходом на поле" width="1240" height="698" loading="lazy" decoding="async"></figure>':'')+(report?btn('openNationalDebutReport','Ходы дебютного матча','quiet'):'')+'</details>';
 }
@@ -2565,6 +2568,9 @@ function openMatch(p,locked=false){
   heroAlias:Story.heroAlias(s),
   academyObjective:p.kind==='league'?g=>Story.cityAcademyProgress(g):null,
   citySponsorProgress:p.kind==='league'?Story.citySponsorProgress:null,
+  nationalObjective:p.kind==='league'&&p.g.m.nationalTask?g=>{
+   const q=MatchReport.nationalTaskProgress(g.timeline,g.m.nationalTask);return q?{...q,label:Story.nationalTasks[q.key].label}:null;
+  }:null,
  cityObjective:p.kind==='league'?m=>Story.cityDebutObjective(s,m)??Story.cityMatchObjective(s,m):null,
   cityCredit:p.kind==='league'?m=>Story.cityMatchCredit(s,m.matchId):null,
   worldClub:p.kind==='world'?m=>ClubNetwork.worldClubOpportunity(s,m.matchId):null,
@@ -2640,7 +2646,7 @@ function start(first=false,fixture=null,cup=false,road=null){
   if(boots!=='basic'&&m.players.some(p=>p.team===0&&p.id==='P09'))m.careerBoots={id:boots,player:'P09'};
   const spons=Story.citySponsorOffer(s,fixture)?.plan;
   if(spons&&m.official===true)m.citySponsorPlan=spons;
-  League.applyIntlSponsor(s,fixture,m);Story.applyAwayPrep(s,m);Story.applyCityFestivalLights(s,m);Story.applyNationalPlan(s,m);if(s.league?.level>=1&&!m.storyCity)m.shapeRules=1;}
+  League.applyIntlSponsor(s,fixture,m);Story.applyAwayPrep(s,m);Story.applyCityFestivalLights(s,m);Story.applyNationalPlan(s,m);const task=Story.nationalTask(s,m);if(task)m.nationalTask=task;if(s.league?.level>=1&&!m.storyCity)m.shapeRules=1;}
  const practice=Story.matchCityTraining(s,m);if(practice)m.cityPractice=practice;
  if(first)s.chapterSeen=true;
  if(road){m.storyFixture=road.id;if(road.id==='yard'&&!yardPreview&&!derbyPreview)m.yardCaptainCallEnabled=true;if(road.districtKey){m.storyDistrictKey=road.districtKey;m.storyDistrictKnockout=road.knockout===true;}m.homeName='Двор Рэя';m.opponentName=road.rival;m.venue=road.place;m.surface=road.arena;if(road.id==='yard'&&road.kickoffLight==='night')m.kickoffLight='night';if(road.id==='yard'||road.districtKey)Story.applyYardSetup(s,m);if(road.id==='street'){if(road.districtKey==='D-TRY')m.auditionGuestRule=1;m.rivalPlan=roadRivalPlan(road);Tactics.applyDistrict(s,road,m);const pitch=Story.auditionChoice(s,road);if(pitch&&pitch!=='none')m.audition=pitch;}}
