@@ -450,6 +450,42 @@ function claimCityFestival(s){
  s.campaign.cityFestival.claimed=true;
  return true;
 }
+const citySeasonEvents=Object.freeze({
+ points:Object.freeze({label:'Рывок Заречья',rule:'Набери 4 очка за три тура',need:4,reward:120}),
+ defence:Object.freeze({label:'Крепкий двор',rule:'Сыграй два матча на ноль за три тура',need:2,reward:120})
+});
+function citySeasonEvent(s){
+ const l=s.league;
+ if(!careerProgression(s)?.cityAccess||l?.level!==0||!Number.isSafeInteger(l.number)||l.number<2)return null;
+ const id=l.number%2===0?'points':'defence',plan=citySeasonEvents[id],a=s.campaign.citySeasonEvent;
+ if(a?.season!==l.number){
+  const first=League.next(s),third=League.fixture(l,l.results.length+2);
+  return first&&third&&third.day<=s.day+9?{id,plan,status:'offered',deadline:s.day+9}:null;
+ }
+ if(a.id!==id||!Number.isSafeInteger(a.from)||a.from<0||!Number.isSafeInteger(a.start)||a.deadline!==a.start+9)return null;
+ const used=new Set();let value=0;
+ for(let i=a.from;i<a.from+3;i++){
+  const r=l.results[i],f=League.fixture(l,i);
+  if(!r||!f||r.key!==f.key||typeof r.matchId!=='string'||!r.matchId||used.has(r.matchId)||!Number.isSafeInteger(r.day)||r.day<a.start||r.day>a.deadline)continue;
+  const g=r.matches?.find(x=>x.home===f.home&&x.away===f.away);
+  if(!g||![g.goalsHome,g.goalsAway].every(n=>Number.isSafeInteger(n)&&n>=0))continue;
+  used.add(r.matchId);
+  const own=f.home==='ray'?g.goalsHome:g.goalsAway,other=f.home==='ray'?g.goalsAway:g.goalsHome;
+  value+=id==='points'?(own>other?3:own===other?1:0):Number(other===0);
+ }
+ const status=a.claimed===true?'claimed':value>=plan.need?'ready':l.results.length>=a.from+3||s.day>a.deadline?'missed':'active';
+ return {id,plan,status,value,played:used.size,deadline:a.deadline};
+}
+function enterCitySeasonEvent(s){
+ const q=citySeasonEvent(s);
+ if(s.pendingMatch||q?.status!=='offered')return false;
+ s.campaign.citySeasonEvent={season:s.league.number,id:q.id,from:s.league.results.length,start:s.day,deadline:q.deadline};return true;
+}
+function claimCitySeasonEvent(s){
+ const q=citySeasonEvent(s);
+ if(s.pendingMatch||q?.status!=='ready'||F.postCoins(s,q.plan.reward,q.plan.label+' · премия города','event')!==q.plan.reward)return false;
+ s.campaign.citySeasonEvent.claimed=true;return true;
+}
 const yardLightsPrice=60;
 function cityFestivalLights(s){
  if(cityFestival(s)?.status!=='claimed')return null;
@@ -1903,5 +1939,5 @@ function recordRoad(s,m){
  F.log(s,id==='yard'?'Дворовой матч сыгран. Пора выбрать, что делать с командой.':'Кубок районов сыгран. Начинается путь городского клуба.');
  return true;
 }
-return {chapters,find,entry,hero,normalizeHeroName,heroAlias,nameHero,heroCopy,status,next,chapterProgress,effects,choicePreview,choose,callback,road,routes,beginRoad,prepareRoadIntro,firstBalls,firstBallOffers,firstBallReferralPaid,openingBallReturn,playOpeningBallReturn,yardIntentions,yardIntention,pickYardIntention,homeTouch,playHomeTouch,pickFirstBall,pumpFirstBall,workshopState,workshopAction,yardBallReceipt,deferYardBallReceipt,dismissYardBallReceipt,firstShopOffer,acceptFirstShopOffer,earlyBallVisit,chooseEarlyBallVisit,borrowedBallReturn,yardMatchBall,giveBackBall,roadStage,careerProgression,cityFestival,enterCityFestival,claimCityFestival,cityFestivalLights,repairCityFestivalLights,applyCityFestivalLights,cityFestivalReturn,returnToCityYard,citySponsorPlans,citySponsorOffer,selectCitySponsor,settleCitySponsor,citySponsorProgress,citySponsorReport,roadFixture,chooseRoad,roadRouteText,roadRoutePreview,openDistrictProgress,openDistrictMembers,openDistrictObjective,openDistrictMiss,settleOpenDistrict,auditionPlans,auditionChoice,pickAudition,auditionObjective,settleAudition,auditionArchive,recordRoad,soloTargets,soloLabels,soloChallenge,soloReading,soloWind,soloGoalLanes,soloShot,soloMastery,soloTechniqueGoal,applySoloMastery,savedSoloShot,soloShotLayout,invites,invitePreview,inviteRoad,cityRoutes,cityGearPreview,cityDecision,cityDebutTask,cityDebutObjective,cityDebutPlans,cityDebutPlan,pickCityDebutPlan,applyCityDebutPlan,cityAcademyOffer,pickCityAcademy,applyCityAcademy,cityAcademyProgress,settleCityAcademy,cityAcademyResult,recordCity,cityDebrief,cityAfterMoment,pickCityAfter,applyCityAfter,cityTrialProgress,cityRoleObjective,cityMatchObjective,cityRoleMilestones,cityMatchCredit,recordCityTraining,recordCityFollowup,cityTrainingBoost,matchCityTraining,stationFixture,awayPrepPlans,awayPrepContext,awayPrep,pickAwayPrep,awayPrepImpact,applyAwayPrep,nationalEntry,nationalPlans,nationalPlan,pickNationalPlan,applyNationalPlan,nationalTasks,nationalTask,nationalAfterMoment,pickNationalAfter,applyNationalAfter,friendPrep,helpFriend,pairScene,savedPairPass,pairChoice,pairFinishNote,pairFinishReplay,pairReceipt,yardTrainingLink,yardSupport,yardFinishDrill,settleYardLink,yardLinkGrowth,yardCaptains,yardRoles,yardRoleGoal,yardRoleProgress,yardRoleReview,yardRoleStake,settleYardRoleReward,yardRoleReward,yardRecruits,yardRecruitPreview,yardRecruitSwap,reviseYardRecruit,yardCaptainChoices,pickYard,canReviseYardRole,reviseYardRole,reviseYardCaptain,yardDebrief,pickYardDebrief,yardDuoResult,yardDuoPlan,yardCourtWork,yardDuoRecruitList,chooseYardDuoPlan,yardMeet,pickYardMeet,applyYardMeet,yardDuoIntention,yardDuoShape,chooseYardDuoShape,yardDuoBall,yardDuoMatch,recordYardDuo,yardPath,duoPlans,yardDuoChoices,yardLoanGear,pickYardLoanGear,yardGround,pickYardGround,yardNet,tieYardNet,applyYardSetup,districtSaveValid,districtTable,districtQualification,districtCalendar,districtArrival,districtBudget,buyDistrictBudget,applyDistrictBudget,acceptDistrictTimVisit,applyDistrictTimVisit,applyDistrictYardBoost,districtResetPlans,districtReset,districtResetImpact,pickDistrictReset,applyDistrictReset,districtOpeningPreview,districtPrevious,districtNext,districtFinish};
+return {chapters,find,entry,hero,normalizeHeroName,heroAlias,nameHero,heroCopy,status,next,chapterProgress,effects,choicePreview,choose,callback,road,routes,beginRoad,prepareRoadIntro,firstBalls,firstBallOffers,firstBallReferralPaid,openingBallReturn,playOpeningBallReturn,yardIntentions,yardIntention,pickYardIntention,homeTouch,playHomeTouch,pickFirstBall,pumpFirstBall,workshopState,workshopAction,yardBallReceipt,deferYardBallReceipt,dismissYardBallReceipt,firstShopOffer,acceptFirstShopOffer,earlyBallVisit,chooseEarlyBallVisit,borrowedBallReturn,yardMatchBall,giveBackBall,roadStage,careerProgression,cityFestival,enterCityFestival,claimCityFestival,citySeasonEvent,enterCitySeasonEvent,claimCitySeasonEvent,cityFestivalLights,repairCityFestivalLights,applyCityFestivalLights,cityFestivalReturn,returnToCityYard,citySponsorPlans,citySponsorOffer,selectCitySponsor,settleCitySponsor,citySponsorProgress,citySponsorReport,roadFixture,chooseRoad,roadRouteText,roadRoutePreview,openDistrictProgress,openDistrictMembers,openDistrictObjective,openDistrictMiss,settleOpenDistrict,auditionPlans,auditionChoice,pickAudition,auditionObjective,settleAudition,auditionArchive,recordRoad,soloTargets,soloLabels,soloChallenge,soloReading,soloWind,soloGoalLanes,soloShot,soloMastery,soloTechniqueGoal,applySoloMastery,savedSoloShot,soloShotLayout,invites,invitePreview,inviteRoad,cityRoutes,cityGearPreview,cityDecision,cityDebutTask,cityDebutObjective,cityDebutPlans,cityDebutPlan,pickCityDebutPlan,applyCityDebutPlan,cityAcademyOffer,pickCityAcademy,applyCityAcademy,cityAcademyProgress,settleCityAcademy,cityAcademyResult,recordCity,cityDebrief,cityAfterMoment,pickCityAfter,applyCityAfter,cityTrialProgress,cityRoleObjective,cityMatchObjective,cityRoleMilestones,cityMatchCredit,recordCityTraining,recordCityFollowup,cityTrainingBoost,matchCityTraining,stationFixture,awayPrepPlans,awayPrepContext,awayPrep,pickAwayPrep,awayPrepImpact,applyAwayPrep,nationalEntry,nationalPlans,nationalPlan,pickNationalPlan,applyNationalPlan,nationalTasks,nationalTask,nationalAfterMoment,pickNationalAfter,applyNationalAfter,friendPrep,helpFriend,pairScene,savedPairPass,pairChoice,pairFinishNote,pairFinishReplay,pairReceipt,yardTrainingLink,yardSupport,yardFinishDrill,settleYardLink,yardLinkGrowth,yardCaptains,yardRoles,yardRoleGoal,yardRoleProgress,yardRoleReview,yardRoleStake,settleYardRoleReward,yardRoleReward,yardRecruits,yardRecruitPreview,yardRecruitSwap,reviseYardRecruit,yardCaptainChoices,pickYard,canReviseYardRole,reviseYardRole,reviseYardCaptain,yardDebrief,pickYardDebrief,yardDuoResult,yardDuoPlan,yardCourtWork,yardDuoRecruitList,chooseYardDuoPlan,yardMeet,pickYardMeet,applyYardMeet,yardDuoIntention,yardDuoShape,chooseYardDuoShape,yardDuoBall,yardDuoMatch,recordYardDuo,yardPath,duoPlans,yardDuoChoices,yardLoanGear,pickYardLoanGear,yardGround,pickYardGround,yardNet,tieYardNet,applyYardSetup,districtSaveValid,districtTable,districtQualification,districtCalendar,districtArrival,districtBudget,buyDistrictBudget,applyDistrictBudget,acceptDistrictTimVisit,applyDistrictTimVisit,applyDistrictYardBoost,districtResetPlans,districtReset,districtResetImpact,pickDistrictReset,applyDistrictReset,districtOpeningPreview,districtPrevious,districtNext,districtFinish};
 });

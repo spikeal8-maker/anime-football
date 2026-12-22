@@ -521,3 +521,29 @@ test('First city debrief choices change only the starter stats in the actual nex
  assert(S.pickCityAfter(s,next.key,'rest'));const b=fixture();assert(S.applyCityAfter(JSON.parse(JSON.stringify(s)),b));assert.equal(F.get(b,'P09').energy,76);assert.equal(F.get(b,q.friend).focus,75);
  const wrong=fixture();wrong.fixture=f.key;assert(!S.applyCityAfter(s,wrong));
 });
+
+test('City seasonal events rotate goals and pay only once from official fixtures after registration',()=>{
+ const F=require('./dist/core'),L=require('./dist/season'),S=require('./dist/story');
+ const rows=JSON.parse(fs.readFileSync('dist/roster.js','utf8').replace('window.ROSTER=','').replace(/;$/,''));
+ const career=()=>{
+  const s=S.beginRoad(F.newCareer(rows));delete s.campaign.solo;delete s.campaign.yardSettings;
+  L.ensure(s);const road=(id,key,score)=>S.recordRoad(s,{storyFixture:id,storyDistrictKey:key,phase:'FINISHED',matchId:'city-event-'+key,score});
+  assert(road('yard','yard',[0,0]));assert(S.chooseRoad(s,'open'));
+  for(let i=0;i<3;i++){const f=S.roadFixture(s,'street');assert(road('street',f.districtKey,[0,2]));}
+  assert(road('street','D-TRY',[1,0]));assert(S.cityDecision(s,'borrow'));return s;
+ };
+ for(const [number,id,success,fail] of [[2,'points',[[2,1],[0,0]],[[1,1],[0,2],[0,1]]],[3,'defence',[[0,0],[1,0]],[[2,1],[1,1],[2,1]]]]){
+  const run=scores=>{
+   let s=career();assert.equal(S.citySeasonEvent(s),null);
+   s.league.number=number;
+   const record=score=>{const f=L.next(s);s.day=f.day;assert(L.record(s,{phase:'FINISHED',fixture:f.key,matchId:'city-event-'+f.key,score}));};
+   record([3,0]);assert.equal(S.citySeasonEvent(s)?.id,id);assert(S.enterCitySeasonEvent(s));assert(!S.enterCitySeasonEvent(s));
+   assert.equal(S.citySeasonEvent(s).value,0);assert(!S.claimCitySeasonEvent(s));
+   for(const score of scores)record(score);
+   s=JSON.parse(JSON.stringify(s));return s;
+  };
+  const yes=run(success),no=run(fail),coins=yes.coins;
+  assert.equal(S.citySeasonEvent(yes).status,'ready');assert(S.claimCitySeasonEvent(yes));assert.equal(yes.coins,coins+120);assert(!S.claimCitySeasonEvent(yes));
+  assert.equal(S.citySeasonEvent(no).status,'missed');assert(!S.claimCitySeasonEvent(no));
+ }
+});

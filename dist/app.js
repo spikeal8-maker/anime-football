@@ -882,9 +882,19 @@ function cityFestivalReturnScene(){
   '<p'+(r?' role="status"':'')+'>'+story+'</p>'+(!r&&q.options.length?'<div class="city-arrival-stops">'+q.options.map(x=>
    '<div>'+btn('cityYardReturn:'+x.choice,x.label,'quiet')+'<small>'+reportEscape(x.metric)+' · '+reportEscape(x.player)+(x.gain?' +'+fmt(x.gain):' уже на максимуме')+'</small></div>').join('')+'</div>':'')+'</details>';
 }
+function citySeasonEventCard(){
+ const e=Story.citySeasonEvent(s);if(!e)return '';
+ const progress=e.status==='offered'?'Вход бесплатный. До конца дня '+e.deadline+'.':
+  (e.value+' / '+e.plan.need+(e.id==='points'?' очк.':' матчей на ноль')+' · '+e.played+' / 3 тура · день '+e.deadline+'.');
+ const action=e.status==='offered'?btn('citySeasonEnter','Принять вызов','quiet'):
+  e.status==='ready'?btn('citySeasonClaim','Забрать '+e.plan.reward+' ◈','primary'):
+  e.status==='active'&&tab==='career'?btn('openLeague','К ближайшему туру','quiet'):'';
+ return '<section class="panel" aria-label="Событие сезона"><h2 id="city-season-event-title" tabindex="-1">'+e.plan.label+'</h2><p>'+e.plan.rule+'. Премия: '+e.plan.reward+' ◈.</p>'+
+  '<p role="status">'+progress+(e.status==='claimed'?' Премия получена.':e.status==='missed'?' Вызов завершён без премии.':'')+'</p>'+action+'</section>';
+}
 function cityFestivalCard(){
- const e=Story.cityFestival(s);
- if(!e)return '';
+ const seasonal=citySeasonEventCard(),e=Story.cityFestival(s);
+ if(!e)return seasonal;
  const progress=e.count===undefined?'':'<p role="status">'+e.count+'/2 завершённых матчей'+
   (e.status==='claimed'?' · '+e.reward+' ◈ получено':'')+'</p>';
  const text={offered:'Сыграй два матча лиги за семь игровых дней. Вход бесплатный. Победа, ничья и поражение засчитываются.',
@@ -892,7 +902,7 @@ function cityFestivalCard(){
   ready:'Оба матча сыграны вовремя. Забери премию до перехода в новый сезон.',
   missed:'Событие завершилось. На допуск к лиге это не влияет.',
   claimed:'Премия записана в бюджет клуба.'}[e.status];
- return '<section class="panel" id="city-festival" aria-labelledby="city-festival-title"><h2 id="city-festival-title" tabindex="-1">Неделя дворов</h2><p>'+text+'</p>'+progress+
+ return seasonal+'<section class="panel" id="city-festival" aria-labelledby="city-festival-title"><h2 id="city-festival-title" tabindex="-1">Неделя дворов</h2><p>'+text+'</p>'+progress+
   (e.status==='offered'?btn('cityFestivalEnter','Записаться · '+e.reward+' ◈ за два матча','quiet'):
    e.status==='ready'?btn('cityFestivalClaim','Забрать '+e.reward+' ◈','quiet'):e.status==='active'&&tab!=='league'?btn('openLeague','Календарь лиги','quiet'):'')+cityLightsCard()+cityFestivalReturnScene()+'</section>';
 }
@@ -4255,6 +4265,10 @@ if(['cityFestivalEnter','cityFestivalClaim','cityFestivalLights'].includes(k)&&[
   else toast('Не удалось сохранить событие. Повтори после восстановления карьеры.');
  }
  return;
+}
+if(['citySeasonEnter','citySeasonClaim'].includes(k)&&['career','league'].includes(tab)&&!MatchSave.read(s)&&!TurnView.active()){
+ const next=structuredClone(s),action=k==='citySeasonEnter'?Story.enterCitySeasonEvent:Story.claimCitySeasonEvent;
+ if(action(next)&&save(next)){s=next;render();$('#city-season-event-title')?.focus({preventScroll:true});}return;
 }
 if(k==='cityYardReturn'&&['career','league'].includes(tab)&&!MatchSave.read(s)&&!TurnView.active()){
  const next=structuredClone(s);
