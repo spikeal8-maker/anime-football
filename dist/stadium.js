@@ -15,10 +15,30 @@
  }
  const guestSeason=s=>s.league?.version===1&&s.league.number===1&&s.league.level===0&&guestAdmission(s);
  const guestKey=k=>typeof k==='string'&&/^L1-R(?:[1-9]|1[0-4])$/.test(k);
+ const secondKey=k=>typeof k==='string'&&/^L2(?:-D1)?-R(?:[1-9]|1[0-4])$/.test(k);
  const guestFixture=(s,f)=>guestSeason(s)&&f?.home==='ray'&&guestKey(f.key);
  function guestGateForecast(s,f){
   const gross=levels[level(s)].gates;
   return guestFixture(s,f)?{gross,coins:Math.floor(gross/2)}:null;
+ }
+ // The first completed guest season is historical; the following season
+ // earns normal home gates, even if the club has not won promotion.
+ function afterGuest(s){
+  const first=s.leagueHistory?.find?.(q=>q?.number===1&&q.level===0);
+  return guestAdmission(s)&&s.league?.version===1&&s.league.number===2&&
+   first?.nextLevel===s.league.level&&['up','stay'].includes(first?.movement)&&
+   Array.isArray(first.fixtures)&&first.fixtures.length===14&&first.fixtures.every((r,i)=>r?.round===i+1)
+   ?{rank:first.rank,coins:levels[level(s)].gates}:null;
+ }
+ function fullGateForecast(s,f){
+  const q=afterGuest(s);
+  return q&&f?.home==='ray'&&secondKey(f.key)?q:null;
+ }
+ function fullGateReceipt(s,report){
+  if(report?.kind!=='league'||report.season!==2||!guestAdmission(s)||!secondKey(report.fixture)||typeof report.id!=='string'||!report.id)return null;
+  const rows=s.gateHistory?.filter?.(x=>x?.key===report.fixture&&x.matchId===report.id&&x.afterGuest===true)??[];
+  const x=rows[0];
+  return rows.length===1&&levels.some(p=>p.seats===x.seats&&p.gates===x.coins)?{coins:x.coins}:null;
  }
  function guestGateRows(s){
   if(!guestAdmission(s)||!Array.isArray(s.gateHistory))return [];
@@ -96,10 +116,11 @@
  function settle(s,m,f){
   const t=m.stadium,k=f?.key,n=levels[t?.level];
   if(!k||f.home!=='ray'||t?.fixture!==k||!n||m.phase!=='FINISHED'||(m.fixture??m.cupKey)!==k||(s.gateHistory||[]).some(x=>x.key===k))return 0;
-  const guest=t.guestShare===50&&guestFixture(s,f)&&m.fixture===k,coins=guest?Math.floor(n.gates/2):n.gates;
+  const guest=guestFixture(s,f)&&m.fixture===k,coins=guest?Math.floor(n.gates/2):n.gates;
+  const resumed=!guest&&m.fixture===k&&fullGateForecast(s,f)&&typeof m.matchId==='string'&&m.matchId.length>0;
   if(F.postCoins(s,coins,guest?'Выручка трибун · гостевой сезон':'Выручка трибун','match')!==coins)return 0;
-  s.gateHistory??=[];s.gateHistory.push({key:k,coins,seats:n.seats,...(guest?{guestShare:50,gross:n.gates,matchId:m.matchId}:{})});
+  s.gateHistory??=[];s.gateHistory.push({key:k,coins,seats:n.seats,...(guest?{guestShare:50,gross:n.gates,matchId:m.matchId}:resumed?{afterGuest:true,matchId:m.matchId}:{})});
   m.gateIncome=coins;return coins;
  }
- return {levels,level,guestSeason,guestGateForecast,guestGateReceipt,guestGateTotal,upgradeQuote,improve,drainagePrice,installDrainage,selectDrainage,homeTurf,snapshot,fixtureLight,kickoffMinute,lightProfile,crowdSupport,standProfile,settle};
+ return {levels,level,guestSeason,afterGuest,fullGateForecast,fullGateReceipt,guestGateForecast,guestGateReceipt,guestGateTotal,upgradeQuote,improve,drainagePrice,installDrainage,selectDrainage,homeTurf,snapshot,fixtureLight,kickoffMinute,lightProfile,crowdSupport,standProfile,settle};
 });
