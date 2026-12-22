@@ -635,3 +635,18 @@ test('Second club budget rehearsal buys a club and settles salary with or withou
   assert.equal(calls,0);
  }
 });
+
+test('Painted intro body shifts preserve the supporting shoe, with exact contact and no catch reaction on a missed return',()=>{
+ const vm=require('node:vm'),ctx={window:{}};vm.runInNewContext(fs.readFileSync('dist/prologue.js','utf8'),ctx);
+ const O=ctx.window.YardPrologue, motion=O.openingBodyMotion;
+ assert(motion(.53,'red').shear>0);assert(motion(.80,'red').shear<0);
+ assert.equal(motion(.66,'red').shear,0);assert.equal(motion(.66,'red').height,1);
+ assert(motion(1.7,'teal').height<.98);assert.equal(motion(1.57,'teal').height,1);
+ assert(motion(.1,'teal',true).shear<0);assert.equal(motion(.24,'teal',true).height,1);
+ assert(motion(1.16,'red',true).height<1);assert.equal(motion(1.16,'red',true,false).height,1);
+ const ops=[],c=new Proxy({transform:(...args)=>ops.push(args)},{get:(o,k)=>o[k]??(()=>{})});
+ O.drawOpeningCel(c,{},3,0,motion(1.7,'teal'));
+ const q=O.openingCelLayout(3),[a,b,d,e,x,y]=ops[0];
+ assert(Math.abs(a*q.footX+d*q.footY+x-q.footX)<1e-8);
+ assert(Math.abs(b*q.footX+e*q.footY+y-q.footY)<1e-8);
+});

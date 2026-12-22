@@ -176,6 +176,29 @@ window.YardPrologue=(()=>{
   const footX=red?311:729,footY=red?409:417;
   return {x:footX-sole[0]*scale+lean,y:footY-sole[1]*scale,scale,footX:footX+lean,footY};
  }
+ // Small continuous shifts around a planted foot bridge the painted poses.
+ // Contact frames remain at their original coordinates, not extrapolated between drawings.
+ function openingBodyMotion(sec,side,returned=false,caught=true){
+  const t=Number.isFinite(sec)?sec:0,red=side==='red';
+  const pulse=(from,to)=>t<=from||t>=to?0:Math.sin(Math.PI*(t-from)/(to-from))**2;
+  const kicks=returned?!red:red,contact=returned ? .24 : .66,receive=returned?1.02:1.57;
+  if(kicks){
+   const wind=pulse(contact-.23,contact),release=pulse(contact,contact+.29);
+   const facing=red?1:-1;
+   return {shear:facing*(.048*wind-.039*release),height:1-.028*wind+.014*release};
+  }
+  if(!caught)return {shear:0,height:1};
+  const brace=pulse(receive-.23,receive),settle=pulse(receive,receive+.28);
+  return {shear:(red?1:-1)*(-.030*brace+.028*settle),height:1-.019*brace-.038*settle};
+ }
+ function drawOpeningCel(c,atlas,pose,lean,motion){
+  const q=openingCelLayout(pose,lean);
+  c.fillStyle='#25281952';c.beginPath();c.ellipse(q.footX+(pose===1?10:pose===3?-17:15),q.footY-2,41,7,-.12,0,Math.PI*2);c.fill();
+  c.save();
+  c.transform?.(1,0,motion.shear,motion.height,-motion.shear*q.footY,(1-motion.height)*q.footY);
+  c.drawImage(atlas,pose*256,0,256,256,q.x,q.y,286,286);
+  c.restore();
+ }
  function openingPassFrame(sec){
   const t=Math.max(0,Math.min(2.2,Number(sec)||0)),shift=Math.max(0,Math.min(1,(t-.66)/.91));
   const travel=1-(1-shift)**1.55,settle=1-(1-Math.max(0,Math.min(1,(t-1.57)/.31)))**2;
@@ -278,11 +301,9 @@ window.YardPrologue=(()=>{
     if(cue&&typeof onContact==='function')onContact(cue);
     c.drawImage(back,0,0,960,540);
     drawOpeningLight(c,openingLightFrame(elapsed,!!returned));
-    for(const [pose,lean] of [[f.red,0],[f.teal,f.tealLean??0]]){
-     const q=openingCelLayout(pose,lean);
-     c.fillStyle='#25281952';c.beginPath();c.ellipse(q.footX+(pose===1?10:pose===3?-17:15),q.footY-2,41,7,-.12,0,Math.PI*2);c.fill();
-     c.drawImage(atlas,pose*256,0,256,256,q.x,q.y,286,286);
-    }
+    const caught=!returned||returned.received===true;
+    drawOpeningCel(c,atlas,f.red,0,openingBodyMotion(elapsed,'red',!!returned,caught));
+    drawOpeningCel(c,atlas,f.teal,f.tealLean??0,openingBodyMotion(elapsed,'teal',!!returned,caught));
     if(returned&&f.dust>0){
      c.fillStyle='rgba(211,182,135,'+(.34*f.dust)+')';
      for(const [x,y,size] of [[607,403,4],[614,401,3],[599,406,2]]){
@@ -1230,5 +1251,5 @@ window.YardPrologue=(()=>{
    (loan==='available'?'<button type="button" class="yard-give-back quiet" data-action="giveBackYardBall">'+icons.replay+'Вернуть мяч соседу</button>':
     loan==='returned'?'<p class="road-choice-receipt" role="status">Мяч вернулся соседу. На матч команда принесёт свой.</p>'+(returnArt?'':yardReturnReceipt(alias)):'')+'</div></section>';
  }
- return {duo,loanGear,pitchAthlete,scene,opening,revivedYardScene,openingPassFrame,openingCelLayout,openingPassCue,openingReturnFrame,openingReturnCue,openingLightFrame,drawOpeningLight,mountOpeningPass,replayOpeningPass,pauseOpeningPass,nameField,openingNarration,openingAudioLabel,workshop,market,borrowedBall,earlyBallVisit,kickoff,district,districtStandings,districtCalendar,cityEntry,cityCoachBrief,cityResult,nationalKickoff,secondClubArrival,seasonClose,aftermath,drill,pair,lineup};
+ return {duo,loanGear,pitchAthlete,scene,opening,revivedYardScene,openingPassFrame,openingCelLayout,openingBodyMotion,drawOpeningCel,openingPassCue,openingReturnFrame,openingReturnCue,openingLightFrame,drawOpeningLight,mountOpeningPass,replayOpeningPass,pauseOpeningPass,nameField,openingNarration,openingAudioLabel,workshop,market,borrowedBall,earlyBallVisit,kickoff,district,districtStandings,districtCalendar,cityEntry,cityCoachBrief,cityResult,nationalKickoff,secondClubArrival,seasonClose,aftermath,drill,pair,lineup};
 })();
