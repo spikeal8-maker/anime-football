@@ -346,7 +346,7 @@ window.YardPrologue=(()=>{
  function openingFieldTargets(returnPass){
   if(!returnPass?.lines||returnPass.lines[returnPass.selected]?.received)return '';
   const choices=[['partner','Игрок',-39],['line','Бровка',-35]];
-  return '<svg class="opening-pass-targets" viewBox="0 0 960 540" preserveAspectRatio="xMidYMid slice" aria-hidden="true">'+choices.map(([id,label,dy])=>{
+  return '<svg class="opening-pass-targets" viewBox="0 0 960 540" preserveAspectRatio="xMidYMid meet" aria-hidden="true">'+choices.map(([id,label,dy])=>{
    const line=returnPass.lines[id];if(!line||id===returnPass.selected)return '';
    const tone=id==='partner'?'partner':'sideline',x=line.x,y=line.y;
    return '<g data-action="openingBallReturn:'+id+'" class="opening-pass-target '+tone+'">'+
@@ -372,7 +372,7 @@ window.YardPrologue=(()=>{
    '<img class="story-opening-backfill" alt="" width="960" height="540" src="'+prior+'">':'';
   const playable=i===1&&practiceArtSource('opening-pass-plate')&&practiceArtSource('opening-pass-cels');
   const motion=playable?'<canvas class="story-opening-pass" width="960" height="540" data-opening-pass aria-hidden="true"></canvas>':'';
-  const unlit=i===1?'<svg class="opening-dark-lamp" viewBox="0 0 960 540" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M267 274V151H288" fill="none" stroke="#343d37" stroke-width="5"/><path d="M283 146h25v10h-25z" fill="#212c29"/><path d="M286 154h19v3h-19z" fill="#726c57"/></svg>':'';
+  const unlit=i===1?'<svg class="opening-dark-lamp" viewBox="0 0 960 540" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><path d="M267 274V151H288" fill="none" stroke="#343d37" stroke-width="5"/><path d="M283 146h25v10h-25z" fill="#212c29"/><path d="M286 154h19v3h-19z" fill="#726c57"/></svg>':'';
   const replay=playable&&!playing?'<button type="button" hidden class="story-opening-replay" data-action="replayOpeningPass" aria-label="Повторить передачу" title="Повторить передачу">'+icons.replay+'</button>':'';
   const play=returnPass?.selected&&returnPass?.lines?.[returnPass.selected];
   const inFlight=i===1&&!!play&&returnInFlight;
@@ -381,12 +381,12 @@ window.YardPrologue=(()=>{
    '<p role="status">'+(play?(play.received?'Игрок принял пас: «Спасибо! Скажи в лавке, что ты с нашего двора. Там отдадут мяч за 25 вместо 35».':'Мяч ушёл к бровке, не к игроку. Можно попробовать ещё раз или пойти за своим мячом.'):'Мяч у тебя. Нажми на игрока на поле или выбери передачу ниже.')+'</p>'+
    (!play?.received?'<div class="story-opening-controls">'+Object.entries(returnPass.lines).filter(([id])=>id!==returnPass.selected).map(([id,line])=>
     '<button type="button" class="story-opening-sound" data-action="openingBallReturn:'+id+'">'+escapeText(line.label)+'</button>').join('')+'</div>':'')+'</div>':'';
-  const fallback=i===1&&play&&!inFlight?'<svg class="opening-return-fallback" viewBox="0 0 960 540" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M604 397 L'+play.x+' '+play.y+'" fill="none" stroke="#f8dfa1" stroke-width="4" stroke-dasharray="9 9"/><circle cx="'+play.x+'" cy="'+play.y+'" r="13" fill="#f3deb0" stroke="#3b372b" stroke-width="4"/></svg>':'';
+  const fallback=i===1&&play&&!inFlight?'<svg class="opening-return-fallback" viewBox="0 0 960 540" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><path d="M604 397 L'+play.x+' '+play.y+'" fill="none" stroke="#f8dfa1" stroke-width="4" stroke-dasharray="9 9"/><circle cx="'+play.x+'" cy="'+play.y+'" r="13" fill="#f3deb0" stroke="#3b372b" stroke-width="4"/></svg>':'';
   const poster=i===1?'<aside class="opening-yard-poster" aria-label="Объявление у поля"><b>Что будет с площадкой?</b><small>Расписание решим после дерби</small></aside>':'';
   return '<section class="story-opening" data-opening-frame data-opening-step="'+i+'" aria-labelledby="opening-title">'+
-   '<div class="story-opening-frame">'+backdrop+picture+motion+unlit+'<div class="story-opening-scrim" aria-hidden="true"></div><div class="story-opening-kicker" aria-hidden="true"><span>RISING STARS</span><b>ГЛАВА 01 / ДВОР</b></div>'+poster+fallback+(i===1&&!playing&&!inFlight?openingFieldTargets(returnPass):'')+replay+'</div>'+
+   '<div class="story-opening-frame">'+backdrop+picture+motion+unlit+'<div class="story-opening-scrim" aria-hidden="true"></div><div class="story-opening-kicker" aria-hidden="true"><span>RISING STARS</span><b>ГЛАВА 01 / ДВОР</b></div>'+fallback+(i===1&&!playing&&!inFlight?openingFieldTargets(returnPass):'')+replay+'</div>'+
    '<div class="story-opening-copy"><div class="story-opening-line"><span>'+beat[0]+'</span><span aria-label="Сцена '+(i+1)+' из 3">'+(i+1)+' / 3</span></div>'+
-   '<h1 id="opening-title" tabindex="-1">'+beat[1]+'</h1><p>'+escapeText(openingBeatLine(i,name))+'</p>'+(i===0&&!playing?homeTouchBoard(home,homeMotion):'')+(ready&&home?.last?.hit?'<p class="home-touch-bridge">Дома получилось. Теперь нужен настоящий мяч, чтобы сыграть с другом.</p>':'')+
+   '<h1 id="opening-title" tabindex="-1">'+beat[1]+'</h1><p>'+escapeText(openingBeatLine(i,name))+'</p>'+poster+(i===0&&!playing?homeTouchBoard(home,homeMotion):'')+(ready&&home?.last?.hit?'<p class="home-touch-bridge">Дома получилось. Теперь нужен настоящий мяч, чтобы сыграть с другом.</p>':'')+
    (beat[4]?'<p class="story-opening-dialogue"><strong>'+beat[3]+'</strong><span>«'+beat[4]+'»</span></p>':'')+
    incomingLabel+returnControls+(i===1&&!playing&&!inFlight?reply:'')+(ready?nameField(name,'opening',draft)+openingBallOptions(coins,choices)+'<div class="story-opening-controls"><button type="button" class="story-opening-sound" data-action="yardEffects" aria-pressed="'+(volume>0)+'">Звуки тренировки <span aria-hidden="true">· '+(volume>0?'вкл.':'выкл.')+'</span></button>'+openingBack(i)+'<button type="button" class="story-opening-quiet" data-action="restartOpening">Повторить вступление</button></div>':
      '<div class="story-opening-controls">'+(playing?(audioState!=='muted'&&audioState!=='unavailable'?'<button type="button" class="story-opening-quiet" data-action="stopOpeningAudio">Выключить музыку</button>':'')+'<button type="button" class="story-opening-quiet" data-action="pauseOpening">Читать самому</button>':('<button type="button" class="story-opening-sound" data-action="replayYardIntro">'+icons.replay+(i===0?' Смотреть со звуком':' Продолжить со звуком')+'</button>'))+

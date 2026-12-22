@@ -2326,3 +2326,22 @@ body:has(#root>.story-opening):not(:has(#yard-mobile-nav[aria-expanded=true]))>#
 
 .career-ten ol{gap:3px;flex-shrink:0}
 .career-ten li{width:clamp(5px,2.1vw,18px)}
+
+/* The field, replacement image and touch targets share one undistorted 16:9 frame. */
+.story-opening[data-opening-step="1"] .story-opening-frame{
+ align-self:center;
+ min-height:0;
+ aspect-ratio:16/9;
+}
+.story-opening[data-opening-step="1"] :is(.story-opening-art,.story-opening-backfill,.story-opening-pass){
+ object-fit:contain;
+ object-position:center;
+ animation:none;
+}
+.story-opening[data-opening-step="1"] .opening-yard-poster{
+ position:static;
+ max-width:none;
+ width:fit-content;
+ box-shadow:none;
+ padding:5px 8px;
+}
