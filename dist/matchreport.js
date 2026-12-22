@@ -5,6 +5,13 @@ function awayPreparation(q){
     (rest?!(q.energy>=0&&q.energy<=8&&q.focus>=-5&&q.focus<=0):!(q.energy>=-7&&q.energy<=0&&q.focus>=0&&q.focus<=10)))return null;
  return {plan:q.plan,energy:q.energy,focus:q.focus};
 }
+function cityAfterEffect(q){
+ const p=q?.pick;
+ if(!['partner','rest'].includes(p)||typeof q.friend!=='string'||!/^P[0-9]{2,6}$/.test(q.friend)||
+    !Number.isFinite(q.energy)||!Number.isFinite(q.focus)||
+    (p==='rest'?q.energy<0||q.energy>6||q.focus!==0:q.energy!==-4||q.focus<0||q.focus>6))return null;
+ return {pick:p,friend:q.friend,energy:q.energy,focus:q.focus};
+}
 function yardLightsReceipt(s,r){
  const q=s.campaign?.cityFestival?.lights;
  if(s.campaign?.cityFestival?.claimed!==true||!q||r?.kind!=='league'||r.partial!==false||q.season!==r.season||q.fixture!==r.fixture||
@@ -71,6 +78,12 @@ function record(s,g,kind){
   if(report.fixture){
   const row=s.league.results.at(-1),x=row.intlSponsor;
   const result=row.matches?.find(q=>q.home==='ray'||q.away==='ray');
+  const after=cityAfterEffect(m.cityAfter),chosen=s.campaign?.cityAfter,starter=[...(m.players??[]),...(m.exited??[])];
+  if(after&&report.partial===false&&s.league.level===0&&s.league.results.length===2&&chosen?.fixture===m.fixture&&
+    chosen?.source===s.campaign?.results?.city?.matchId&&s.league.results[0]?.matchId===chosen.source&&chosen.friend===after.friend&&chosen.pick===after.pick&&
+    starter.some(p=>p.team===0&&p.entered===0&&p.id==='P09')&&
+    (after.pick==='rest'||starter.some(p=>p.team===0&&p.entered===0&&p.id===after.friend))&&
+    result&&(result.home==='ray'?[result.goalsHome,result.goalsAway]:[result.goalsAway,result.goalsHome]).every((n,i)=>n===m.score[i]))report.cityAfter=after;
   const score=result&&(result.home==='ray'?[result.goalsHome,result.goalsAway]:[result.goalsAway,result.goalsHome]);
   if(score?.every((n,i)=>n===m.score[i])&&m.careerBoots?.player==='P09'&&
     [...(m.players??[]),...(m.exited??[])].some(p=>p.team===0&&p.id==='P09'&&p.entered===0)){
@@ -468,5 +481,5 @@ function all(s){
  return Array.isArray(club)&&club.length?[...ordinary,...club].sort((a,b)=>b.day-a.day):ordinary;
 }
 const find=(s,id)=>all(s).find(x=>x.id===id)??null;
-return {record,all,find,intlSponsorDetail,awayPreparation,footballGear,yardLightsReceipt,managerReport,cityReport,leagueReport,nationalDebutReport,nationalTaskProgress,recruitReport,seriesRows,goalMap,turnLinkGain,yardCaptainOdds,districtCrowdHold,yardReport,districtScout,districtScoutArchive,districtCoachPrep,applyDistrictCoachPrep,districtOpenArchive,districtHalfReceipt,formationReview,districtOpponentRead,districtScoutObjective,districtPassPending,districtPassMap,districtResetPassMap,yardBypassMap,yardBypassMoment,yardOpeningMap,yardOpeningMoment,yardReadMap,yardRolePass,yardFirstGoal,yardLearning,matchLearning,practiceKey,practiceSeed,practiceSample,practiceReceipt,savePractice}
+return {record,all,find,intlSponsorDetail,awayPreparation,cityAfterEffect,footballGear,yardLightsReceipt,managerReport,cityReport,leagueReport,nationalDebutReport,nationalTaskProgress,recruitReport,seriesRows,goalMap,turnLinkGain,yardCaptainOdds,districtCrowdHold,yardReport,districtScout,districtScoutArchive,districtCoachPrep,applyDistrictCoachPrep,districtOpenArchive,districtHalfReceipt,formationReview,districtOpponentRead,districtScoutObjective,districtPassPending,districtPassMap,districtResetPassMap,yardBypassMap,yardBypassMoment,yardOpeningMap,yardOpeningMoment,yardReadMap,yardRolePass,yardFirstGoal,yardLearning,matchLearning,practiceKey,practiceSeed,practiceSample,practiceReceipt,savePractice}
 });

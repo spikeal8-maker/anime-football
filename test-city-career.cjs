@@ -468,7 +468,7 @@ test('City map rehearsal compares admission and guest economics and can start th
   const nodes=new Map();
   const node=id=>{if(!nodes.has(id))nodes.set(id,{innerHTML:'',textContent:'',children:[],addEventListener(){},querySelector(){return null},focus(){}});return nodes.get(id)};
   let writes=0;const stopped=()=>{writes++;throw Error('real storage accessed')};
-  const c=vm.createContext({document:{querySelector:node,body:{classList:{add(){},remove(){}}},addEventListener(){}},location:{search:'?intro=1&scene=city-world'+(guest?'&entry=guest':''),pathname:'/play-current'},
+  const c=vm.createContext({Date:class extends Date{static now(){return 1700000000000}},document:{querySelector:node,body:{classList:{add(){},remove(){}}},addEventListener(){}},location:{search:'?intro=1&scene=city-world'+(guest?'&entry=guest':''),pathname:'/play-current'},
    sessionStorage:{getItem:stopped,setItem:stopped},localStorage:{getItem:stopped,setItem:stopped},structuredClone,addEventListener(){},requestAnimationFrame(){},setTimeout(){},clearTimeout(){}});
   c.window=c;for(const m of bundle.matchAll(/<script>([\s\S]*?)<\/script>/g))vm.runInContext(m[1],c);
   const run=x=>vm.runInContext(x,c),screen=()=>node('#root').innerHTML;
@@ -480,6 +480,26 @@ test('City map rehearsal compares admission and guest economics and can start th
   run("act('leagueMatch')");
   assert.equal(run('matchUI.restore.m.fixture'),'L1-R1');
   assert.equal(run('matchUI.restore.m.storyCity'),true);
+  const finish=()=>{
+   for(let i=0;i<80&&run('matchUI.restore.phase')!=='end';i++){
+    const phase=run('matchUI.restore.phase');
+    if(phase==='half')assert(run('Tactical.half(matchUI.restore)'));
+    else if(phase==='storm')assert(run('Tactical.resumeStorm(matchUI.restore)'));
+    else if(phase==='show')assert(run('Tactical.complete(matchUI.restore)'));
+    else assert(run(`(()=>{const g=matchUI.restore,x=Tactical.opts(g).find(x=>!x.tired&&!x.offside&&!x.returnFlag);return !!x&&Tactical.commit(g,g.serial,x.id,x.to);})()`));
+    run('matchUI.store(matchUI.restore)');
+   }
+   assert.equal(run('matchUI.restore.phase'),'end');
+   run('matchUI.done(matchUI.restore);matchUI.exit(true)');
+  };
+  finish();run("nav('league')");
+  assert.match(screen(),/Разговор после первого городского тура[^]+cityAfter:rest/);
+  run("act('cityAfter:rest');for(let i=0;i<7&&!League.available(s);i++)act('advance');act('leagueMatch')");
+  assert.equal(run('matchUI.restore.m.fixture'),'L1-R2');
+  assert.equal(run('matchUI.restore.m.cityAfter.pick'),'rest');
+  finish();run("nav('league');act('openCalendarReport:1')");
+  assert.match(screen(),/data-city-after-result[^]+Герой отдохнул/);
+  assert.equal(run('MatchReport.find(s,s.league.results[1].matchId).cityAfter.pick'),'rest');
   assert.equal(writes,0);
  }
 });
