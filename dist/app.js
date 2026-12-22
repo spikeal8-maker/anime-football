@@ -130,6 +130,8 @@ function freshCareer(derbyRole='forward'){
  }
  if(!derbyPreview&&!yardDuoPreview)return trial;
  const friend=derbyOutletFriend,steps=friend==='leo'?['lead','left']:['feet','right'];
+ const motive=yardDuoPreview&&!yardDrawPreview?/(?:^|[?&])motive=(team|chance)(?:&|$)/.exec(location.search)?.[1]:null;
+ if(['team','chance'].includes(motive))Story.pickYardIntention(trial,motive);
  if(!Story.pickFirstBall(trial,'borrow')||!Story.soloTargets.every(lane=>Story.soloShot(trial,lane).hit)||
   !Story.inviteRoad(trial,friend)||!steps.every(step=>Story.pairChoice(trial,step)?.ok)||
   !Story.pairChoice(trial,derbyOutletPreview?'layoff':'shot')?.done)return newStory();

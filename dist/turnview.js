@@ -345,6 +345,16 @@ function duoControlWord(id,word,receiver){
  if(id==='pass'&&receiver)return 'Пас №'+receiver.number;
  return Object.hasOwn(fixed,id)?fixed[id]:word;
 }
+function duoGoalStatus(g){
+ const q=g?.m?.yardDuoIntention;
+ if(g?.m?.storyFixture!=='yard-duo'||g.m.yardDuoAttempt!==1||!['team','chance'].includes(q?.id)||!Array.isArray(g.timeline))return '';
+ const last=g.phase==='show'?g.timeline.length-1:g.timeline.length;
+ const proof=g.timeline.slice(0,Math.max(0,last)).find(t=>t.duoIntentionProof===q.id&&t.actorId==='P09'&&
+  Number.isSafeInteger(t.minute)&&t.minute>=0&&t.minute<=90);
+ if(proof)return (q.id==='team'?'Пас принят':'Твой гол')+' · '+proof.minute+'′';
+ if(g.phase==='end')return 'Цель не выполнена';
+ return q.id==='team'?'Цель: точный пас':'Цель: личный гол';
+}
 function duoMatchNote(g,attacking,forecast,options=[]){
  if(g?.m?.storyFixture!=='yard-duo'||g.phase!=='choose'||g.round>=3||g.restart)return '';
  const cover=forecast?.choices?.some(x=>x.id==='close'),tackle=options.some(x=>x.id==='tackle'&&!x.tired);
@@ -1879,7 +1889,7 @@ function ui(){
  }
  const sponsor=byId('turn-sponsor-progress');
  if(sponsor){
-  const text=R.review?'':opts.citySponsorProgress?.(g)??'';
+  const text=R.review?'':duoGoalStatus(g)||opts.citySponsorProgress?.(g)||'';
   if(sponsor.textContent!==text)sponsor.textContent=text;
   sponsor.hidden=!text;
  }

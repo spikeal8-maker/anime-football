@@ -694,3 +694,18 @@ test('Non-opening direct demos save over 150 KB compressed without changing the 
  assert(plain.includes(Buffer.from('"opening-pass-cels":"/runtime/yard-art-')));
  assert(full.includes(Buffer.from('"opening-pass-cels":"data:image/webp;base64,')));
 });
+
+test('First 2x2 compact objective changes only once the real action completes',()=>{
+ const vm=require('node:vm'),src=fs.readFileSync('dist/turnview.js','utf8');
+ const status=vm.runInNewContext(src.slice(src.indexOf('function duoGoalStatus('),src.indexOf('function duoMatchNote('))+';duoGoalStatus');
+ const g={m:{storyFixture:'yard-duo',yardDuoAttempt:1,yardDuoIntention:{id:'team'}},timeline:[],phase:'choose'};
+ assert.equal(status(g),'Цель: точный пас');
+ g.timeline.push({actorId:'P09',duoIntentionProof:'team',minute:12});g.phase='show';
+ assert.equal(status(g),'Цель: точный пас');
+ g.phase='choose';assert.equal(status(g),'Пас принят · 12′');
+ g.m.yardDuoIntention.id='chance';assert.equal(status(g),'Цель: личный гол');
+ g.phase='end';assert.equal(status(g),'Цель не выполнена');
+ g.timeline.push({actorId:'P09',duoIntentionProof:'chance',minute:13});
+ assert.equal(status(g),'Твой гол · 13′');
+ g.m.yardDuoAttempt=2;assert.equal(status(g),'');
+});
