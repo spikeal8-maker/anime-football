@@ -844,8 +844,13 @@ function cityLeagueContinue(l,f,available){
  const previous=l.results.at(-1),match=previous?.matches.find(x=>x.home==='ray'||x.away==='ray');
  const last=match?'<p>Последний тур: '+reportEscape(League.club(match.home).name)+' '+match.goalsHome+':'+match.goalsAway+' '+reportEscape(League.club(match.away).name)+'</p>':'';
  const status=available&&!Squad.matchPlan(s,s.formation,true)?'Подготовь стартовый состав.':f?'Игровой день '+f.day+' · '+(f.home==='ray'?'Дома':'В гостях')+(f.place?' · '+reportEscape(f.place):''):'Сезон завершён. Посмотри итоги, прежде чем начинать новый.';
+ const outcome=f?null:League.outcome(l);
+ const previousSeason=l.results.length===0?s.leagueHistory?.[0]:null;
+ const transition=outcome?'<p class="road-choice-receipt" data-career-season-end><b>'+movementText[outcome.movement]+'.</b> Следующий сезон: '+League.division(outcome.to).name+' · начислено '+l.award+' ◈.</p>':
+  previousSeason?.number===l.number-1&&previousSeason.nextLevel===l.level&&Object.hasOwn(movementText,previousSeason.movement)?
+   '<p class="road-choice-receipt" data-career-season-next><b>Сезон '+l.number+'.</b> В прошлом сезоне команда заняла '+previousSeason.rank+'-е место. '+movementText[previousSeason.movement]+'. Состав и казна сохраняются.</p>':'';
  const title=f?'Тур '+f.round+': '+reportEscape(f.opponent.name):'Итоги сезона';
- return '<section class="panel" aria-labelledby="city-league-title"><div class="eyebrow">'+League.division(l.level).name+' · сезон '+l.number+'</div><h2 id="city-league-title">'+title+'</h2><p>'+status+'</p>'+last+
+ return '<section class="panel" aria-labelledby="city-league-title"><div class="eyebrow">'+League.division(l.level).name+' · сезон '+l.number+'</div><h2 id="city-league-title">'+title+'</h2><p>'+status+'</p>'+last+transition+
   '<p>Сейчас: '+us.pts+' очк. · '+(us.p?us.rank+'-е место · ':'')+l.results.length+' из '+League.rounds(l).length+' туров</p>'+
   (Story.awayPrepContext(s,f?.key)?.kind==='city-first'?firstAwayCard(f):'')+'<div class="home-links">'+btn('openLeague',f?'Подготовка и календарь':'Посмотреть итоги','primary')+(f?btn('goteam','Состав','quiet')+btn('cityGearHome','Бутсы героя','quiet'):'')+'</div></section>';
 }
@@ -930,6 +935,9 @@ function career(){
   const result=YardPrologue.cityResult(debutArchive,!!f,!!next,Presentation.read(s).reduce,MatchReport.cityReport(s,debutArchive),Presentation.read(s).weatherFX,Story.heroAlias(s),archive);
   root.innerHTML=(archive?cityLeagueContinue(league,f,next):result)+cityAcademyReceipt()+cityTrialCard(false)+cityPracticeCard(f)+citySponsorCard(f)+cityRecruitCard()+cityShortlistCard()+cityFestivalCard()+
    (archive?'<details class="yard-district-more"><summary>Первый городской матч · '+debutArchive.score.join(':')+'</summary>'+result+'</details>':'<div class="home-links city-entry-links">'+btn('goteam','Состав','quiet')+'</div>');mountPracticeArt();return;
+ }
+ if(!waiting&&roadState==='pro'&&league.level===0&&Story.careerProgression(s)?.cityAccess){
+  root.innerHTML=cityLeagueContinue(league,f,next)+cityRecruitCard()+cityShortlistCard()+cityFestivalCard();mountPracticeArt();return;
  }
  const national=roadState==='national'?Story.nationalEntry(s,f):null;
  if(!waiting&&national){
