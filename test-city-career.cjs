@@ -310,3 +310,28 @@ test('Painted first 2x2 uses a limited cast, distinct assets and the same foot a
  R.opts.presentation.lite=true;assert(!show(hero,14));
  R.opts.presentation={contrast:true};assert(!show(hero,14));
 });
+
+test('2x2 labels reserve room for larger player drawings without moving the feet or target points',()=>{
+ const code=fs.readFileSync('dist/turnview.js','utf8'),P=require('./dist/pitch'),blocks=[];
+ const c={Pitch:{yardLabels:(w,h,items,blocked)=>{blocks.push({items,blocked});return P.yardLabels(w,h,items,blocked);}}};
+ const vm=require('node:vm');
+ const between=(a,b)=>code.slice(code.indexOf(a),code.indexOf(b));
+ vm.runInNewContext(between('function duoBodyScale(','function drawDerbyCel(')+between('function fieldTagTitle(','function drawOverview('),c);
+ const ink={measureText:x=>({width:x.length*6}),save(){},restore(){},beginPath(){},moveTo(){},lineTo(){},stroke(){},fillRect(){},fillText(){}};
+ const hero={id:'P09',name:'Алекс Рэй',x:52,y:34,number:9};
+ const mate={id:'P10',name:'Рен Солнце',x:56,y:35,number:10};
+ for(const [w,h,portrait] of [[340,320,true],[920,600,false]]){
+  const pitch=P.camera(w,h,portrait), ball={x:51,y:33};
+  c.yardFieldTags(ink,pitch,mate,hero,[hero,mate],ball,false,false);
+  c.yardFieldTags(ink,pitch,mate,hero,[hero,mate],ball,false,true);
+  const [base,next]=blocks.slice(-2);
+  assert.deepEqual(next.items,base.items);
+  for(let i=0;i<2;i++){
+   assert(next.blocked[i].top<base.blocked[i].top&&next.blocked[i].width>base.blocked[i].width);
+   assert(Math.abs(next.blocked[i].top+next.blocked[i].height-base.blocked[i].top-base.blocked[i].height)<.01);
+  }
+  assert.deepEqual(next.blocked.at(-1),base.blocked.at(-1));
+ }
+ assert(c.duoBodyScale(14)>c.duoBodyScale(32));
+ assert(c.duoBodyScale(14)<=1.48);
+});

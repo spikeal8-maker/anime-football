@@ -878,6 +878,9 @@ function prewarmDistrictArt(settings,fixtureKey,weather){
  if(fixtureKey==='D-G1')sides.push('bridge-keeper-atlas');
  for(const key of [...yardMatchCels.slice(1,-2),'max-flint','district-home-ren',...sides])derbyCel(key);
 }
+function duoBodyScale(height){
+ return Number.isFinite(height)&&height>0?Math.min(1.48,1+12/height):1;
+}
 function drawDerbyCel(c,q,x,y,px,h,top,facing,shot,pose,gait=null){
  const city=cityMetroScene(R.m),derby=R.m.storyFixture==='yard',duo=R.m.storyFixture==='yard-duo',yard=derby||duo;
  const nord=q.team===1&&/^P(?:1[2-9]|2[0-2])$/.test(q.id)&&northLeagueScene(R.m);
@@ -954,7 +957,7 @@ function drawDerbyCel(c,q,x,y,px,h,top,facing,shot,pose,gait=null){
  // Boost grounded yard drawings, not the hit area or the position of the ball.
  // Cap the active player's gain at larger projections and keep full-size dives unchanged.
  const body=yard&&!dive?Math.min(top?1.46:1.3,1+9/h):1;
- const artW=dive?h*1.58:h*1.13*body*sourceW/sourceH,artH=artW*sourceH/sourceW;
+ const artW=dive?h*1.58:h*1.13*body*(duo?duoBodyScale(h):1)*sourceW/sourceH,artH=artW*sourceH/sourceW;
  // Motion is drawn around the planted foot. Selection and the shadow stay at the simulated spot.
  if(running)facing=gait.facing;
  const stride=running?Math.max(-1,Math.min(1,gait.stride??0)):0;
@@ -1215,9 +1218,13 @@ function fieldTagTitle(c,q,max){
  while(symbols.length>1){symbols.pop();const label=no+' '+symbols.join('').trimEnd()+'…';if(c.measureText(label).width<=max)return label;}
  return no;
 }
-function yardFieldTags(c,p,picked,active,roster,ball,offside){
+function yardFieldTags(c,p,picked,active,roster,ball,offside,large=false){
  const thin=p.w<480, size=thin?11:12, duo=[[active,false],[picked,true]];
- const blocked=roster.map(q=>{const [x,y]=p.v(q.x,q.y),r=Math.max(7,Math.min(15,p.scale*1.25));return {left:x-r,top:y-2.45*r,width:r*2,height:2.8*r};});
+ const blocked=roster.map(q=>{
+  const [x,y]=p.v(q.x,q.y),r=Math.max(7,Math.min(15,p.scale*1.25)),body=large?Math.max(33,2.95*r+7):2.45*r;
+  const halfWidth=large?r*1.25:r;
+  return {left:x-halfWidth,top:y-body,width:halfWidth*2,height:body+.35*r};
+ });
  const b=p.v(ball.x,ball.y);blocked.push({left:b[0]-12,top:b[1]-12,width:24,height:24});
  c.save();c.font='800 '+size+'px system-ui';c.textAlign='center';c.textBaseline='middle';
  const items=duo.flatMap(([q,below])=>{
@@ -1577,7 +1584,7 @@ function paint(ambient=false){
  if(picking){
   const picked=q.find(x=>x.id===target),active=q.find(x=>x.id===s.who);
   // Labels avoid the ball and bodies on all pitches, including the high-contrast and lite renderers.
-  yardFieldTags(c,p,picked,active,q,s.ball,hints?.guide?.offside);
+  yardFieldTags(c,p,picked,active,q,s.ball,hints?.guide?.offside,g.m.storyFixture==='yard-duo'&&!R.opts.presentation?.contrast&&!R.opts.presentation?.lite);
   if(R.nearby)for(const id of R.nearby){const x=q.find(y=>y.id===id);if(!x)continue;const [cx,cy]=p.v(x.x,x.y);c.beginPath();c.arc(cx,cy,12,0,Math.PI*2);c.strokeStyle='#c2f6ff';c.lineWidth=1.6;c.stroke();}
  }
  if(R.review?.slow&&R.review.paused){
