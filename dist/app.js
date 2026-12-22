@@ -907,7 +907,8 @@ function career(){
   const shop=q?'<p class="road-choice-receipt" data-first-shop-result><b>Лавка:</b> '+(q.earned?'мяч дошёл до товарища на '+q.minute+'′ · возвращено '+q.earned+' ◈.':'точной передачи не было · без выплаты.')+'</p>':
    offer?.accepted?'<p class="road-choice-receipt" data-first-shop-stake><b>Лавка:</b> отдай точный пас товарищу в первой игре. Вернут '+offer.reward+' ◈ независимо от счёта.</p>':'';
   const result=Story.yardDuoResult(s),friend=Story.invites[s.campaign.solo.invite];
-  root.innerHTML=drawTrialBanner()+openingRoadMarker(roadState,Story.careerProgression(s))+YardPrologue.duo(friend.name,Story.heroAlias(s),result,result?Story.duoPlans[result.kind]:null,F.forecastWeather(s.day,'garden'),Presentation.read(s).weatherFX,yardDuoPreview,Story.yardDuoIntention(s),Story.yardDuoChoices(result),Story.yardDuoShape(s))+shop;mountPracticeArt();return;
+  const ball=Story.yardDuoBall(s);
+  root.innerHTML=drawTrialBanner()+openingRoadMarker(roadState,Story.careerProgression(s))+YardPrologue.duo(friend.name,Story.heroAlias(s),result,result?Story.duoPlans[result.kind]:null,F.forecastWeather(s.day,'garden'),Presentation.read(s).weatherFX,yardDuoPreview,Story.yardDuoIntention(s),Story.yardDuoChoices(result),Story.yardDuoShape(s),ball)+shop;mountPracticeArt();return;
  }
  if(!waiting&&roadState==='yard'&&roadPlay){
   const y=s.campaign.yardSettings,weather=roadWeather(s.day,roadPlay);

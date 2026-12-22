@@ -8,6 +8,7 @@ function rand(g){const m=g.m;m.seed=(Math.imul(m.seed,1664525)+1013904223)>>>0;r
 const prob=x=>clamp(1/(1+Math.exp(-x/15)),.04,.96);
 const side=(m,t)=>m.players.filter(x=>x.team===t&&!x.sentOff);
 const own=(g)=>get(g.m,g.m.owner);
+const matchYardBall=g=>g.m.storyFixture==='yard'?g.yardBall:g.m.storyFixture==='yard-duo'?g.m.yardDuoBall:null;
 const active=(g)=>get(g.m,g.m.control);
 function owner(g,p){g.m.owner=p.id;g.m.ball={x:p.x,y:p.y,vx:0,vy:0};if(p.team===0)g.m.control=p.id}
 function point(p,x,y,max){const d=Math.hypot(x-p.x,y-p.y)||1;return {x:clamp(p.x+(x-p.x)*Math.min(1,max/d),.8,104.2),y:clamp(p.y+(y-p.y)*Math.min(1,max/d),.8,67.2)}}
@@ -241,7 +242,7 @@ function passing(g,a,b){
  // Rolling ground balls travel farther on wet grass and stop earlier in snow.
  const weatherRoll=passWeatherRoll(g);
  // The match ball changes rolling lead distance, not the player's skills or the ordinary short pass.
- const roll=weatherRoll*(m.storyFixture==='yard'?F.yardBallRoll(g.yardBall):1);
+ const roll=weatherRoll*F.yardBallRoll(matchYardBall(g));
  const route=blockOn(a,b,enemies),q=leadPoint(g,a,b,roll);const late=blockOn(a,q,enemies);
  const flag=Ref.offside(g.m.ball,b,enemies,dir(m,a),g.restart?.kind||'');
  const command=(id,label,p, extra={})=>({id,label,p,to:b.id,offside:flag,...extra});
@@ -394,11 +395,11 @@ function directPassLane(g){
  const low=r.options.find(x=>x.id==='pass'&&!x.offside&&canAffordAction(g,x)),read=low?.patternPenalty;
  const lead=r.options.find(x=>x.id==='through'&&!x.offside&&canAffordAction(g,x));
  const bypass=lead?.patternBypass>0?lead:null;
- const ballRoute=g.m.storyFixture==='yard'&&['repair','buy'].includes(g.yardBall)&&lead&&!bypass?lead:null;
+ const ballRoute=['repair','buy'].includes(matchYardBall(g))&&lead&&!bypass?lead:null;
  return {offside:r.offside,from:{x:a.x,y:a.y},to:{x:receiver.x,y:receiver.y},
   ...(read>0?{read:{penalty:read,spot:{x:a.x+(receiver.x-a.x)*.53,y:a.y+(receiver.y-a.y)*.53}}}:{}),
   ...(bypass?{bypass:{landing:{...bypass.landing},bonus:bypass.patternBypass}}:{}),
-  ...(ballRoute?{ballRoute:{landing:{...ballRoute.landing},ordinary:leadPoint(g,a,receiver,passWeatherRoll(g)),covered:ballRoute.blocks>0}}:{}),
+  ...(ballRoute?{ballRoute:{landing:{...ballRoute.landing},ordinary:leadPoint(g,a,receiver,passWeatherRoll(g)),covered:ballRoute.blocks>0,...(g.m.storyFixture==='yard-duo'?{key:matchYardBall(g)}:{})}}:{}),
   blockers:blockersOn(a,receiver,side(g.m,1)).map(x=>({id:x.id,name:x.name,x:x.x,y:x.y}))};
 }
 const openPassFilter=g=>g?.openPassFilter===true;

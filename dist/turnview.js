@@ -1987,7 +1987,7 @@ function ui(){
  const restartAims=!variants&&g.restart?.kind==='free'&&shots.length;
  const ballShift=lane?.ballRoute?Number(Math.abs(lane.ballRoute.landing.x-lane.ballRoute.ordinary.x).toFixed(1)):0;
  const ballHint=ballShift&&!R.picker?'<p class="pass-route-hint">Пас на ход: с этим мячом точка приёма сдвинута на '+
-  ballShift.toLocaleString('ru-RU')+' м '+(g.yardBall==='buy'?'дальше':'ближе')+'. Поперечная отметка показывает обычный мяч.</p>':'';
+  ballShift.toLocaleString('ru-RU')+' м '+((lane.ballRoute.key??g.yardBall)==='buy'?'дальше':'ближе')+'. Поперечная отметка показывает обычный мяч.</p>':'';
 
  const readCue=!R.picker&&lane?.read?readLaneCue(g,lane,act):'';
  const yardCue=aimedStrike?'':defenderForecast&&!variants?'Соперник может пробить. Шанс гола зависит от твоей позиции.':firstPass?'Выбери, что важнее: сохранить мяч, продвинуться или сыграть на партнёра. Соперник ответит только после твоего действия.':!R.picker?yardMatchCue(g,R.visibleMoves,act,variants):'';

@@ -1133,7 +1133,7 @@ window.YardPrologue=(()=>{
    Object.entries(gear.options).map(([id,x])=>'<button type="button" data-action="yardLoanGear:'+id+'"'+(x.available?'':' disabled')+
     '><span><b>'+escapeText(x.label)+' · '+(x.cost?x.cost+' монет':'бесплатно')+'</b><small class="yard-route-story">'+escapeText(x.note)+'</small></span></button>').join('')+'</div></div></section>';
  }
- function duo(friend,hero,result,plan,weather,effects,preview=false,intention=null,choices=[],shape=null){
+ function duo(friend,hero,result,plan,weather,effects,preview=false,intention=null,choices=[],shape=null,ball=null){
   const sky=yardForecast(weather,effects),title=result?'Кому досталось поле?':'Матч за время на поле';
   const our=escapeText(hero||'Алекс'),mate=escapeText(friend);
   const players=player(178,250,'#679fae','yard-duo-hero','',false,'ready')+player(252,257,'#db765d','yard-duo-mate','',false,friend.startsWith('Лео')?'leo':'ren')+
@@ -1149,13 +1149,15 @@ window.YardPrologue=(()=>{
     '<button type="button" class="quiet" data-action="yardDuoShape:'+id+'" aria-pressed="'+(id===shape.key)+'">'+escapeText(x.label)+'</button>').join('')+'</div></div>'+
    '<svg viewBox="0 0 105 68" role="img" aria-label="Позиции героя и товарища"><rect x="1" y="1" width="103" height="66" rx="3"/><path d="M52.5 2v64M3 19h12v30H3m99-30H90v30h12"/>'+
     '<circle cx="48" cy="34" r="4" class="duo-shape-hero"/><circle cx="'+position.x+'" cy="'+position.y+'" r="4" class="duo-shape-friend"/></svg></section>':'';
+  const gear=!result&&ball?'<p class="yard-route-story" data-duo-ball><b>'+escapeText(ball.name)+'</b> · '+
+   (ball.roll>1?'пас на ход катится дальше':ball.roll<1?'пас на ход останавливается раньше':'обычный накат мяча')+'. Пас в ноги не меняется.</p>':'';
   const next=result?'<p role="status"><strong>'+result.score.join(' : ')+'</strong> · '+outcome+'</p><div class="yard-places"><button data-action="yardDuoPlan" type="button">'+escapeText(plan.label)+'</button>'+
    (result.kind==='draw'&&choices.some(x=>x.id==='late')?'<button data-action="yardDuoPlan:late" type="button">'+escapeText(choices.find(x=>x.id==='late').label)+'</button>':'')+
    (result.canRematch?'<button data-action="yardDuoMatch:rematch" type="button">Один реванш</button>':'')+'</div>':
    '<p><b>Шесть ходов за время на поле.</b> Победитель первым собирает команду. При ничьей делите время; при поражении играете позже или берёте один реванш.</p><div class="yard-places"><button data-action="yardDuoMatch" type="button">'+icons.shot+'<b>Играть 2×2</b></button></div>';
   return '<section class="yard-intro yard-kickoff yard-duo-brief" aria-labelledby="yard-title"><div class="yard-window">'+art(true,players,sky.overlay,false,sky.backdrop,true)+
    '<div class="yard-scrim"></div><div class="yard-title"><span>Глава 01 · '+our+' и '+mate+'</span><h2 id="yard-title" tabindex="-1">'+title+'</h2></div>'+sky.label+'</div>'+
-   '<div class="yard-actions yard-derby-actions">'+(preview?'<p class="muted">Пробный матч. Результат изменит этот сценарий, но не твою карьеру.</p>':'')+talk+positions+next+'</div></section>';
+   '<div class="yard-actions yard-derby-actions">'+(preview?'<p class="muted">Пробный матч. Результат изменит этот сценарий, но не твою карьеру.</p>':'')+talk+gear+positions+next+'</div></section>';
  }
  function lineup(step,title,ask,list,friend,finish,note,short,chosen,arrival,loan,returned,captain,captainArrival,pairReceipt=null,recruitPreview=null,alias=null,roleStakes=null,canReplayFinish=false,meetCard=''){
   const [a,b]=pairXY(finish?.from??[48,68]),[f,g]=pairXY(finish?.friend??[66,60]);

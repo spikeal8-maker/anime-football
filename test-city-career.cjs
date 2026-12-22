@@ -256,3 +256,31 @@ test('First shop quote pays once for a played pass in the first true 2x2 match, 
  assert(winner);assert(winner.g.timeline.some(x=>x.firstShopPass===true&&x.completedPass?.to==='P10'));
  assert.equal(S.firstShopOffer(winner.s).receipt.earned,20);
 });
+
+test('First 2x2 uses ball provenance to change only the actual lead-pass landing',()=>{
+ const F=require('./dist/core'),S=require('./dist/story'),T=require('./dist/turn');
+ const rows=JSON.parse(fs.readFileSync('dist/roster.js','utf8').replace('window.ROSTER=','').replace(/;$/,''));
+ const runs={};
+ for(const ball of ['borrow','repair','buy']){
+  const s=S.beginRoad(F.newCareer(rows),true);
+  assert(S.pickFirstBall(s,ball,true));
+  if(ball==='repair'){assert(S.workshopAction(s,'pump'));assert(S.workshopAction(s,'bounce'));}
+  for(const lane of S.soloTargets)assert(S.soloShot(s,lane).hit);
+  if(ball==='borrow')assert(S.chooseEarlyBallVisit(s,'later'));
+  assert(S.inviteRoad(s,'ren'));
+  for(const a of ['feet','right','shot'])assert(S.pairChoice(s,a).ok);
+  const m=S.yardDuoMatch(s,rows,22),hero=F.get(m,'P09'),mate=F.get(m,'P10');
+  assert.equal(m.yardDuoBall,ball);
+  Object.assign(hero,{x:34,y:34});Object.assign(mate,{x:44,y:39});
+  for(const p of m.players.filter(p=>p.team===1))Object.assign(p,{x:78,y:p.role==='FW'?28:49});
+  m.owner=m.control=hero.id;m.ball={x:hero.x,y:hero.y,vx:0,vy:0};
+  const g=T.create(m,{short:true,groundRoll:1});g.restart=null;assert(T.target(g,mate.id));
+  const lead=T.opts(g).find(x=>x.id==='through'),short=T.opts(g).find(x=>x.id==='pass'),line=T.directPassLane(g);
+  assert(lead?.landing&&!lead.offside&&short&&!short.offside);
+  if(ball==='borrow')assert.equal(line.ballRoute,undefined);
+  else{assert.equal(line.ballRoute.key,ball);assert.deepEqual(line.ballRoute.landing,lead.landing);}
+  runs[ball]={x:lead.landing.x,p:short.p};
+ }
+ assert(runs.repair.x<runs.borrow.x&&runs.borrow.x<runs.buy.x);
+ assert.equal(runs.repair.p,runs.borrow.p);assert.equal(runs.buy.p,runs.borrow.p);
+});
