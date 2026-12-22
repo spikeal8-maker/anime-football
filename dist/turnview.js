@@ -340,6 +340,19 @@ function derbyTradeoff(g,move){
  }
  return {title:(move.id==='loft'?'Верхом · ':'Пас · ')+name,note:(move.id==='loft'?'Через линию защиты':move.patternPenalty?'Соперник прочитал повтор · −'+Math.round(move.patternPenalty*100)+' п. п.':'Партнёр примет в ноги')+suffix};
 }
+function duoControlWord(id,word,receiver){
+ const fixed={close:'Закрыть угол',cover:'Сместиться',tackle:'Отбор',slide:'Подкат',hold:'Удержать',loft:'Длинный пас',through:'Пас на ход'};
+ if(id==='pass'&&receiver)return 'Пас №'+receiver.number;
+ return Object.hasOwn(fixed,id)?fixed[id]:word;
+}
+function duoMatchNote(g,attacking,forecast,options=[]){
+ if(g?.m?.storyFixture!=='yard-duo'||g.phase!=='choose'||g.round>=3||g.restart)return '';
+ const cover=forecast?.choices?.some(x=>x.id==='close'),tackle=options.some(x=>x.id==='tackle'&&!x.tired);
+ const line=attacking?'С мячом: пасуй товарищу или двигайся к воротам.':cover?
+  (tackle?'Без мяча: закрой угол удара или рискни отбором.':'Без мяча: закрой угол удара и не дай пробить.') :
+  tackle?'Без мяча: можешь попробовать отбор или изменить позицию.':'Без мяча: приблизься к сопернику, чтобы появился отбор.';
+ return '<p class="duo-match-note">'+line+'</p>';
+}
 function cityAttackCue(g,act){
  const q=T.cityAttackApproach(g,act);if(!q)return '';
  const m=q.movement,p=q.target;
@@ -1992,7 +2005,8 @@ function ui(){
   const shortcut=!R.moreActions&&candidate&&!R.visibleMoves.slice(0,i).some(o=>quickShortcut(o)===candidate)?candidate:'';
   const trade=!variants?(derbyTradeoff(g,x)??(defensiveNote?{title:short,note:defensiveNote}:null)):null;
   const word=trade?.title??(R.moreActions?x.label:compactShotTitle(x)??compactPassTitle(x,receiver,short));
-  return '<button class="turn-opt match-command'+(trade?' match-tradeoff':'')+((!trade&&(picked?x===picked:i===0))?' primary':'')+(x.super?' special':'')+'" data-turn="play:'+g.serial+':'+x.id+':'+(x.to||'')+'" title="'+label+(shortcut?' · '+(shortcut==='Space'?'Пробел':shortcut):'')+'" aria-label="'+label+'"'+(shortcut?' aria-keyshortcuts="'+shortcut+'"':'')+(x.tired?' disabled':'')+'><span class="match-command-icon">'+matchIcon(icon)+'<b>'+chance+'</b></span><span class="match-command-word">'+buttonText(word)+(trade?'<small class="match-tradeoff-note">'+buttonText(trade.note)+'</small>':'')+'</span></button>';
+  const visibleWord=m.storyFixture==='yard-duo'&&!variants?duoControlWord(x.id,word,receiver):word;
+  return '<button class="turn-opt match-command'+(trade?' match-tradeoff':'')+((!trade&&(picked?x===picked:i===0))?' primary':'')+(x.super?' special':'')+'" data-turn="play:'+g.serial+':'+x.id+':'+(x.to||'')+'" title="'+label+(shortcut?' · '+(shortcut==='Space'?'Пробел':shortcut):'')+'" aria-label="'+label+'"'+(shortcut?' aria-keyshortcuts="'+shortcut+'"':'')+(x.tired?' disabled':'')+'><span class="match-command-icon">'+matchIcon(icon)+'<b>'+chance+'</b></span><span class="match-command-word">'+buttonText(visibleWord)+(trade?'<small class="match-tradeoff-note">'+buttonText(trade.note)+'</small>':'')+'</span></button>';
  };
  const pickText=attacking?(g.restart?.kind==='throwin'?'Кому вбросить':'Кому пасовать'):'Кем защищаться';
  const mini=(key,icon,label,extra='')=>'<button class="turn-pick match-icon-button" data-turn="'+key+'" title="'+label+'" aria-label="'+label+'" '+extra+'>'+matchIcon(icon)+'</button>';
@@ -2042,7 +2056,7 @@ function ui(){
  const noteScroll=quickDock?P.querySelector('.match-action-details')?.scrollTop:0;
  P.innerHTML=(quickDock?'<div class="match-action-dock">':'')+actionScore(g,clock)+(R.playError?'<p role="alert">Ход не сохранился. Можно повторить действие.</p>':'')+restartDisplay(g.restart)+toolbar+directions+(restartAims?'<div class="match-restart-aims">'+shotButtons+'</div>':'')+
   '<div class="turn-live-actions">'+(R.picker?'<section class="turn-picker" aria-label="'+pickText+'"><h3>'+(R.nearby?'Игроки рядом':pickText)+'</h3>'+(R.nearby?'<p class="muted">'+(R.nearby.length===1?'Этому игроку сейчас нельзя отдать пас.'+(alternative?' Можешь выбрать другого здесь.':''):'Точки пересеклись. Выбери игрока по номеру и имени.')+'</p>':'')+targetFilters+'<div class="turn-player-grid">'+(list||'<p class="muted">Открытых адресатов нет. Посмотри все варианты.</p>')+'</div>'+(R.nearby?button('allTargets','Показать всех','quiet'):'')+'</section>': aimedStrike?derbyAimDock(shotAimButtons,command(aimedStrike,0),shotHint,R.aimError):'<div id="match-command-list" class="turn-buttons match-command-grid'+(R.moreActions?' match-variants':'')+'">'+
-   R.visibleMoves.map(command).join('')+'</div>')+'</div>'+(quickDock?'</div><div class="match-action-details" role="region" aria-label="Подсказки к ходу" tabindex="0">':'')+matchObjectives+readCue+(!R.picker&&!aimedStrike?yardRoleCallout(g,personal,R.previousReplay)+readPassExtras(g)+outletDemoExtras(g)+cityAttackTrialTools(g):'')+
+   R.visibleMoves.map(command).join('')+'</div>')+'</div>'+(quickDock?'</div><div class="match-action-details" role="region" aria-label="Подсказки к ходу" tabindex="0">':'')+(!R.picker&&!variants&&!aimedStrike?duoMatchNote(g,attacking,defenderForecast,act):'')+matchObjectives+readCue+(!R.picker&&!aimedStrike?yardRoleCallout(g,personal,R.previousReplay)+readPassExtras(g)+outletDemoExtras(g)+cityAttackTrialTools(g):'')+
   (!aimedStrike&&!variants&&!restartAims&&shotButtons?'<div class="match-aim-strip">'+shotButtons+'</div>':'')+(aimedStrike?'':shotHint)+distanceHint+(!R.picker&&!variants&&!aimedStrike?cityApproachFollowup(g)+cityAttackCue(g,act):'')+
   (g.restart||R.picker||R.moreActions||aimedStrike?'':'<p class="match-keys" aria-label="Горячие клавиши"><kbd>Q</kbd> '+(attacking?'адресат':'защитник')+(quick.some(x=>quickShortcut(x)==='E')?' · <kbd>E</kbd> '+(quick.some(x=>passKeyReady(g,x))?'пас':'выбрать адресата'):'')+(quick.some(x=>quickShortcut(x)==='R')?' · <kbd>R</kbd> удар':'')+(g.plan?' · <kbd>Пробел</kbd> движение':'')+'</p>')+
 

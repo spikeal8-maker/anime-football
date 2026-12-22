@@ -359,3 +359,20 @@ test('Painted courtyard layers do not change targets or cover field markings in 
   }
  }
 });
+
+test('First 2x2 shows complete action labels and a one-line cue for the available phase',()=>{
+ const code=fs.readFileSync('dist/turnview.js','utf8');
+ const c={};
+ require('node:vm').runInNewContext(code.slice(code.indexOf('function duoControlWord('),code.indexOf('function cityAttackCue(')),c);
+ assert.equal(c.duoControlWord('close','Закрыть…'),'Закрыть угол');
+ assert.equal(c.duoControlWord('loft','Длинны…'),'Длинный пас');
+ assert.equal(c.duoControlWord('pass','Пас → №10',{number:10}),'Пас №10');
+ const state={m:{storyFixture:'yard-duo'},phase:'choose',round:0};
+ assert.match(c.duoMatchNote(state,false,{choices:[{id:'close'}]}),/закрой угол/);
+ assert.doesNotMatch(c.duoMatchNote(state,false,{choices:[]}),/закрой угол/);
+ assert.match(c.duoMatchNote(state,true,null),/пасуй товарищу/);
+ assert.equal(c.duoMatchNote({...state,round:3},true,null),'');
+ assert.equal(c.duoMatchNote({...state,phase:'show'},true,null),'');
+ const css=fs.readFileSync('dist/identity.css','utf8');
+ assert.match(css,/#turn-match\[data-yard-duo-match\][^{]*\.match-command-word\{overflow:visible;text-overflow:clip;white-space:normal/);
+});
