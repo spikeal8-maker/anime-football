@@ -834,7 +834,7 @@ function cityLeagueContinue(l,f,available){
  const title=f?'Тур '+f.round+': '+reportEscape(f.opponent.name):'Итоги сезона';
  return '<section class="panel" aria-labelledby="city-league-title"><div class="eyebrow">'+League.division(l.level).name+' · сезон '+l.number+'</div><h2 id="city-league-title">'+title+'</h2><p>'+status+'</p>'+last+
   '<p>Сейчас: '+us.pts+' очк. · '+(us.p?us.rank+'-е место · ':'')+l.results.length+' из '+League.rounds(l).length+' туров</p>'+
-  (Story.awayPrepContext(s,f?.key)?.kind==='city-first'?firstAwayCard(f):'')+'<div class="home-links">'+btn('openLeague',f?'Подготовка и календарь':'Посмотреть итоги','primary')+(f?btn('goteam','Состав','quiet'):'')+'</div></section>';
+  (Story.awayPrepContext(s,f?.key)?.kind==='city-first'?firstAwayCard(f):'')+'<div class="home-links">'+btn('openLeague',f?'Подготовка и календарь':'Посмотреть итоги','primary')+(f?btn('goteam','Состав','quiet')+btn('cityGearHome','Бутсы героя','quiet'):'')+'</div></section>';
 }
 function career(){
  const waiting=MatchSave.read(s),league=League.ensure(s),stage=League.division(league.level),f=League.next(s),first=!s.chapterSeen,next=League.available(s),chapter=Story.next(s);
@@ -1649,6 +1649,11 @@ function awayPreparationCard(r){
  const title=Story.awayPrepPlans[q.plan].label;
  return '<p class="fixture-field-step"><b>Подготовка к выезду: '+reportEscape(title)+'</b><br>На старте · силы '+signed(q.energy)+' · концентрация '+signed(q.focus)+'. Это не изменение навыков в карьере.</p>';
 }
+function footballGearCard(r){
+ const gear=MatchReport.footballGear(r);if(!gear)return '';
+ const change=gear.step?(gear.step>0?'+':'−')+Math.abs(gear.step)+'% к расчётной длине шага':'без надбавки к длине шага';
+ return '<p class="fixture-field-step" data-boots-receipt><b>Бутсы героя: '+reportEscape(gear.label)+'</b><br>'+change+' для героя при погоде матча. Сам навык не изменился.</p>';
+}
 function reportsPage(){
  const e=reportEscape,items=MatchReport.all(s),r=reportId?MatchReport.find(s,reportId):null;
  const kind=reportKinds;
@@ -1694,7 +1699,7 @@ function reportsPage(){
  const bypassMoment=MatchReport.yardBypassMoment(r),openingMoment=MatchReport.yardOpeningMoment(r);
  const crowdMoment=r.turns.find(x=>MatchReport.districtCrowdHold(r,x));
  const shortcuts=(crowdMoment?btn('reportCrowdHold:'+crowdMoment.event,'Поддержка двора · '+crowdMoment.minute+'′','quiet'):'')+(openingMoment?btn('reportYardOpening:'+openingMoment.event,'Открывание · '+openingMoment.minute+'′','quiet'):'')+(bypassMoment?btn('reportYardBypass:'+bypassMoment.event,'Обход защитника · '+bypassMoment.minute+'′','quiet'):'')+(firstAction!==null?btn('reportRecruitAction','Первый ход новичка · '+recruitProof.minute+'′','quiet'):'')+(r.turns.length?btn('reportJump:turns','Ходы · '+r.turns.length,'quiet'):'')+(r.series?.length?btn('reportJump:series','Серия пенальти','quiet'):'');
- root.innerHTML=seasonNav(null)+'<section class="panel report-sheet"><header class="report-overview">'+btn('openReports','К списку','quiet')+(managerMatch?btn('backManagerDebut','К задаче руководителя','quiet'):nationalDebutReportId===r.id?btn('backNationalDebutChapter','К главе о дебюте','quiet'):r.kind==='yard'&&Story.roadStage(s)==='decision'?btn('backYardStory','К истории','quiet'):r.kind==='district'?btn('backDistrict','К Кубку районов','quiet'):r.kind==='network'?btn('backClubRound','К управлению клубом','quiet'):cityRoleReportId===r.id?btn('backCityRole','К зачёту Алекса','quiet'):calendarReportId===r.id?btn('backCalendar','К календарю','quiet'):MatchReport.cityReport(s,Story.cityDebrief(s,true))?.id===r.id?btn('backCityStory','К городскому дебюту','quiet'):sameRecruit?btn('backRecruitStory','К новичку','quiet'):Market.cityTrialLoanReport(s,r)?btn('gomarket','На трансферный рынок','quiet'):'')+'<div><div class="eyebrow">'+kind[r.kind]+' · сезон '+r.season+' · день '+r.day+'</div><h1 tabindex="-1">'+e(r.home||'Атлетик Рэй')+' <b>'+r.score.join(' : ')+'</b> '+e(r.opponent)+'</h1><p class="muted">'+e(r.venue)+' · '+e(r.weather)+'</p></div></header>'+guestGateLine(Stadium.guestGateReceipt(s,r),'actual')+cityAcademyReceipt(r)+awayPreparationCard(r)+intlSponsorReportCard(r)+citySponsorReportCard(r)+cityTrialLoanReportCard(r)+timReportCard(r)+managerSummary+openPasses+shiftCard+shape +pathCard+derbyGrowth+lesson+(shortcuts?'<div class="report-shortcuts" role="group" aria-label="Разделы протокола">'+shortcuts+'</div>':'')+(r.stormDelay&&Number.isInteger(r.stormDelay.minute)?'<p class="fixture-weather-guide"><b>'+r.stormDelay.minute+'′ · Пауза из-за грозы.</b> Матч продолжился с того же счёта.</p>':'')+(r.penalties?'<p><b>Пенальти: '+r.penalties.join(' : ')+'</b></p>':'')+(r.partial?'<p class="muted">Начало матча было до этой версии. Показаны только сохранённые ходы.</p>':'')+
+ root.innerHTML=seasonNav(null)+'<section class="panel report-sheet"><header class="report-overview">'+btn('openReports','К списку','quiet')+(managerMatch?btn('backManagerDebut','К задаче руководителя','quiet'):nationalDebutReportId===r.id?btn('backNationalDebutChapter','К главе о дебюте','quiet'):r.kind==='yard'&&Story.roadStage(s)==='decision'?btn('backYardStory','К истории','quiet'):r.kind==='district'?btn('backDistrict','К Кубку районов','quiet'):r.kind==='network'?btn('backClubRound','К управлению клубом','quiet'):cityRoleReportId===r.id?btn('backCityRole','К зачёту Алекса','quiet'):calendarReportId===r.id?btn('backCalendar','К календарю','quiet'):MatchReport.cityReport(s,Story.cityDebrief(s,true))?.id===r.id?btn('backCityStory','К городскому дебюту','quiet'):sameRecruit?btn('backRecruitStory','К новичку','quiet'):Market.cityTrialLoanReport(s,r)?btn('gomarket','На трансферный рынок','quiet'):'')+'<div><div class="eyebrow">'+kind[r.kind]+' · сезон '+r.season+' · день '+r.day+'</div><h1 tabindex="-1">'+e(r.home||'Атлетик Рэй')+' <b>'+r.score.join(' : ')+'</b> '+e(r.opponent)+'</h1><p class="muted">'+e(r.venue)+' · '+e(r.weather)+'</p></div></header>'+guestGateLine(Stadium.guestGateReceipt(s,r),'actual')+cityAcademyReceipt(r)+awayPreparationCard(r)+footballGearCard(r)+intlSponsorReportCard(r)+citySponsorReportCard(r)+cityTrialLoanReportCard(r)+timReportCard(r)+managerSummary+openPasses+shiftCard+shape +pathCard+derbyGrowth+lesson+(shortcuts?'<div class="report-shortcuts" role="group" aria-label="Разделы протокола">'+shortcuts+'</div>':'')+(r.stormDelay&&Number.isInteger(r.stormDelay.minute)?'<p class="fixture-weather-guide"><b>'+r.stormDelay.minute+'′ · Пауза из-за грозы.</b> Матч продолжился с того же счёта.</p>':'')+(r.penalties?'<p><b>Пенальти: '+r.penalties.join(' : ')+'</b></p>':'')+(r.partial?'<p class="muted">Начало матча было до этой версии. Показаны только сохранённые ходы.</p>':'')+
  (r.goalMind?.length?'<details class="form-details"><summary>Как гол изменил состояние игроков</summary><ul>'+r.goalMind.map(x=>'<li>'+e(x.name)+': '+Presentation.goalChanges(x.change).map(c=>c.name.toLowerCase()+' '+c.text).join(' · ')+'</li>').join('')+'</ul></details>':'')+
  (r.missMind?.length?'<details class="form-details"><summary>Упущенные верные моменты</summary><p>Первый такой промах за матч влияет на состояние игрока. Сейв вратаря и блок защитника не считаются промахом.</p><ul>'+r.missMind.map(x=>'<li>'+e(x.name)+' · уверенность −'+fmt(x.lost)+'</li>').join('')+'</ul></details>':'')+
  (r.leagueSlump?.length?'<details class="form-details"><summary>Три поражения подряд: снижение мотивации</summary><p>В городе доступны отдых и спортивный психолог. Следующее поражение в этой серии не повторяет штраф.</p><ul>'+r.leagueSlump.map((x,i)=>'<li><div class="row spread"><span>'+e(x.name)+' · −'+fmt(x.loss)+' мотивации</span>'+(slumpPlayer(x)?btn('slumpRoute:'+i,'К спортивному психологу','quiet'):'')+'</div></li>').join('')+'</ul></details>':'')+
@@ -1827,7 +1832,7 @@ function teamWeatherContext(state,context){
 function careerBootsCard(weather){
  if(psel().id!=='P09'||!Story.careerProgression(s)?.cityAccess)return '';
  const active=F.chosenCareerBoots(s),blocked=!!MatchSave.read(s);
- return '<section class="panel" aria-label="Бутсы героя"><h2>Бутсы героя</h2><p>Работают в матчах лиги. Сравни длину шага при прогнозе на этот тур. Зимняя пара помогает на снегу, но мешает на сухом и мокром поле.</p><div class="city-arrival-stops">'+
+ return '<section class="panel" aria-labelledby="career-boots-heading"><h2 id="career-boots-heading" tabindex="-1">Бутсы героя</h2><p>Работают в матчах лиги. Сравни длину шага при прогнозе на этот тур. Зимняя пара помогает на снегу, но мешает на сухом и мокром поле.</p><div class="city-arrival-stops">'+
   Object.entries(F.careerBoots).map(([id,q])=>{
    const owns=F.ownCareerBoots(s,id),d=Math.round((F.careerBootsGrip(id,weather)-1)*100);
    const locked=!owns&&!F.careerBootsUnlocked(s,id);
@@ -4015,6 +4020,9 @@ if(k==='roadChoice'&&tab==='career'){
 if(k==='openStory'){chapterId=null;nav('story');return}
 if(k==='chapter'&&tab==='story'&&Story.status(s,v)!=='locked'){
  chapterId=v;render();$('#story-chapter-title')?.focus();return;
+}
+if(k==='cityGearHome'&&tab==='career'&&Story.careerProgression(s)?.cityAccess&&League.next(s)&&!MatchSave.read(s)&&!TurnView.active()&&(!d||d.done)){
+ s.selected='P09';lineSlot=null;comparisonId=null;nav('team');$('#career-boots-heading')?.focus({preventScroll:false});return;
 }
 if(['careerBootsBuy','careerBootsEquip'].includes(k)&&tab==='team'&&!TurnView.active()&&!MatchSave.read(s)&&psel().id==='P09'&&Story.careerProgression(s)?.cityAccess){
  const next=structuredClone(s);
