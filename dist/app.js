@@ -815,6 +815,16 @@ function cityLightsCard(){
   (q.available?' После ремонта в кассе останется '+(s.coins-q.price)+' ◈.':'')+'</p>'+
   (q.available?btn('cityFestivalLights','Восстановить свет · '+q.price+' ◈','quiet'):'<p>Для ремонта нужно '+q.price+' ◈.</p>')+'</div>';
 }
+function cityFestivalReturnScene(){
+ const q=Story.cityFestivalReturn(s);if(!q)return '';
+ const r=q.receipt;
+ const story=r?(r.choice==='promise'?'Ты пообещал, что площадка останется открытой для ребят.':'Ты поблагодарил первого товарища за то, что он пришёл играть.')+
+  (r.gain?' '+reportEscape(r.metric)+' · '+reportEscape(r.player)+' +'+fmt(r.gain)+'.':' Показатель уже на максимуме.'):
+  q.friend?'Под фонарями снова ждёт '+reportEscape(q.friend)+'. Что ты скажешь, вернувшись туда, где всё началось?':'Под фонарями снова тренируются ребята. Что ты пообещаешь двору?';
+ return '<details class="city-yard-return"'+(r?' open':'')+'><summary>Вернуться на площадку</summary>'+YardPrologue.revivedYardScene()+
+  '<p'+(r?' role="status"':'')+'>'+story+'</p>'+(!r&&q.options.length?'<div class="city-arrival-stops">'+q.options.map(x=>
+   '<div>'+btn('cityYardReturn:'+x.choice,x.label,'quiet')+'<small>'+reportEscape(x.metric)+' · '+reportEscape(x.player)+(x.gain?' +'+fmt(x.gain):' уже на максимуме')+'</small></div>').join('')+'</div>':'')+'</details>';
+}
 function cityFestivalCard(){
  const e=Story.cityFestival(s);
  if(!e)return '';
@@ -827,7 +837,7 @@ function cityFestivalCard(){
   claimed:'Премия записана в бюджет клуба.'}[e.status];
  return '<section class="panel" id="city-festival" aria-labelledby="city-festival-title"><h2 id="city-festival-title" tabindex="-1">Неделя дворов</h2><p>'+text+'</p>'+progress+
   (e.status==='offered'?btn('cityFestivalEnter','Записаться · '+e.reward+' ◈ за два матча','quiet'):
-   e.status==='ready'?btn('cityFestivalClaim','Забрать '+e.reward+' ◈','quiet'):e.status==='active'&&tab!=='league'?btn('openLeague','Календарь лиги','quiet'):'')+cityLightsCard()+'</section>';
+   e.status==='ready'?btn('cityFestivalClaim','Забрать '+e.reward+' ◈','quiet'):e.status==='active'&&tab!=='league'?btn('openLeague','Календарь лиги','quiet'):'')+cityLightsCard()+cityFestivalReturnScene()+'</section>';
 }
 function cityLeagueContinue(l,f,available){
  const us=League.standings(l).find(x=>x.id==='ray');
@@ -4046,6 +4056,12 @@ if(['cityFestivalEnter','cityFestivalClaim','cityFestivalLights'].includes(k)&&[
   else toast('Не удалось сохранить событие. Повтори после восстановления карьеры.');
  }
  return;
+}
+if(k==='cityYardReturn'&&['career','league'].includes(tab)&&!MatchSave.read(s)&&!TurnView.active()){
+ const next=structuredClone(s);
+ if(!Story.returnToCityYard(next,v))return;
+ if(!save(next)){toast('Разговор не сохранился.');return;}
+ s=next;render();$('#city-festival-title')?.focus();return;
 }
 if(k==='openYardLightsReport'&&['career','league'].includes(tab)&&!MatchSave.read(s)){
  const r=MatchReport.find(s,v);

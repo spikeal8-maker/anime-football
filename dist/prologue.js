@@ -343,6 +343,13 @@ window.YardPrologue=(()=>{
     return '<button type="button" data-action="homeTouch:'+id+'"><span aria-hidden="true">'+arrow+'</span><span>'+title+'</span></button>';
    }).join('')+'</div>')+'</div><p class="home-touch-feedback" role="status">'+res+'</p></section>';
  }
+ function revivedYardScene(){
+  const src=practiceArtSource('opening-pass-plate');
+  if(!src)return '';
+  return '<figure class="revived-yard-scene"><div><img src="'+src+'" alt="Та же площадка, где началась история в Заречье" width="960" height="540" loading="lazy" decoding="async">'+
+   '<svg viewBox="0 0 960 540" aria-hidden="true"><path d="M267 274V151H288" fill="none" stroke="#343d37" stroke-width="5"/><path d="M283 146h25v10h-25z" fill="#222c29"/><path d="M286 154h19v3h-19z" fill="#ffdeb4"/></svg></div>'+
+   '<figcaption>Свет вернулся на площадку Заречья</figcaption></figure>';
+ }
  function openingFieldTargets(returnPass){
   if(!returnPass?.lines||returnPass.lines[returnPass.selected]?.received)return '';
   const choices=[['partner','Игрок',-39],['line','Бровка',-35]];
@@ -1186,5 +1193,5 @@ window.YardPrologue=(()=>{
    (loan==='available'?'<button type="button" class="yard-give-back quiet" data-action="giveBackYardBall">'+icons.replay+'Вернуть мяч соседу</button>':
     loan==='returned'?'<p class="road-choice-receipt" role="status">Мяч вернулся соседу. На матч команда принесёт свой.</p>'+(returnArt?'':yardReturnReceipt(alias)):'')+'</div></section>';
  }
- return {duo,loanGear,pitchAthlete,scene,opening,openingPassFrame,openingCelLayout,openingPassCue,openingReturnFrame,openingReturnCue,openingLightFrame,drawOpeningLight,mountOpeningPass,replayOpeningPass,pauseOpeningPass,nameField,openingNarration,openingAudioLabel,workshop,market,borrowedBall,kickoff,district,districtStandings,districtCalendar,cityEntry,cityCoachBrief,cityResult,nationalKickoff,secondClubArrival,seasonClose,aftermath,drill,pair,lineup};
+ return {duo,loanGear,pitchAthlete,scene,opening,revivedYardScene,openingPassFrame,openingCelLayout,openingPassCue,openingReturnFrame,openingReturnCue,openingLightFrame,drawOpeningLight,mountOpeningPass,replayOpeningPass,pauseOpeningPass,nameField,openingNarration,openingAudioLabel,workshop,market,borrowedBall,kickoff,district,districtStandings,districtCalendar,cityEntry,cityCoachBrief,cityResult,nationalKickoff,secondClubArrival,seasonClose,aftermath,drill,pair,lineup};
 })();
