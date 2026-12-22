@@ -556,3 +556,37 @@ test('City seasonal events rotate goals and pay only once from official fixtures
   assert.equal(S.citySeasonEvent(no).status,'missed');assert(!S.claimCitySeasonEvent(no));
  }
 });
+
+test('Season challenge rehearsal plays the decisive third fixture and only pays on an earned result',()=>{
+ const vm=require('node:vm'),bundle=fs.readFileSync('dist/index.html','utf8');
+ for(const defence of [false,true]){
+  const nodes=new Map();
+  const node=id=>{if(!nodes.has(id))nodes.set(id,{innerHTML:'',textContent:'',children:[],addEventListener(){},querySelector(){return null},focus(){}});return nodes.get(id)};
+  let calls=0;const stopped=()=>{calls++;throw Error('real storage accessed')};
+  const c=vm.createContext({Date:class extends Date{static now(){return 1700000000000}},document:{querySelector:node,body:{classList:{add(){},remove(){}}},addEventListener(){}},
+   location:{search:'?intro=1&scene=city-challenge'+(defence?'&goal=defence':''),pathname:'/play-current'},sessionStorage:{getItem:stopped,setItem:stopped},localStorage:{getItem:stopped,setItem:stopped},
+   structuredClone,addEventListener(){},requestAnimationFrame(){},setTimeout(){},clearTimeout(){}});
+  c.window=c;for(const m of bundle.matchAll(/<script>([\s\S]*?)<\/script>/g))vm.runInContext(m[1],c);
+  const run=x=>vm.runInContext(x,c),screen=()=>node('#root').innerHTML;
+  assert.match(screen(),/Последний матч вызова[^]+data-season-tie/);
+  const expected=defence?'L3-R3':'L2-R3';
+  assert.equal(run('Story.citySeasonEvent(s).played'),2);assert.equal(run('Story.citySeasonEvent(s).status'),'active');
+  run("TurnView.shell=(_host,_match,controls)=>globalThis.matchUI=controls;act('leagueMatch')");
+  assert.equal(run('matchUI.restore.m.fixture'),expected);
+  for(let n=0;n<80&&run('matchUI.restore.phase')!=='end';n++){
+   const phase=run('matchUI.restore.phase');
+   if(phase==='half')assert(run('Tactical.half(matchUI.restore)'));
+   else if(phase==='storm')assert(run('Tactical.resumeStorm(matchUI.restore)'));
+   else if(phase==='show')assert(run('Tactical.complete(matchUI.restore)'));
+   else assert(run(`(()=>{const g=matchUI.restore,x=Tactical.opts(g).find(x=>!x.tired&&!x.offside&&!x.returnFlag);return !!x&&Tactical.commit(g,g.serial,x.id,x.to);})()`));
+   run('matchUI.store(matchUI.restore)');
+  }
+  assert.equal(run('matchUI.restore.phase'),'end');
+  const [ours,theirs]=run('matchUI.restore.m.score'),won=defence?theirs===0:ours>=theirs;
+  run("matchUI.done(matchUI.restore);matchUI.exit(true);nav('league')");
+  assert.equal(run('Story.citySeasonEvent(s).status'),won?'ready':'missed');
+  const coins=run('s.coins');run("act('citySeasonClaim');act('citySeasonClaim')");
+  assert.equal(run('s.coins'),coins+(won?120:0));
+  assert.equal(calls,0);
+ }
+});
