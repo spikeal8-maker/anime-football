@@ -483,3 +483,21 @@ test('City map rehearsal compares admission and guest economics and can start th
   assert.equal(writes,0);
  }
 });
+
+test('First city debrief choices change only the starter stats in the actual next tour',()=>{
+ const F=require('./dist/core'),L=require('./dist/season'),S=require('./dist/story');
+ const rows=JSON.parse(fs.readFileSync('dist/roster.js','utf8').replace('window.ROSTER=','').replace(/;$/,''));
+ const s=S.beginRoad(F.newCareer(rows));
+ L.ensure(s);Object.assign(s.campaign,{route:'open',city:{route:'borrow'},results:{yard:{},street:{}}});
+ const f=L.next(s);s.day=f.day;
+ const sample={fixture:f.key,matchId:'city-debrief-001',phase:'FINISHED',score:[0,1],storyCity:true};
+ assert(L.record(s,sample));assert(S.recordCity(s,sample));
+ const next=L.next(s);s.day=next.day;
+ const q=S.cityAfterMoment(s,next.key);assert(q);assert(q.line.includes('Счёт уже не изменить'));
+ assert(!S.pickCityAfter(s,f.key,'partner'));assert(S.pickCityAfter(s,next.key,'partner'));
+ const fixture=()=>{const m=F.match(s,rows,91);assert(require('./dist/squad').dress(s,m,s.formation,true));m.fixture=next.key;F.get(m,'P09').energy=70;F.get(m,q.friend).focus=75;return m;};
+ const a=fixture();assert(S.applyCityAfter(s,a));assert(!S.applyCityAfter(s,a));assert.equal(F.get(a,'P09').energy,66);assert.equal(F.get(a,q.friend).focus,81);
+ const bad=fixture();F.get(bad,q.friend).entered=1;assert(!S.applyCityAfter(s,bad));assert.equal(F.get(bad,'P09').energy,70);
+ assert(S.pickCityAfter(s,next.key,'rest'));const b=fixture();assert(S.applyCityAfter(JSON.parse(JSON.stringify(s)),b));assert.equal(F.get(b,'P09').energy,76);assert.equal(F.get(b,q.friend).focus,75);
+ const wrong=fixture();wrong.fixture=f.key;assert(!S.applyCityAfter(s,wrong));
+});
