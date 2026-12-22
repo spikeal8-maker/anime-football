@@ -191,11 +191,17 @@ window.YardPrologue=(()=>{
  function openingReturnFrame(sec,end){
   const t=Math.max(0,Number(sec)||0),u=Math.max(0,Math.min(1,(t-openingReturnContact)/.78)),v=1-(1-u)**1.55;
   const windup=t<openingReturnContact,contact=!windup&&t<openingReturnContact+.14;
-  // Same left-facing teal character in all three frames; the extended boot points at the ball.
-  return {red:end.received&&t>=.94?(t<1.17?1:0):4,teal:windup?2:contact?3:5,
+  const caught=end.received===true,settle=Math.max(0,Math.min(1,(t-openingReturnArrive)/.135)),ease=1-(1-settle)**2;
+  // Meet the toe before a short cushioned roll. The painted supporting shoe stays planted.
+  const touchX=end.x+(caught?8:0),touchY=end.y-(caught?3:0);
+  const x=604+(touchX-604)*v+(end.x-touchX)*ease,y=397+(touchY-397)*v+(end.y-touchY)*ease;
+  const lift=u>0&&u<1?Math.max(0,Math.sin(u*Math.PI*3))*5.2*(1-u)**1.8:0;
+  const turn=-(Math.hypot((touchX-604)*v,(touchY-397)*v)+Math.hypot(end.x-touchX,end.y-touchY)*ease)/13.5;
+  return {red:caught&&t>=.94?(t<1.17?1:0):4,teal:windup?2:contact?3:5,
    tealLean:windup?5*Math.sin(Math.PI*t/openingReturnContact):contact?0:-Math.max(0,4-12*(t-openingReturnContact-.14)),
-   contact,done:t>=(end.received?1.19:openingReturnArrive),dust:Math.max(0,1-(t-openingReturnContact)*4)*(windup?0:1),
-   ball:{x:604+(end.x-604)*v,y:397+(end.y-397)*v,angle:-11*v}};
+   contact,done:t>=(caught?1.19:openingReturnArrive),dust:Math.max(0,1-(t-openingReturnContact)*4)*(windup?0:1),
+   receiverDust:caught&&t>=openingReturnArrive?Math.max(0,1-(t-openingReturnArrive)/.17):0,
+   ball:{x,y,angle:turn,lift}};
  }
  function openingReturnCue(last,now,end){
   if(last<openingReturnContact&&now>=openingReturnContact&&now-openingReturnContact<.18)return 'pass';
@@ -287,8 +293,15 @@ window.YardPrologue=(()=>{
      c.strokeStyle='rgba(239,217,154,'+(.65*f.trap)+')';c.lineWidth=2;
      c.beginPath();c.ellipse(b.x,b.y+11,16+12*(1-f.trap),4+3*(1-f.trap),0,0,Math.PI*2);c.stroke();
     }
-    c.fillStyle='#22271e7a';c.beginPath();c.ellipse(b.x+3,b.y+9,13,4,0,0,Math.PI*2);c.fill();
-    c.save();c.translate(b.x,b.y);c.scale(1,.94);c.rotate(b.angle);
+    if(f.receiverDust>0){
+     c.fillStyle='rgba(211,182,135,'+(.34*f.receiverDust)+')';
+     for(const [x,y,r] of [[-16,9,3],[-7,12,2],[-21,12,2]]){
+      c.beginPath();c.ellipse(b.x+x-(1-f.receiverDust)*4,b.y+y,r,r*.44,0,0,Math.PI*2);c.fill();
+     }
+    }
+    const lift=b.lift??0;
+    c.fillStyle='rgba(34,39,30,'+(.48-lift*.034)+')';c.beginPath();c.ellipse(b.x+3,b.y+9,13+lift*.36,4,0,Math.PI*2);c.fill();
+    c.save();c.translate(b.x,b.y-lift);c.scale(1,.94);c.rotate(b.angle);
     c.beginPath();c.arc(0,0,13.5,0,Math.PI*2);c.fillStyle='#ded0a7';c.fill();c.lineWidth=1.35;c.strokeStyle='#534b3e';c.stroke();
     c.fillStyle='#534a40';
     for(let j=0;j<5;j++){c.save();c.rotate(j*Math.PI*2/5);c.beginPath();c.moveTo(0,-4);c.lineTo(-6,-12);c.lineTo(1,-13);c.lineTo(3,-7);c.fill();c.restore();}

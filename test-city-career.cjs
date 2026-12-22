@@ -140,3 +140,22 @@ test('National tasks credit only played, completed pass events and distinct rece
  assert(defenders.includes(true)&&defenders.includes(false));
 
 });
+
+test('First yard return rolls through the receiving boot and settles without a jump or replaying audio',()=>{
+ const ctx={window:{}};require('node:vm').runInNewContext(fs.readFileSync('dist/prologue.js','utf8'),ctx);
+ const P=ctx.window.YardPrologue,caught={x:411,y:377,received:true},miss={x:520,y:469,received:false};
+ const frames=[0,.24,.31,.54,.99,1.02,1.077,1.19].map(t=>P.openingReturnFrame(t,caught));
+ assert.equal(frames[0].ball.x,604);assert.equal(frames[1].ball.x,604);
+ assert(frames[2].ball.lift>0);
+ assert(frames.slice(2).every((f,i)=>f.ball.x<frames[i+1].ball.x));
+ assert(frames[4].ball.x>frames[5].ball.x);
+ const toe=P.openingCelLayout(frames[5].red);
+ assert(Math.hypot(toe.x+210*toe.scale-frames[5].ball.x,toe.y+215*toe.scale-frames[5].ball.y)<17);
+ assert.equal(frames[5].ball.lift,0);assert(frames[5].receiverDust>0);
+ assert.equal(frames[7].ball.x,411);assert.equal(frames[7].ball.y,377);
+ assert(frames[7].receiverDust<1e-10);assert(frames[7].done);
+ assert.equal(P.openingReturnCue(1.0,1.02,caught),'trap');assert.equal(P.openingReturnCue(1.02,1.10,caught),null);
+ assert.equal(P.openingReturnCue(1.0,1.02,miss),null);
+ const side=P.openingReturnFrame(1.02,miss);
+ assert(side.done&&side.receiverDust===0);assert.equal(side.ball.y,469);
+});
