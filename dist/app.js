@@ -478,6 +478,8 @@ const openingFrame=markup=>drawTrialBanner()+openingRoadMarker(Story.roadStage(s
 function firstBallScene(stage){
  if(stage==='first-ball')return YardPrologue.opening(s.coins,Story.firstBallOffers(s),openingStep,openingPlaying,openingAudioState,Presentation.read(s).volume,Story.heroAlias(s),openingNameDraft,Story.homeTouch(s),false,openingYardIntention(),Story.openingBallReturn(s),!!openingReturnFeedback)+
   (!yardPreview&&openingStep===0?'<p class="try-derby"><a href="/?intro=1&amp;scene=yard-duo">Сыграть пробный матч 2×2</a><small>Шесть ходов за время на поле. Карьера не изменится.</small></p>':'');
+ const w=Story.workshopState(s);
+ if(w){const arrival=yardBallArrival==='repair';yardBallArrival=null;return YardPrologue.workshop(false,Presentation.read(s).reduce,arrival,Story.heroAlias(s),w);}
  const entry=yardBallArrival==='repair';yardBallArrival=null;
  return YardPrologue.workshop(false,Presentation.read(s).reduce,entry,Story.heroAlias(s));
 }
@@ -3806,19 +3808,29 @@ if(k==='leaveYardRoute'&&tab==='career'&&!MatchSave.read(s)){
  else toast('Не удалось сохранить переход к тренировке. Попробуй ещё раз.');
  return;
 }
+if(k==='workshop'&&tab==='career'&&!MatchSave.read(s)&&!TurnView.active()){
+ const next=structuredClone(s);
+ if(Story.workshopAction(next,v)){
+  const ready=Story.deferYardBallReceipt(next);
+  if(!save(next)){toast('Не удалось сохранить проверку мяча.');return;}
+  s=next;render();
+  if(v==='bounce'){Presentation.unlockEffects();Presentation.play('touch',Presentation.read(s).volume,()=>tab==='career'&&s===next&&!document.hidden);}
+  (ready?$('[data-action="leaveYardRoute"]'):$('[data-action="workshop:bounce"]'))?.focus({preventScroll:true});
+ }return;
+}
 if(['pickFirstBall','pumpFirstBall'].includes(k)&&tab==='career'&&!MatchSave.read(s)){
  const next=structuredClone(s);
  if(k==='pickFirstBall'){
   const input=$('#hero-name-opening');
   if(typeof input?.value==='string'&&input.value.trim()&&!applyHeroNameInput(next,input))return;
  }
- const changed=k==='pickFirstBall'?Story.pickFirstBall(next,v):Story.pumpFirstBall(next);
+ const changed=k==='pickFirstBall'?Story.pickFirstBall(next,v,true):Story.pumpFirstBall(next);
  if(changed){
   Story.deferYardBallReceipt(next);
   if(save(next)){stopOpening();openingNameDraft=null;s=next;yardBallArrival=k==='pickFirstBall'&&v==='repair'?v:null;render();
    const route=k==='pumpFirstBall'?'repair':v;
    Presentation.firstBallSound(k,route,Presentation.read(s).volume,()=>tab==='career'&&s===next&&!document.hidden&&Story.yardBallReceipt(s)===route);
-   $('[data-action="pumpFirstBall"], [data-action="leaveYardRoute"], .yard-aim-pick, .road-target')?.focus({preventScroll:true});}
+   $('[data-action="pumpFirstBall"], [data-action="workshop:pump"], [data-action="leaveYardRoute"], .yard-aim-pick, .road-target')?.focus({preventScroll:true});}
   else toast('Выбор не сохранился. Попробуй ещё раз.');
  }return;
 }

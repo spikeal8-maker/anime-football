@@ -159,3 +159,22 @@ test('First yard return rolls through the receiving boot and settles without a j
  const side=P.openingReturnFrame(1.02,miss);
  assert(side.done&&side.receiverDust===0);assert.equal(side.ball.y,469);
 });
+
+test('First-ball workshop accepts an actual pressure test, offers free retries, and resumes saved state',()=>{
+ const F=require('./dist/core'),Story=require('./dist/story');
+ const rows=JSON.parse(fs.readFileSync('dist/roster.js','utf8').replace('window.ROSTER=','').replace(/;$/,''));
+ const career=Story.beginRoad(F.newCareer(rows));
+ assert(Story.pickFirstBall(career,'repair',true));assert(!Story.pumpFirstBall(career));
+ assert(Story.workshopAction(career,'bounce'));assert.equal(Story.workshopState(career).test,'soft');
+ assert(Story.workshopAction(career,'pump'));assert(Story.workshopAction(career,'pump'));
+ assert(Story.workshopAction(career,'bounce'));assert.equal(Story.workshopState(career).test,'hard');
+ const copy=JSON.parse(JSON.stringify(career));
+ assert(!Story.workshopAction(copy,'pump'));assert(Story.workshopAction(copy,'vent'));
+ assert(Story.workshopAction(copy,'bounce'));assert.equal(Story.roadStage(copy),'solo');
+ assert(Story.deferYardBallReceipt(copy));assert.equal(Story.yardBallReceipt(copy),'repair');
+ assert.equal(copy.coins,1000);assert.equal(copy.day,career.day);
+ assert(!Story.workshopAction(copy,'bounce'));
+ const ctx={window:{}};require('node:vm').runInNewContext(fs.readFileSync('dist/prologue.js','utf8'),ctx);
+ const panel=ctx.window.YardPrologue.workshop(false,true,false,null,Story.workshopState(career));
+ assert.match(panel,/workshop-test-ball hard[^]+data-workshop-pressure="2"[^]+data-action="workshop:pump" disabled[^]+workshop:vent[^]+workshop:bounce/);
+});

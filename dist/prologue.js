@@ -414,7 +414,7 @@ window.YardPrologue=(()=>{
    (!playing?'<button type="button" hidden class="story-opening-quiet story-opening-voice" data-action="readOpening" aria-pressed="false">'+(i===0?'Слушать вступление':'Озвучить сцену')+'</button><p class="story-audio-status" id="story-voice-status" role="status" hidden></p>':'')+
    '</div></section>';
  }
- function workshop(ready,short,entry=false,alias=null){
+ function workshop(ready,short,entry=false,alias=null,check=null){
   const painted=practiceImage('first-ball-workshop',0,0,640,352);
   const arrival=entry&&!ready&&!short&&!painted;
   const headline='<div class="yard-title"><span>Глава 01 · Мастерская</span><h2 id="yard-title">Старый мяч ещё послужит</h2></div>';
@@ -430,11 +430,16 @@ window.YardPrologue=(()=>{
    '<g class="yard-pump-hands"><path d="M228 232q7-3 16 5" stroke="#dda47b" stroke-width="6" fill="none" stroke-linecap="round"/><g class="yard-pump-grip"><path d="m244 237 16 1" stroke="#e8b38d" stroke-width="6" stroke-linecap="round"/><circle cx="259" cy="237" r="4.1" fill="#f2c2a0"/></g></g>'+
    '<g class="yard-repair-ball-roll"><g transform="translate(327 286)"><g class="yard-pump-ball"><circle r="17" fill="#fef0ca" stroke="#313d40" stroke-width="2"/><g transform="scale(1.75)">'+balls+'</g></g></g></g>'+
    '<path d="M358 201 529 293 327 308 348 201Z" fill="#ffe7a5" opacity=".06"/></g>';
+  const checkPanel=check?'<div class="workshop-check" data-workshop-pressure="'+check.air+'"><div class="workshop-gauge" role="img" aria-label="Давление: '+['мало','норма','много'][check.air]+'"><span></span><i></i><b></b></div>'+
+   '<p role="status">'+(check.test==='soft'?'Мяч почти не отскочил. Добавь воздуха.':check.test==='hard'?'Мяч отлетел слишком высоко. Немного спусти воздух.':'Мастер: «Проверь отскок об пол. Нужно, чтобы мяч легко было принять».')+'</p>'+
+   '<div class="yard-places"><button type="button" data-action="workshop:pump"'+(check.air===2?' disabled':'')+'>'+icons.repair+'<b>Подкачать</b></button>'+
+   '<button type="button" data-action="workshop:vent"'+(check.air===0?' disabled':'')+'><b>Спустить</b></button>'+
+   '<button type="button" data-action="workshop:bounce">'+icons.shot+'<b>Проверить отскок</b></button></div></div>':'';
   return '<section class="yard-intro yard-workshop'+(ready?' yard-pumped':'')+(short?' yard-short':'')+(arrival?' yard-repair-arrival':'')+(painted?' yard-painted-first-ball':'')+'" aria-labelledby="yard-title">'+(painted?headline:'')+'<div class="yard-window">'+
-   '<svg class="yard-art" viewBox="0 0 640 352" preserveAspectRatio="xMidYMid slice" aria-hidden="true">'+scene+painted+'</svg>'+
+   '<svg class="yard-art" viewBox="0 0 640 352" preserveAspectRatio="xMidYMid slice" aria-hidden="true">'+scene+painted+(check?.test?'<g class="workshop-test-ball '+check.test+'" transform="translate(446 287)"><ellipse cx="0" cy="12" rx="14" ry="3" fill="#121923a8"/><g class="workshop-bounce"><circle r="13" fill="#ece3b8" stroke="#313d40" stroke-width="2"/>'+balls+'</g></g>':'')+'</svg>'+
    (painted?'':'<div class="yard-scrim"></div>'+headline)+(arrival?'<p class="yard-reader">'+(alias?'Ты входишь со сдутым мячом и кладёшь его рядом с насосом.':'Алекс входит со сдутым мячом и кладёт его рядом с насосом.')+'</p>':'')+'</div>'+
-   '<div class="yard-actions"><p role="status">'+(ready?'Мяч держит воздух. Можно играть.':'Мастер одолжил насос. Подкачай мяч.')+'</p>'+
-   '<div class="yard-places"><button type="button" data-action="'+(ready?'leaveYardRoute':'pumpFirstBall')+'">'+(ready?icons.right:icons.repair)+'<b>'+(ready?'К воротам':'Подкачать мяч')+'</b></button></div></div></section>';
+   '<div class="yard-actions">'+(checkPanel||'<p role="status">'+(ready?'Мяч держит воздух. Можно играть.':'Мастер одолжил насос. Подкачай мяч.')+'</p>'+
+   '<div class="yard-places"><button type="button" data-action="'+(ready?'leaveYardRoute':'pumpFirstBall')+'">'+(ready?icons.right:icons.repair)+'<b>'+(ready?'К воротам':'Подкачать мяч')+'</b></button></div>')+'</div></section>';
  }
  function borrowedBall(short){
   const painted=practiceImage('first-ball-borrow',0,0,640,352);
