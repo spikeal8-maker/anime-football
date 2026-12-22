@@ -546,6 +546,7 @@ function soloScene(){
   const short=Presentation.read(s).reduce;
   return route==='buy'?YardPrologue.market(short,s.coins,s.campaign.firstBall.cost,Story.firstBallReferralPaid(s)):route==='borrow'?YardPrologue.borrowedBall(short):YardPrologue.workshop(true,short,false,Story.heroAlias(s));
  }
+ if(Story.earlyBallVisit(s))return YardPrologue.earlyBallVisit(Presentation.read(s).reduce);
  const stage=Story.roadStage(s),solo=s.campaign.solo,targets=Story.soloTargets,labels=Story.soloLabels;
 
  const ballId=s.campaign.firstBall?.id;
@@ -566,7 +567,7 @@ function pairStory(){
  const replayPrep=prep?.action&&story.lesson===0&&!yardMotionReduced(Presentation.read(s))?
   '<button type="button" class="quiet yard-help-replay" data-action="replayFriendHelp">Повторить сцену</button>':'';
  const extra=prep?.receipt?'<p class="road-choice-receipt">'+prep.receipt+(prep.applied?' <small>'+effect(prep.applied)+'</small>':'')+'</p>'+replayPrep:prep?.can?'<details class="form-details"><summary>Помочь другу перед тренировкой</summary><p class="muted">Личная помощь даёт больше доверия. Совместная подготовка сильнее улучшает сыгранность. Монеты и силы не тратятся.</p><div class="road-choices">'+choice('friend',prep.plan.task)+choice('together',prep.plan.joint)+'</div></details>':'';
- return YardPrologue.pair(q,story.lesson,friend,extra,pairMotion?.lesson===story.lesson&&pairMotion.friend===story.invite?pairMotion:null,pairFeedback,Presentation.read(s).reduce,s.campaign.firstBall?.id,Story.savedPairPass(s),F.forecastWeather(s.day),Presentation.read(s).weatherFX,Story.heroAlias(s),pairRoutesStayOpen(root,friend.player,story.lesson));
+ return YardPrologue.pair(q,story.lesson,friend,extra,pairMotion?.lesson===story.lesson&&pairMotion.friend===story.invite?pairMotion:null,pairFeedback,Presentation.read(s).reduce,Story.yardMatchBall(s)??s.campaign.firstBall?.id,Story.savedPairPass(s),F.forecastWeather(s.day),Presentation.read(s).weatherFX,Story.heroAlias(s),pairRoutesStayOpen(root,friend.player,story.lesson));
 }
 function yardMeetCard(){
  const q=Story.yardMeet(s);if(!q)return '';
@@ -3880,9 +3881,16 @@ if(k==='soloMastery'&&tab==='career'&&!MatchSave.read(s)){
  if(Story.applySoloMastery(next,v)){if(save(next)){s=next;render();$('.solo-mastery [role="status"]')?.focus({preventScroll:true});}else toast('Результат тренировки не сохранился.');}
  return;
 }
+if(k==='earlyBall'&&tab==='career'&&!MatchSave.read(s)&&!TurnView.active()){
+ const next=structuredClone(s);
+ if(Story.chooseEarlyBallVisit(next,v)&&save(next)){
+  s=next;render();$('[data-action^="roadInvite:"]')?.focus({preventScroll:true});
+  if(v==='return'){Presentation.unlockEffects();Presentation.play('ballHandoff',Presentation.read(s).volume,()=>s===next&&!document.hidden);}
+ }return;
+}
 if(k==='roadInvite'&&tab==='career'&&!MatchSave.read(s)){
  const next=structuredClone(s);
- if(Story.inviteRoad(next,v)){if(save(next)){s=next;roadShotResult=null;pairFeedback=false;pairMotion={friend:v,lesson:0,arrival:true};render();$('.yard-pair #yard-title')?.focus({preventScroll:true});}else toast('Не удалось сохранить приглашение.');}
+ if(!Story.earlyBallVisit(next)&&Story.inviteRoad(next,v)){if(save(next)){s=next;roadShotResult=null;pairFeedback=false;pairMotion={friend:v,lesson:0,arrival:true};render();$('.yard-pair #yard-title')?.focus({preventScroll:true});}else toast('Не удалось сохранить приглашение.');}
  return
 }
 if(k==='giveBackYardBall'&&tab==='career'&&!MatchSave.read(s)){

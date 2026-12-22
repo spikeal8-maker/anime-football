@@ -178,3 +178,44 @@ test('First-ball workshop accepts an actual pressure test, offers free retries, 
  const panel=ctx.window.YardPrologue.workshop(false,true,false,null,Story.workshopState(career));
  assert.match(panel,/workshop-test-ball hard[^]+data-workshop-pressure="2"[^]+data-action="workshop:pump" disabled[^]+workshop:vent[^]+workshop:bounce/);
 });
+
+test('Borrowed ball can go back after three shots or stay for the match, with a precise first-duo consequence',()=>{
+ const F=require('./dist/core'),Story=require('./dist/story');
+ const rows=JSON.parse(fs.readFileSync('dist/roster.js','utf8').replace('window.ROSTER=','').replace(/;$/,''));
+ const career=Story.beginRoad(F.newCareer(rows),true);
+ assert(Story.pickFirstBall(career,'borrow',true));
+ assert.equal(Story.earlyBallVisit(career),null);
+ for(const lane of Story.soloTargets)assert(Story.soloShot(career,lane).hit);
+ assert(Story.earlyBallVisit(career));
+ const early=structuredClone(career),later=structuredClone(career);
+ assert(Story.chooseEarlyBallVisit(early,'return'));assert(!Story.chooseEarlyBallVisit(early,'later'));
+ assert(Story.chooseEarlyBallVisit(later,'later'));assert(!Story.chooseEarlyBallVisit(later,'return'));
+ const restored=[early,later].map(s=>JSON.parse(JSON.stringify(s)));
+ for(const s of restored){
+  assert(Story.inviteRoad(s,'ren'));
+  for(const a of ['feet','right','shot'])assert(Story.pairChoice(s,a).ok);
+  assert.equal(Story.roadStage(s),'yard-duo');
+  assert.equal(s.coins,career.coins);assert.equal(s.day,career.day);
+ }
+ const [a,b]=restored.map(s=>Story.yardDuoMatch(s,rows,91));
+ assert.deepEqual(restored.map(Story.yardMatchBall),['team','borrow']);
+ assert.equal(a.neighbourPromise.amount,3);assert.equal(b.neighbourPromise,undefined);
+ assert.equal(F.get(a,'P09').conf-F.get(b,'P09').conf,3);
+});
+
+test('The borrowed-ball visit renders both choices only after the actual solo goal sequence',()=>{
+ const vm=require('node:vm'),bundle=fs.readFileSync('dist/index.html','utf8'),nodes=new Map();
+ const node=id=>{if(!nodes.has(id))nodes.set(id,{innerHTML:'',textContent:'',children:[],addEventListener(){},querySelector(){return null},focus(){}});return nodes.get(id)};
+ const c=vm.createContext({document:{querySelector:node,body:{classList:{add(){},remove(){}}},addEventListener(){}},
+  location:{search:'?intro=1&scene=opening',pathname:'/'},structuredClone,addEventListener(){},requestAnimationFrame(){},setTimeout(){},clearTimeout(){}});
+ c.window=c;for(const m of bundle.matchAll(/<script>([\s\S]*?)<\/script>/g))vm.runInContext(m[1],c);
+ const run=code=>vm.runInContext(code,c),screen=()=>node('#root').innerHTML;
+ run("act('skipYardIntro');act('pickFirstBall:borrow');act('leaveYardRoute')");
+ assert.doesNotMatch(screen(),/earlyBall:return/);
+ run("Story.soloTargets.forEach(x=>Story.soloShot(s,x));render()");
+ assert.match(screen(),/Три попадания[^]+earlyBall:return[^]+earlyBall:later/);
+ run("act('roadInvite:ren')");assert.equal(run('s.campaign.solo.invite'),null);
+ run("act('earlyBall:return')");
+ assert.match(screen(),/data-action="roadInvite:ren"/);
+ assert.equal(run('Story.yardMatchBall(s)'),'team');
+});

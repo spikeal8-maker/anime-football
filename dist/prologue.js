@@ -449,6 +449,15 @@ window.YardPrologue=(()=>{
    '<div class="yard-actions"><p><strong>Сосед:</strong> «Бери. Только верни после игры. Начни с левого угла».</p>'+
    '<div class="yard-places"><button type="button" data-action="leaveYardRoute">'+icons.right+'<b>К воротам</b></button></div></div></section>';
  }
+ function earlyBallVisit(short){
+  const painted=practiceImage('first-ball-borrow',0,0,640,352);
+  return '<section class="yard-intro yard-workshop yard-painted-first-ball yard-borrow-scene'+(short?' yard-short':'')+'" aria-labelledby="yard-title">'+
+   '<div class="yard-title"><span>Глава 01 · После тренировки</span><h2 id="yard-title">Сосед всё ещё у ворот</h2></div>'+
+   (painted?'<div class="yard-window"><svg class="yard-art" viewBox="0 0 640 352" aria-hidden="true"><rect width="640" height="352" fill="#232d38"/>'+painted+'</svg></div>':'')+
+   '<div class="yard-actions"><p><b>Сосед:</b> «Три попадания слышал даже из дома. Забрать мяч сейчас или он вам ещё нужен?»</p>'+
+   '<div class="yard-places"><button type="button" data-action="earlyBall:return">'+icons.right+'<span><b>Вернуть сейчас</b><small>За обещание: до +3 уверенности в первой игре 2×2. Товарищ принесёт мяч.</small></span></button>'+
+   '<button type="button" data-action="earlyBall:later">'+icons.borrow+'<span><b>Вернуть после игры</b><small>Мяч пока остаётся у тебя. Позже его всё равно можно вернуть.</small></span></button></div></div></section>';
+ }
  function market(short,coins=0,paid=35,referred=false){
   const balance=Number.isSafeInteger(coins)&&coins>=0?coins:0, price=Number.isSafeInteger(paid)&&paid>=0?paid:35;
   const painted=practiceImage('first-ball-market',0,0,640,352);
@@ -1211,5 +1220,5 @@ window.YardPrologue=(()=>{
    (loan==='available'?'<button type="button" class="yard-give-back quiet" data-action="giveBackYardBall">'+icons.replay+'Вернуть мяч соседу</button>':
     loan==='returned'?'<p class="road-choice-receipt" role="status">Мяч вернулся соседу. На матч команда принесёт свой.</p>'+(returnArt?'':yardReturnReceipt(alias)):'')+'</div></section>';
  }
- return {duo,loanGear,pitchAthlete,scene,opening,revivedYardScene,openingPassFrame,openingCelLayout,openingPassCue,openingReturnFrame,openingReturnCue,openingLightFrame,drawOpeningLight,mountOpeningPass,replayOpeningPass,pauseOpeningPass,nameField,openingNarration,openingAudioLabel,workshop,market,borrowedBall,kickoff,district,districtStandings,districtCalendar,cityEntry,cityCoachBrief,cityResult,nationalKickoff,secondClubArrival,seasonClose,aftermath,drill,pair,lineup};
+ return {duo,loanGear,pitchAthlete,scene,opening,revivedYardScene,openingPassFrame,openingCelLayout,openingPassCue,openingReturnFrame,openingReturnCue,openingLightFrame,drawOpeningLight,mountOpeningPass,replayOpeningPass,pauseOpeningPass,nameField,openingNarration,openingAudioLabel,workshop,market,borrowedBall,earlyBallVisit,kickoff,district,districtStandings,districtCalendar,cityEntry,cityCoachBrief,cityResult,nationalKickoff,secondClubArrival,seasonClose,aftermath,drill,pair,lineup};
 })();
