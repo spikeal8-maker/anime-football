@@ -55,13 +55,15 @@ if(compactYard.length<1024||compactYard.length>44000||compactYard.toString('asci
 const compactTurf=fs.readFileSync(path.join(yardAssetDir,'yard-turf-compact.webp'));
 if(compactTurf.length<1024||compactTurf.length>3100||compactTurf.toString('ascii',8,12)!=='WEBP')throw Error('Compact yard turf out of budget');
 const derbyOpeningArt={surround:'data:image/webp;base64,'+compactYard.toString('base64'),'yard-turf-compact':'data:image/webp;base64,'+compactTurf.toString('base64')};
-const yardArtScript=online=>'window.RisingYardArt='+JSON.stringify(online?yardOnline:yardInline)+';\nwindow.RisingRosterPortraits='+JSON.stringify(rosterPortraits)+';'+(online?'\nwindow.RisingDerbyOpeningArt='+JSON.stringify(derbyOpeningArt)+';':'');
+const openingMotionKeys=['opening-pass-plate','opening-pass-cels'];
+const recoveryArt={...yardOnline,...Object.fromEntries(openingMotionKeys.map(k=>[k,yardInline[k]]))};
+const yardArtScript=(online,recovery)=>'window.RisingYardArt='+JSON.stringify(recovery?recoveryArt:online?yardOnline:yardInline)+';\nwindow.RisingRosterPortraits='+JSON.stringify(rosterPortraits)+';'+(online?'\nwindow.RisingDerbyOpeningArt='+JSON.stringify(derbyOpeningArt)+';':'');
 
-const withScripts=(html,online,detachArt=online)=>html.replace(/<script src="([^"?]+)(?:\?[^"]*)?"><\/script>/g,(_,s)=>online&&cachedScripts.includes(s)?
+const withScripts=(html,online,detachArt=online,recovery=false)=>html.replace(/<script src="([^"?]+)(?:\?[^"]*)?"><\/script>/g,(_,s)=>online&&cachedScripts.includes(s)?
  (s==='app.js'?onlineScripts.map(url=>'<script defer data-rising-online-runtime src="'+url+'"></script>').join(''):''):
- '<script>\n'+(s==='yard-art.js'?yardArtScript(detachArt):detachArt&&s==='opening-art.js'?onlineArt:fs.readFileSync(path.join('dist',s),'utf8')).replace(/<\/script/gi,'<\\/script')+'\n</script>');
+ '<script>\n'+(s==='yard-art.js'?yardArtScript(detachArt,recovery):detachArt&&s==='opening-art.js'?onlineArt:fs.readFileSync(path.join('dist',s),'utf8')).replace(/<\/script/gi,'<\\/script')+'\n</script>');
 const html=withScripts(styled(shell),false);
-const direct=withScripts(styled(shell),false,true);
+const direct=withScripts(styled(shell),false,true,true);
 // Both standalone pages keep their exact inline scripts on the wire, but
 // the worker stores those bytes once in the immutable runtime.
 const directRanges={};
@@ -90,6 +92,10 @@ const offlineTemplate=offlineScriptTemplate.replace(/data:image\/webp;base64,([A
  const id=offlineAssets.get(b64);return id?'__RISING_OFFLINE_WEBP_'+id+'__':image;
 });
 if(offlineTemplate===offlineScriptTemplate)throw Error('Offline image references missing');
+for(const key of openingMotionKeys){
+ if(!yardInline[key]||!directTemplate.includes(yardInline[key]))throw Error('Recovery motion art missing: '+key);
+ directTemplate=directTemplate.replace(yardInline[key],'__RISING_OFFLINE_WEBP_'+yardOnline[key].slice('/runtime/'.length)+'__');
+}
 const files={'/field':['worker/field.html','text/html; charset=utf-8'],'/field-client.js':['worker/field-client.js','text/javascript; charset=utf-8'],'/duel':['worker/duel.html','text/html; charset=utf-8'],'/duel-client.js':['worker/duel-client.js','text/javascript; charset=utf-8'],
  '/offline-worker.js':['dist/offline-worker.js','text/javascript; charset=utf-8']};
 for(const name of fs.readdirSync('dist'))if(/\.(png|webmanifest|svg|ico|webp)$/.test(name)){
@@ -172,8 +178,8 @@ export default {async fetch(req,env){
  let body=null;
  if(req.method!=='HEAD'){
   const bytes=base64Bytes(f[0]);
-  body=path==='/index.html'?directPage(bytes).replace(/__RISING_OFFLINE_WEBP_((?:yard-art|intro-shot)-[a-f0-9]{24}\.webp)__/g,(_,id)=>
-   'data:image/webp;base64,'+assets['/runtime/'+id][0]):path==='/play-current'?directPage(bytes):bytes;
+  body=path==='/index.html'||recovery?directPage(bytes).replace(/__RISING_OFFLINE_WEBP_((?:yard-art|intro-shot)-[a-f0-9]{24}\.webp)__/g,(_,id)=>
+   'data:image/webp;base64,'+assets['/runtime/'+id][0]):bytes;
  }
  return new Response(body,{headers});
 }};

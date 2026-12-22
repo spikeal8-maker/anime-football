@@ -266,7 +266,7 @@ function openingIncoming(canvas,prefs,eligible){
   clearTimeout(wait);
   if(fallback===true&&canvas.isConnected){
    YardPrologue.pauseOpeningPass?.(canvas);
-   canvas.dataset.mounted='fallback';delete canvas.dataset.openingDrawn;
+   canvas.dataset.mounted='fallback';canvas.dataset.openingFallback='timeout';delete canvas.dataset.openingDrawn;
   }
   canvas.dataset.openingHandoff='ready';
  };

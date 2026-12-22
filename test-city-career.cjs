@@ -650,3 +650,28 @@ test('Painted intro body shifts preserve the supporting shoe, with exact contact
  assert(Math.abs(a*q.footX+d*q.footY+x-q.footX)<1e-8);
  assert(Math.abs(b*q.footX+e*q.footY+y-q.footY)<1e-8);
 });
+
+test('Recovery HTML embeds exactly the two opening motion frames while the main shell keeps cached asset URLs',async()=>{
+ const {default:worker}=await import('data:text/javascript;base64,'+fs.readFileSync('dist/server/index.js').toString('base64'));
+ const load=async path=>(await worker.fetch(new Request('https://game.example'+path),{})).text();
+ const [online,direct]=await Promise.all([load('/'),load('/play-current?intro=1&scene=opening')]);
+ for(const key of ['opening-pass-plate','opening-pass-cels']){
+  assert(online.includes('"'+key+'":"/runtime/yard-art-'));
+  const b64=direct.match(new RegExp('"'+key+'":"data:image/webp;base64,([A-Za-z0-9+/=]+)"'))?.[1];
+  assert(b64);assert.deepEqual(Buffer.from(b64,'base64'),fs.readFileSync('art/yard-anime/'+key+'.webp'));
+ }
+ assert(direct.includes('"court":"/runtime/yard-art-'));
+ assert(!direct.includes('__RISING_OFFLINE_WEBP_'));
+});
+
+test('Late opening assets leave controls usable and enable an explicit replay without autoplay',async()=>{
+ const images=[],frames=[],window={RisingYardArt:{'opening-pass-plate':'/runtime/yard-art-aabbccddeeff001122334455.webp','opening-pass-cels':'/runtime/yard-art-aabbccddeeff001122334466.webp'}};
+ window.Image=class{set src(url){this.naturalWidth=url.endsWith('55.webp')?960:1536;this.naturalHeight=url.endsWith('55.webp')?540:256;images.push(this);}};
+ require('node:vm').runInNewContext(fs.readFileSync('dist/prologue.js','utf8'),{window,document:{hidden:false},requestAnimationFrame:cb=>frames.push(cb)});
+ const button={hidden:true,setAttribute(){}},canvas={isConnected:true,dataset:{},getContext:()=>new Proxy({},{get:()=>()=>{}}),parentElement:{querySelector:()=>button}};
+ const O=window.YardPrologue;assert(O.mountOpeningPass(canvas));
+ Object.assign(canvas.dataset,{mounted:'fallback',openingFallback:'timeout',openingHandoff:'ready'});
+ for(const img of images)img.onload();await new Promise(setImmediate);
+ assert.equal(frames.length,0);assert.equal(button.hidden,false);
+ assert(O.replayOpeningPass(canvas));assert.equal(canvas.dataset.openingFallback,undefined);assert.equal(frames.length,1);
+});

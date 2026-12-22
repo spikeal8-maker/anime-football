@@ -256,7 +256,7 @@ window.YardPrologue=(()=>{
  }
  const openingPassReplays=new WeakMap();
  function replayOpeningPass(canvas){
-  if(canvas?.isConnected&&['complete','paused'].includes(canvas.dataset.mounted))return openingPassReplays.get(canvas)?.begin()===true;
+  if(canvas?.isConnected&&(['complete','paused'].includes(canvas.dataset.mounted)||canvas.dataset.openingFallback==='timeout'))return openingPassReplays.get(canvas)?.begin()===true;
   return false;
  }
  function pauseOpeningPass(canvas){
@@ -273,7 +273,7 @@ window.YardPrologue=(()=>{
   const load=src=>new Promise((resolve,reject)=>{const img=new window.Image();img.onload=()=>resolve(img);img.onerror=reject;img.src=src;});
   Promise.all([load(plate),load(cels)]).then(([back,atlas])=>{
    if(!canvas.isConnected)return;
-   if(!back.naturalWidth||atlas.naturalWidth!==1536||atlas.naturalHeight!==256){canvas.dataset.mounted='fallback';onSettled?.();return;}
+   if(!back.naturalWidth||atlas.naturalWidth!==1536||atlas.naturalHeight!==256){canvas.dataset.mounted='fallback';canvas.dataset.openingFallback='dimensions';onSettled?.();return;}
    const replayControl=()=>canvas.parentElement?.querySelector('[data-action="replayOpeningPass"]');
    let start,last=0,epoch=0;
    const schedule=()=>{const own=epoch;requestAnimationFrame(ts=>{if(own===epoch)play(ts);});};
@@ -286,7 +286,7 @@ window.YardPrologue=(()=>{
    };
    const begin=()=>{
     if(!canvas.isConnected||document.hidden)return false;
-    epoch++;start=undefined;last=0;canvas.dataset.mounted=canvas.dataset.openingDrawn==='yes'?'active':'loading';
+    epoch++;start=undefined;last=0;delete canvas.dataset.openingFallback;canvas.dataset.mounted=canvas.dataset.openingDrawn==='yes'?'active':'loading';
     replayControl()?.setAttribute('aria-disabled','true');
     schedule();return true;
    };
@@ -331,8 +331,11 @@ window.YardPrologue=(()=>{
     if(f.done){const replay=replayControl();if(replay){replay.hidden=false;replay.setAttribute('aria-disabled','false');}onSettled?.();onSettled=null;}
     if(!f.done)schedule();
    }
-   if(document.hidden||canvas.dataset.openingPause==='yes')pause();else begin();
-  }).catch(()=>{if(canvas.isConnected){canvas.dataset.mounted='fallback';onSettled?.();}});
+   if(canvas.dataset.openingFallback==='timeout'){
+    const replay=replayControl();
+    if(replay){replay.hidden=false;replay.setAttribute('aria-disabled','false');}
+   }else if(document.hidden||canvas.dataset.openingPause==='yes')pause();else begin();
+  }).catch(()=>{if(canvas.isConnected){canvas.dataset.mounted='fallback';canvas.dataset.openingFallback='asset';onSettled?.();}});
   return true;
  }
  // The map is a schematic of the fictional neighborhood, not a second set of controls.
