@@ -1180,3 +1180,48 @@ test('First yard tackle separates winning the ball from conceding it immediately
  assert(T.complete(keep.g));
  assert.equal(label(keep.g)[0],'Отбор · успех');
 });
+
+test('Counterpress replay holds the ball until a second visible and audible contact',()=>{
+ const F=require('./dist/core'),S=require('./dist/story'),T=require('./dist/turn'),P=require('./dist/pitch'),M=require('./dist/matchsave');
+ const R=JSON.parse(fs.readFileSync('dist/roster.js','utf8').replace('window.ROSTER=','').replace(/;$/,''));
+ const s=S.beginRoad(F.newCareer(R),true);
+ assert(S.pickFirstBall(s,'borrow'));
+ for(const lane of S.soloTargets)assert(S.soloShot(s,lane).hit);
+ assert(S.inviteRoad(s,'ren'));
+ for(const action of ['feet','right','shot'])assert(S.pairChoice(s,action)?.ok);
+ let g,fx;
+ for(let seed=1;seed<500;seed+=2){
+  g=T.create(S.yardDuoMatch(structuredClone(s),R,seed),{short:true,windFlight:1,groundRoll:1,defensiveHandoffRules:2});
+  fx=T.commit(g,g.serial,'tackle');
+  if(fx?.turnover)break;
+ }
+ assert(fx?.turnover&&fx.duration>1);
+ const beats=P.reclaimAudio(fx);
+ assert.equal(beats.length,2);
+ const frame=(u,brief=false)=>P.replayFrame({...fx,elapsed:fx.duration*u},{brief});
+ const first=P.replayFrame({...fx,elapsed:beats[0].at+1e-6});
+ assert.equal(first.touch?.kind,'tackle');
+ assert.equal(first.touch.playerId,fx.mid.owner);
+ for(const u of [.56,.67,.79]){
+  assert.deepEqual(frame(u).ball,fx.mid.ball);
+  assert.equal(frame(u).owner,fx.mid.owner);
+  assert.equal(frame(u).touch,null);
+ }
+ assert.equal(frame(.79).poses[fx.end.owner].kind,'tackle');
+ const second=P.replayFrame({...fx,elapsed:beats[1].at+1e-6});
+ assert.equal(second.touch?.kind,'intercept');
+ assert.equal(second.touch.playerId,fx.end.owner);
+ assert.equal(second.owner,fx.mid.owner);
+ assert.equal(frame(.95).owner,fx.end.owner);
+ assert.deepEqual(frame(1).ball,fx.end.ball);
+ assert.equal(frame(.85,true).touch,null);
+ assert.deepEqual(P.reclaimAudio({...fx,duration:.18}),[]);
+ for(const turnover of [undefined,{...fx.turnover,by:'not-on-the-field'}]){
+  const other={...fx,turnover};
+  assert.deepEqual(P.reclaimAudio(other),[]);
+  assert.equal(P.replayFrame({...other,elapsed:beats[1].at}).touch,null);
+ }
+ assert(T.complete(g));g.lastReplay=M.replayRecord(g,fx);
+ const saved=M.previousReplay(JSON.parse(JSON.stringify(g)));
+ assert.deepEqual(P.replayFrame({...saved,elapsed:beats[1].at+1e-6}),second);
+});

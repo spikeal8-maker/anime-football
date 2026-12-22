@@ -152,6 +152,21 @@ function carryAudio(f){
  }
  return beats;
 }
+const reclaimContact=.62,reclaimArrive=.88;
+function pressReclaim(f){
+ const q=f?.turnover,a=f?.mid,b=f?.end;
+ if(!q||q.actor!==f.actor||typeof q.by!=='string'||q.actor===q.by||
+    f.motion?.won!==true||!['tackle','slide'].includes(f.motion.kind)||
+    f.rival?.label!=='Прессинг'||f.rival.result!=='перехват'||
+    a?.owner!==q.actor||b?.owner!==q.by||!Object.hasOwn(a.p??{},q.by)||!Object.hasOwn(b.p??{},q.by)||
+    !f.before?.score?.every((n,i)=>n===b.score?.[i]))return null;
+ return q;
+}
+function reclaimAudio(f){
+ if(!pressReclaim(f)||!Number.isFinite(f.duration)||f.duration<.5)return [];
+ return [{at:f.duration*firstBeat*.60,key:'touch'},
+  {at:f.duration*(firstBeat+(1-firstBeat)*reclaimContact),key:'boot'}];
+}
 function replayFrame(f,{brief=false}={}){
  const u=unit(f.elapsed/(f.duration||1)),split=firstBeat,second=u>=split;
  const a=second?f.mid:f.before,b=second?f.end:f.mid;
@@ -176,6 +191,7 @@ function replayFrame(f,{brief=false}={}){
  const replyPass=!reset&&a.owner!==b.owner&&a.p[a.owner]&&b.p[b.owner]&&typeof replyKind==='string'&&
   (replyKind==='передача прошла'||replyKind.startsWith('наш перехват'));
  const motion=second?(replyPass?{kind:'pass',actor:a.owner,toward:b.ball,contact:{id:b.owner,point:b.ball,kind:replyKind==='передача прошла'?'receive':'intercept'}}:f.rival?.label==='Удар соперника'?f.replyMotion??null:null):f.motion;
+ const reclaim=second?pressReclaim(f):null;
  const passTiming=motion?.kind==='pass';
  const tackleTiming=!second&&['tackle','slide'].includes(motion?.kind)&&motion.won===true&&a.owner!==b.owner&&b.owner===motion.actor;
  // A normal pass keeps the ball at the plant foot, then reaches its actual holder.
@@ -204,6 +220,18 @@ function replayFrame(f,{brief=false}={}){
    ball=interp(a.ball,f.replyGoal,flight);
    if(!brief&&t<1){lift=Math.sin(Math.PI*t)*1.5;trail=interp(a.ball,f.replyGoal,Math.max(0,flight-.1));}
   }else ball={...a.ball};
+ }else if(reclaim){
+  // Let the ball settle after the tackle. The presser then reaches it,
+  // before the snapshot-confirmed change of possession.
+  const advance=unit((step-reclaimContact)/(reclaimArrive-reclaimContact));
+  ball=interp(a.ball,b.ball,easeStep(advance));
+  if(!brief&&step>.22&&step<1){
+   const from=p[reclaim.by];
+   const sweep=step<reclaimContact?unit((step-.22)/(reclaimContact-.22)):1-unit((step-reclaimContact)/(1-reclaimContact));
+   poses[reclaim.by]={kind:'tackle',t:step,amount:sweep,sweep,dx:a.ball.x-from.x,dy:a.ball.y-from.y};
+   if(step>=reclaimContact&&step<reclaimArrive)
+    touch={...a.ball,playerId:reclaim.by,kind:'intercept',amount:1-advance};
+  }
  }else if(firstFlight||rivalShot||replyPass){
   // A strike winds up before release. On a deflection, reach the player who
   // actually made contact before continuing to the saved endpoint.
@@ -262,7 +290,7 @@ function replayFrame(f,{brief=false}={}){
     }
   }
  }
- return {replyBeat:second,p,gait,poses,ball,lift,trail,touch,...(feintBeat?{feint:feintBeat}:{}),strains,net:brief?null:goalPulse(f),who:(kick?b:a).who,owner:(kick?b:step>=(passTiming?arrive:tackleTiming?.86:.91)?b:a).owner,
+ return {replyBeat:second,p,gait,poses,ball,lift,trail,touch,...(feintBeat?{feint:feintBeat}:{}),strains,net:brief?null:goalPulse(f),who:(kick?b:a).who,owner:(kick?b:step>=(passTiming?arrive:reclaim?reclaimArrive:tackleTiming?.86:.91)?b:a).owner,
   score:u>=(awayGoal?.83:ownGoal?split:.64)?f.end.score:f.before.score};
 }
 function replayCameraCenter(zone,direction,gameBall,visualBall,{follow=true,grid=1}={}){
@@ -344,5 +372,5 @@ function flagDirection(p,x,y,side,fallback){
  const [a,b]=p.v(x,y),[c,d]=p.v(x,y+side*2),len=Math.hypot(c-a,d-b);
  return len>0?{x:(c-a)/len,y:(d-b)/len}:{x:fallback,y:0};
 }
-return {camera,passAudio,shotAudio,carryAudio,outletAudio,replayFrame,replayCameraCenter,reviewCloseCamera,reviewHighlight,goalPulse,crowdReaction,flagDirection,savedCamera,setCamera,zoneCenter,overview,hit,passHit,shotAimViewport,goalAimHit,label,yardLabels};
+return {camera,passAudio,shotAudio,carryAudio,outletAudio,reclaimAudio,replayFrame,replayCameraCenter,reviewCloseCamera,reviewHighlight,goalPulse,crowdReaction,flagDirection,savedCamera,setCamera,zoneCenter,overview,hit,passHit,shotAimViewport,goalAimHit,label,yardLabels};
 });

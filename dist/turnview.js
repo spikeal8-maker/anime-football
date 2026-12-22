@@ -2505,12 +2505,13 @@ function action(value){
  R.g=next;R.m=next.m;R.playError=false;R.liveReplay=fx;
  R.commandFocus=!!document.activeElement?.closest?.('#match-command-list');
  stopAmbient();
+ showCinema(fx);
  const volume=R.opts.presentation?.volume,cue=Presentation.cue(fx);
- const contacts=!volume||cue==='whistle'?[]:cue==='touch'||cue===null?[...Pitch.passAudio(fx),...Pitch.carryAudio(fx),...Pitch.outletAudio(fx)].sort((a,b)=>a.at-b.at):Pitch.shotAudio(fx);
+ const contacts=!volume||cue==='whistle'?[]:cue==='touch'||cue===null?[...Pitch.passAudio(fx),...Pitch.carryAudio(fx),...Pitch.outletAudio(fx),...Pitch.reclaimAudio(fx)].sort((a,b)=>a.at-b.at):Pitch.shotAudio(fx);
  R.contactAudio=contacts.length&&Presentation.unlockEffects()?{fx,rest:contacts}:null;
  if(!contacts.length)Presentation.play(cue,volume);
  Presentation.playWeather(m.weather,volume);if(!R.opts.storeDecision)R.opts.store?.(g);R.picker=false;R.nearby=null;R.profile=false;R.moreActions=false;R.analysis=false;R.aimError=false;
- showCinema(fx);R.fxStamp=0;
+ R.fxStamp=0;
  syncPossession(R.host,g,true);
  byId('turn-clock').textContent=String(Math.floor(T.minutes(g))).padStart(2,'0')+'′ · Розыгрыш';
  ui();paint();frameId=requestAnimationFrame(replay)
