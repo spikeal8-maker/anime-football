@@ -169,10 +169,17 @@ window.YardPrologue=(()=>{
   const value=typeof current==='string'?current.replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[x]):'';
   return '<form class="hero-name-form" data-hero-name-form="'+context+'" novalidate><label for="'+id+'">'+(atStart?'Как тебя зовут?':'Имя футболиста')+'</label><div><input id="'+id+'" name="heroName" maxlength="24" autocomplete="off" autocapitalize="words" placeholder="Имя или прозвище" aria-describedby="'+id+'-note" value="'+value+'"><button type="submit" class="story-opening-quiet hero-name-save">Сохранить имя</button></div><small id="'+id+'-note" role="status">'+(atStart&&typeof draft==='string'&&draft!==name?'Черновик. Сохрани имя или выбери мяч.':value?'В игре ты — '+value+'.':atStart?'Можно представиться сейчас или сразу выбрать мяч.':'Новое имя появится в истории и составе.')+'</small></form>';
  }
+ // Position the painted cels by their planted shoe rather than the centre of the transparent atlas cell.
+ const openingCelSoles=[[125,245],[123,243],[134,245],[129,244],[132,247],[134,247]];
+ function openingCelLayout(pose,lean=0){
+  const sole=openingCelSoles[pose],red=pose===0||pose===1||pose===4,scale=286/256;
+  const footX=red?311:729,footY=red?409:417;
+  return {x:footX-sole[0]*scale+lean,y:footY-sole[1]*scale,scale,footX:footX+lean,footY};
+ }
  function openingPassFrame(sec){
   const t=Math.max(0,Math.min(2.2,Number(sec)||0)),shift=Math.max(0,Math.min(1,(t-.66)/.91));
   const travel=1-(1-shift)**1.55,settle=1-(1-Math.max(0,Math.min(1,(t-1.57)/.31)))**2;
-  return {red:t>=1.09?4:t>=.62?1:0,teal:t>=1.88?5:t>=1.47?3:2,trap:Math.max(0,1-(t-1.57)/.26)*(t>=1.57?1:0),
+  return {red:t>=.84?4:t>=.62?1:0,teal:t>=1.88?5:t>=1.47?3:2,trap:Math.max(0,1-(t-1.57)/.26)*(t>=1.57?1:0),
    ball:{x:411+(601-411)*travel+3*settle,y:377+9*travel+11*settle,angle:14.1*travel+.84*settle},done:t>=2.2};
  }
  function openingPassCue(previous,now){
@@ -265,9 +272,10 @@ window.YardPrologue=(()=>{
     if(cue&&typeof onContact==='function')onContact(cue);
     c.drawImage(back,0,0,960,540);
     drawOpeningLight(c,openingLightFrame(elapsed,!!returned));
-    for(const [pose,x,y] of [[f.red,327,403],[f.teal,694+(f.tealLean??0),418]]){
-     c.fillStyle='#25281952';c.beginPath();c.ellipse(x,y-4,44,8,-.12,0,Math.PI*2);c.fill();
-     c.drawImage(atlas,pose*256,0,256,256,x-143,y-286,286,286);
+    for(const [pose,lean] of [[f.red,0],[f.teal,f.tealLean??0]]){
+     const q=openingCelLayout(pose,lean);
+     c.fillStyle='#25281952';c.beginPath();c.ellipse(q.footX+(pose===1?10:pose===3?-17:15),q.footY-2,41,7,-.12,0,Math.PI*2);c.fill();
+     c.drawImage(atlas,pose*256,0,256,256,q.x,q.y,286,286);
     }
     if(returned&&f.dust>0){
      c.fillStyle='rgba(211,182,135,'+(.34*f.dust)+')';
@@ -1178,5 +1186,5 @@ window.YardPrologue=(()=>{
    (loan==='available'?'<button type="button" class="yard-give-back quiet" data-action="giveBackYardBall">'+icons.replay+'Вернуть мяч соседу</button>':
     loan==='returned'?'<p class="road-choice-receipt" role="status">Мяч вернулся соседу. На матч команда принесёт свой.</p>'+(returnArt?'':yardReturnReceipt(alias)):'')+'</div></section>';
  }
- return {duo,loanGear,pitchAthlete,scene,opening,openingPassFrame,openingPassCue,openingReturnFrame,openingReturnCue,openingLightFrame,drawOpeningLight,mountOpeningPass,replayOpeningPass,pauseOpeningPass,nameField,openingNarration,openingAudioLabel,workshop,market,borrowedBall,kickoff,district,districtStandings,districtCalendar,cityEntry,cityCoachBrief,cityResult,nationalKickoff,secondClubArrival,seasonClose,aftermath,drill,pair,lineup};
+ return {duo,loanGear,pitchAthlete,scene,opening,openingPassFrame,openingCelLayout,openingPassCue,openingReturnFrame,openingReturnCue,openingLightFrame,drawOpeningLight,mountOpeningPass,replayOpeningPass,pauseOpeningPass,nameField,openingNarration,openingAudioLabel,workshop,market,borrowedBall,kickoff,district,districtStandings,districtCalendar,cityEntry,cityCoachBrief,cityResult,nationalKickoff,secondClubArrival,seasonClose,aftermath,drill,pair,lineup};
 })();
