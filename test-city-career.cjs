@@ -957,7 +957,7 @@ test('Hosted startup sends gzip only to accepting clients and preserves exact bo
  const {gunzipSync}=require('node:zlib');
  const {default:worker}=await import('data:text/javascript;base64,'+fs.readFileSync('dist/server/index.js').toString('base64'));
  const at=(path,encoding,method='GET')=>worker.fetch(new Request('https://game.example'+path,{method,headers:encoding?{'Accept-Encoding':encoding}:{}}),{});
- const page='/?intro=1&scene=opening';
+ const page='/?intro=1&scene=opening&boot=split';
  const shell=await (await at(page)).text();
  const scripts=[...shell.matchAll(/data-rising-online-runtime src="(\/runtime\/[^"]+)"/g)].map(m=>m[1]);
  assert.equal(scripts.length,2);
@@ -1001,4 +1001,38 @@ test('Stalled boot distinguishes each delivered script without touching the save
  a.load({target:doc});assert.equal(cleared,2);assert.match(status.textContent,/интерфейс/);
  active=false;status.textContent='Игра началась';watch();assert.equal(status.textContent,'Игра началась');
  assert.equal(ctx.location.search,'?intro=1&scene=world-final');
+});
+
+test('Beginning a trial at the opening boots and plays a first ball touch from just the HTML response',async()=>{
+ const vm=require('node:vm'),{gunzipSync}=require('node:zlib');
+ const {default:worker}=await import('data:text/javascript;base64,'+fs.readFileSync('dist/server/index.js').toString('base64'));
+ const at=(path,gzip=false)=>worker.fetch(new Request('https://game.example'+path,{headers:gzip?{'Accept-Encoding':'gzip'}:{}}),{});
+ const page='/?intro=1&scene=opening';
+ const zip=await at(page,true),uncompressed=await at(page);
+ assert.equal(zip.headers.get('Content-Encoding'),'gzip');assert.equal(zip.headers.get('Cache-Control'),'no-store');
+ const size=Buffer.from(await zip.arrayBuffer()),raw=Buffer.from(await uncompressed.arrayBuffer()),html=raw.toString();
+ assert(size.length<620000);
+ assert(gunzipSync(size).equals(raw));
+ assert.doesNotMatch(html,/<script[^>]+(?:src=|data-rising-online-runtime)/);
+ assert.match(html,/function act\(/);
+ assert.match(html,/opening-pass-plate":"\/runtime\//);
+ assert.match(await(await at(page+'&boot=split')).text(),/<script defer data-rising-online-runtime/);
+ assert.match(await(await at(page+'&scene=opening')).text(),/<script defer data-rising-online-runtime/);
+ assert.match(await(await at('/')).text(),/<script defer data-rising-online-runtime/);
+ const nodes=new Map();
+ const node=id=>{if(!nodes.has(id))nodes.set(id,{innerHTML:'',textContent:'',children:[],addEventListener(){},querySelector(){return null},focus(){}});return nodes.get(id)};
+ let reads=0;const blocked=()=>{reads++;throw Error('preview touched real storage')};
+ const c=vm.createContext({document:{querySelector:id=>id==='[data-standalone-retry]'?null:node(id),body:{classList:{add(){},remove(){}}},addEventListener(){}},
+  location:{search:'?intro=1&scene=opening',pathname:'/'},URLSearchParams,localStorage:{getItem:blocked,setItem:blocked},sessionStorage:{getItem:blocked,setItem:blocked},
+  structuredClone,addEventListener(){},requestAnimationFrame(){},setTimeout(){},clearTimeout(){}});
+ c.window=c;
+ for(const m of html.matchAll(/<script>([\s\S]*?)<\/script>/g))vm.runInContext(m[1],c);
+ const run=code=>vm.runInContext(code,c),screen=()=>node('#root').innerHTML;
+ assert.equal(node('[data-light-boot]').href,page+'&boot=split');
+ assert.match(screen(),/data-opening-step="0"[^]+data-action="homeTouch:middle"/);
+ run("act('homeTouch:middle')");
+ assert.equal(run('Story.homeTouch(s).last.hit'),true);
+ run("act('nextOpening')");
+ assert.match(screen(),/data-opening-step="1"[^]+data-action="openingBallReturn:partner"/);
+ assert.equal(reads,0);
 });

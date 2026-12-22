@@ -185,11 +185,12 @@ export default {async fetch(req,env){
  // This ordinary same-origin route is deliberately outside the offline worker's navigation fallback.
  const f=Object.hasOwn(assets,path)?assets[path]:null;if(!f)return new Response('Не найдено',{status:404});
  if(!['GET','HEAD'].includes(req.method))return new Response(null,{status:405});
- const recovery=path==='/play-current';
- const intro=url.searchParams.getAll('intro'),scene=url.searchParams.getAll('scene');
- const light=recovery&&intro.length===1&&intro[0]==='1'&&scene.length===1&&lighterScenes.has(scene[0]);
+ const intro=url.searchParams.getAll('intro'),scene=url.searchParams.getAll('scene'),boot=url.searchParams.getAll('boot');
+ const openingInline=path==='/'&&boot.length===0&&intro.length===1&&intro[0]==='1'&&scene.length===1&&scene[0]==='opening';
+ const recovery=path==='/play-current'||openingInline;
+ const light=openingInline||recovery&&intro.length===1&&intro[0]==='1'&&scene.length===1&&lighterScenes.has(scene[0]);
  const headers={'Content-Type':f[1],'Cache-Control':path.startsWith('/runtime/')?'public, max-age=31536000, immutable':(recovery||path==='/game-release.txt')?'no-store':'no-cache','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'};
- const startup=Object.hasOwn(startupGzip,path)?startupGzip[path]:null;
+ const startup=!openingInline&&Object.hasOwn(startupGzip,path)?startupGzip[path]:null;
  if(recovery||startup)headers.Vary='Accept-Encoding';
  if((recovery||startup)&&acceptsGzip(req.headers.get('Accept-Encoding'))){
   headers['Content-Encoding']='gzip';
@@ -199,7 +200,7 @@ export default {async fetch(req,env){
  let body=null;
  if(req.method!=='HEAD'){
   if(startup)return new Response(inflateStartup(startup),{headers});
-  const bytes=base64Bytes(f[0]);
+  const bytes=base64Bytes(openingInline?assets['/play-current'][0]:f[0]);
   body=path==='/index.html'||recovery?(await directPage(bytes)).replace(/__RISING_OFFLINE_WEBP_((?:yard-art|intro-shot)-[a-f0-9]{24}\.webp)__/g,(_,id)=>
    light?'/runtime/'+id:'data:image/webp;base64,'+assets['/runtime/'+id][0]):bytes;
  }
