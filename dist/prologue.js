@@ -321,7 +321,7 @@ window.YardPrologue=(()=>{
      }
     }
     const lift=b.lift??0;
-    c.fillStyle='rgba(34,39,30,'+(.48-lift*.034)+')';c.beginPath();c.ellipse(b.x+3,b.y+9,13+lift*.36,4,0,Math.PI*2);c.fill();
+    c.fillStyle='rgba(34,39,30,'+(.48-lift*.034)+')';c.beginPath();c.ellipse(b.x+3,b.y+9,13+lift*.36,4,0,0,Math.PI*2);c.fill();
     c.save();c.translate(b.x,b.y-lift);c.scale(1,.94);c.rotate(b.angle);
     c.beginPath();c.arc(0,0,13.5,0,Math.PI*2);c.fillStyle='#ded0a7';c.fill();c.lineWidth=1.35;c.strokeStyle='#534b3e';c.stroke();
     c.fillStyle='#534a40';
