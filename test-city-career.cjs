@@ -788,5 +788,73 @@ test('International away rehearsal compares two fully played matches with identi
   }
  }
  assert.equal(kickoff[0],kickoff[1]);assert.notEqual(plans[0],plans[1]);
+ run(`(()=>{let f=League.next(s);while(f.away!=='ray'){
+  s.day=f.day;
+  if(!League.record(s,{phase:'FINISHED',fixture:f.key,matchId:'example-home-'+f.key,score:[1,1]}))throw Error('sample round not recorded');
+  f=League.next(s);
+ }s.day=f.day;render();})()`);
+ assert.match(screen(),/Совет от хозяев[^]+intlCamp:defence[^]+45 ◈[^]+intlCamp:attack/);
+ const coins=run('s.coins');
+ run("act('intlCamp:defence')");
+ assert.equal(run('s.coins'),coins-45);
+ assert.match(screen(),/Оплачено: Сбор защитников · 45 ◈/);
+ run("act('leagueMatch')");
+ assert.equal(run('matchUI.restore.m.intlCamp.plan'),'defence');
+ assert.equal(run('matchUI.restore.m.intlCamp.key'),run('League.next(s).key'));
  assert.equal(reads,0);
+});
+
+test('First foreign trip opens one paid club camp for the exact following foreign fixture',()=>{
+ const F=require('./dist/core'), L=require('./dist/season'), Squad=require('./dist/squad'), T=require('./dist/turn');
+ const rows=JSON.parse(fs.readFileSync('dist/roster.js','utf8').replace('window.ROSTER=','').replace(/;$/,''));
+ for(const pick of ['defence','attack']){
+  let s=F.newCareer(rows);
+  const l=L.ensure(s);l.level=2;l.number=3;
+  const bundle=()=>{const f=L.next(s);s.day=f.day;return f;};
+  let f=bundle();
+  const match=(s,f)=>{const m=F.match(s,L.opponentRows(rows,f.opponent),17);m.fixture=f.key;return Squad.dress(s,m,s.formation,true);};
+  const record=official=>L.record(s,{phase:'FINISHED',fixture:f.key,matchId:'foreign-'+f.key,score:[1,1],official});
+  while(f.away!=='ray'){assert(record(false));f=bundle();}
+  assert.equal(L.intlCampOffer(s,f),null);
+  const unplayed=structuredClone(s);
+  assert(record(true));
+  while((f=bundle()).away!=='ray'){
+   assert(!L.buyIntlCamp(s,f,pick));
+   assert(record(false));
+  }
+  assert.equal(L.intlCampOffer(s,f).key,f.key);
+  assert.equal(L.intlCampOffer(unplayed,f),null);
+  const coins=s.coins,prior=structuredClone(s.p);
+  assert(!L.buyIntlCamp({...s,coins:44},f,pick));
+  assert(!L.buyIntlCamp({...s,pendingMatch:{}},f,pick));
+  assert(L.buyIntlCamp(s,f,pick));
+  assert(!L.buyIntlCamp(s,f,pick==='attack'?'defence':'attack'));
+  assert.equal(s.coins,coins-45);
+  assert.deepEqual(F.seasonCashflow(s).categories.travel,{income:0,expense:45});
+  s=JSON.parse(JSON.stringify(s));
+  assert.deepEqual(s.p,prior);
+  const m=match(s,f),regular=structuredClone(m),p=L.intlCampPlans[pick];
+  assert(m?.official);
+  assert(!L.applyIntlCamp(s,L.fixture(s.league,0),m));
+  assert(!L.applyIntlCamp(s,f,{...m,official:false}));
+  assert(L.applyIntlCamp(s,f,m));assert(!L.applyIntlCamp(s,f,m));
+  assert(m.intlCamp.players.length>0);
+  for(const [i,x] of m.players.entries()){
+   const eligible=x.team===0&&p.roles.includes(x.role),want=eligible?Math.max(0,Math.min(6,100-regular.players[i][p.stat])):0;
+   assert.equal(x[p.stat],regular.players[i][p.stat]+want);
+  }
+  const g=T.create(m);
+  assert.deepEqual(g.m.intlCamp,m.intlCamp);
+  for(let i=0;i<80&&g.phase!=='end';i++){
+   if(g.phase==='show')assert(T.complete(g));
+   else if(g.phase==='half')assert(T.half(g));
+   else if(g.phase==='storm')assert(T.resumeStorm(g));
+   else{const x=T.opts(g).find(q=>!q.tired&&!q.offside&&!q.returnFlag);assert(x&&T.commit(g,g.serial,x.id,x.to));}
+  }
+  assert.equal(g.phase,'end');assert(L.record(s,g.m));assert(!L.record(s,g.m));
+  const settled=L.intlCampReceipt(s.league);
+  assert.equal(settled.plan,pick);assert.equal(settled.cost,45);assert.deepEqual(settled.players,m.intlCamp.players);
+  assert.equal(L.intlCampOffer(s,L.next(s)),null);
+  assert.equal(F.seasonCashflow(s).categories.travel.expense,45);
+ }
 });

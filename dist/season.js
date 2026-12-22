@@ -145,6 +145,59 @@ function intlSponsorReceipt(l){
     deal.earned!==((match.goalsAway>=match.goalsHome)?intlSponsorCoins:0))return null;
  return {...deal,place:first.place,score:[match.goalsAway,match.goalsHome],matchId:row.matchId,index:first.index};
 }
+const intlCampCost=45;
+const intlCampPlans=Object.freeze({
+ defence:Object.freeze({title:'Сбор защитников',roles:Object.freeze(['DF']),stat:'focus',amount:6}),
+ attack:Object.freeze({title:'Сбор нападающих',roles:Object.freeze(['FW']),stat:'conf',amount:6})
+});
+function intlCampContext(l){
+ const first=firstForeignFixture(l);
+ if(!first)return null;
+ const row=l.results[first.index];
+ if(row?.key!==first.key||row.foreignOfficial!==true||typeof row.matchId!=='string'||!row.matchId)return null;
+ const target=rounds(l).slice(first.index+1).map((_,i)=>fixture(l,first.index+1+i)).find(f=>f.away==='ray'&&f.place);
+ return target?{first,row,target}:null;
+}
+function intlCampOffer(s,f){
+ const c=intlCampContext(s.league);
+ if(!c||!f||f.key!==c.target.key||s.league.results.length!==c.target.index)return null;
+ const d=s.league.intlCamp;
+ const selected=d?.key===f.key&&d.source===c.row.matchId&&Object.hasOwn(intlCampPlans,d.plan)?d.plan:null;
+ return {key:f.key,source:c.row.matchId,from:c.first.place,to:c.target.place,selected,cost:intlCampCost};
+}
+function buyIntlCamp(s,f,plan){
+ const q=intlCampOffer(s,f);
+ if(!q||q.selected||s.pendingMatch||!Object.hasOwn(intlCampPlans,plan))return false;
+ if(F.postCoins(s,-q.cost,'Выездной сбор · '+intlCampPlans[plan].title,'travel')!==-q.cost)return false;
+ s.league.intlCamp={key:q.key,source:q.source,plan};
+ return true;
+}
+function applyIntlCamp(s,f,m){
+ const q=intlCampOffer(s,f),p=q?.selected&&intlCampPlans[q.selected];
+ if(!p||m?.fixture!==q.key||m.official!==true||m.time!==0||m.intlCamp||!Array.isArray(m.players))return false;
+ const players=[];
+ for(const a of m.players){
+  if(a.team!==0||!p.roles.includes(a.role)||!Number.isFinite(a[p.stat]))continue;
+  const gain=Math.max(0,Math.min(p.amount,100-a[p.stat]));
+  a[p.stat]+=gain;
+  players.push({id:a.id,gain});
+ }
+ m.intlCamp={key:q.key,plan:q.selected,source:q.source,players};
+ return true;
+}
+function settledIntlCamp(s,f,m){
+ const q=intlCampOffer(s,f),effect=m.intlCamp;
+ if(!q?.selected||m.official!==true||effect?.key!==q.key||effect.source!==q.source||effect.plan!==q.selected||!Array.isArray(effect.players))return null;
+ const ids=new Set(),plan=intlCampPlans[q.selected];
+ if(effect.players.length>5||!effect.players.every(x=>typeof x.id==='string'&&!ids.has(x.id)&&ids.add(x.id)&&Number.isFinite(x.gain)&&x.gain>=0&&x.gain<=plan.amount))return null;
+ return {plan:q.selected,players:effect.players.map(x=>({...x})),cost:q.cost};
+}
+function intlCampReceipt(l){
+ const context=intlCampContext(l),row=context&&l.results[context.target.index];
+ if(!row||row.key!==context.target.key||!row.intlCamp||!Object.hasOwn(intlCampPlans,row.intlCamp.plan)||
+  !Array.isArray(row.intlCamp.players)||row.intlCamp.cost!==intlCampCost)return null;
+ return {...row.intlCamp,index:context.target.index,place:context.target.place};
+}
 const seasonDeals=Object.freeze({
  points:Object.freeze({name:'Четыре очка',target:4,reward:165,unit:'очка'}),
  goals:Object.freeze({name:'Три мяча',target:3,reward:140,unit:'гола'})
@@ -185,7 +238,7 @@ function settleSeasonDeal(s,l,m){
 }
 function record(s,m){const l=ensure(s),f=available(s);if(!f||m.phase!=='FINISHED'||m.fixture!==f.key||!Array.isArray(m.score)||m.score.length!==2||m.score.some(n=>!Number.isInteger(n)||n<0)||l.results.some(x=>x.matchId===m.matchId))return false;
 const isHome=f.home==='ray',goalsHome=m.score[isHome?0:1],goalsAway=m.score[isHome?1:0];
-const matches=[{home:f.home,away:f.away,goalsHome,goalsAway}];for(const g of f.other){const [x,y]=scoreSim(l,f.index,g.home,g.away);matches.push({...g,goalsHome:x,goalsAway:y})}const intlSponsor=settleIntlSponsor(s,f,m);if(intlSponsor)m.intlSponsorPayout=intlSponsor.earned;l.results.push({key:f.key,matchId:m.matchId,matches,day:s.day,weather:m.weather,...(intlSponsor?{intlSponsor}:{}),...(l.seasonDeal&&f.index<2&&m.official===true?{sponsorOfficial:true}:{})});settleSeasonDeal(s,l,m);pinNationalDebut(s,l,f,l.results.at(-1));recordSlump(s,l,m);F.leagueCityFinish(s,m);if(l.results.length===rounds(l).length){const rank=standings(l).find(t=>t.id==='ray').rank;l.award=[450,330,240,160,130,110,90,70][rank-1]+l.level*100;F.postCoins(s,l.award,'Итог сезона '+l.number,'match')}
+const matches=[{home:f.home,away:f.away,goalsHome,goalsAway}];for(const g of f.other){const [x,y]=scoreSim(l,f.index,g.home,g.away);matches.push({...g,goalsHome:x,goalsAway:y})}const intlSponsor=settleIntlSponsor(s,f,m),intlCamp=settledIntlCamp(s,f,m);if(intlSponsor)m.intlSponsorPayout=intlSponsor.earned;l.results.push({key:f.key,matchId:m.matchId,matches,day:s.day,weather:m.weather,...(m.official===true&&l.level===2&&f.away==='ray'&&f.place?{foreignOfficial:true}:{}),...(intlCamp?{intlCamp}:{}),...(intlSponsor?{intlSponsor}:{}),...(l.seasonDeal&&f.index<2&&m.official===true?{sponsorOfficial:true}:{})});settleSeasonDeal(s,l,m);pinNationalDebut(s,l,f,l.results.at(-1));recordSlump(s,l,m);F.leagueCityFinish(s,m);if(l.results.length===rounds(l).length){const rank=standings(l).find(t=>t.id==='ray').rank;l.award=[450,330,240,160,130,110,90,70][rank-1]+l.level*100;F.postCoins(s,l.award,'Итог сезона '+l.number,'match')}
 return true}
 function journal(s,text){s.logs.unshift(text);s.logs.length=Math.min(18,s.logs.length)}
 function outcome(l){
@@ -350,5 +403,5 @@ function opponentRows(rows,c){
   v[2]=21+(n*7+i*2)%9;v[4]=Math.max(63,Math.min(96,v[4]+c.strength+((i*3+n)%7)-3));return v
  });return [...rows.slice(0,11),...y]
 }
-return {clubs,club,ladder,division,worldRoad,rounds,games,ensure,fixture,next,available,standings,lossStreak,intlSponsorOffer,pickIntlSponsor,applyIntlSponsor,intlSponsorReceipt,seasonDeals,seasonDealOffer,chooseSeasonDeal,record,outcome,rollSeason,rebuildOffer,pickRebuild,rebuildReceipt,nationalPromotion,nationalDebut,archivePage,archiveFind,daily,opponentRows,scoreSim};
+return {clubs,club,ladder,division,worldRoad,rounds,games,ensure,fixture,next,available,standings,lossStreak,intlSponsorOffer,pickIntlSponsor,applyIntlSponsor,intlSponsorReceipt,intlCampPlans,intlCampOffer,buyIntlCamp,applyIntlCamp,intlCampReceipt,seasonDeals,seasonDealOffer,chooseSeasonDeal,record,outcome,rollSeason,rebuildOffer,pickRebuild,rebuildReceipt,nationalPromotion,nationalDebut,archivePage,archiveFind,daily,opponentRows,scoreSim};
 });
