@@ -621,13 +621,19 @@ function drawYardGoal(c,p,x){
  draw(front,null,'#203743bb',line+1.45);
  draw(front,null,'#edf5ea',line);
 }
-function drawDuoCourt(c,p,prefs,weather){
+function drawDuoCourt(c,p,prefs,weather,art=null){
  const contrast=prefs?.contrast,ink=Presentation.contrastColors;
  const line=contrast?ink.line:'#e5d8b6',width=Math.max(contrast?1.8:1.05,p.scale*.20);
  const box=(x,y,w,h,fill,stroke)=>path(c,p,polyRect(x,y,w,h),fill,stroke,width);
  c.fillStyle=contrast?ink.edge:'#222f34';c.fillRect(0,0,p.w,p.h);
  if(!contrast){
   box(-8,-7,121,82,'#68584b');
+  if(art?.edge&&!prefs?.lite)yardScenery(c,p,art.edge,prefs?.weatherFX===false?null:weather,true);
+  // Distinct worn green hardcourt remains a quiet background for the painted players.
+  const curb=art?.edge?'#45453ac4':'#4c4541';
+  box(-1.6,-1.7,108.2,71.4,curb);
+  if(art?.edge)for(const y of [-2.9,70.5])path(c,p,[[1,y],[104,y]],null,'#b3a78a9c',.8);
+
   for(const y of [-4.5,72.5]){
    path(c,p,[[-6,y],[111,y]],null,'#a18a6a',1.1);
    for(let x=0;x<=105;x+=9)path(c,p,[[x,y-1],[x,y+1]],null,'#c2aa82',Math.max(.8,p.scale*.28));
@@ -635,6 +641,11 @@ function drawDuoCourt(c,p,prefs,weather){
  }
  box(0,0,105,68,contrast?ink.grass:'#435851');
  if(!contrast){
+  if(art?.turf&&!prefs?.lite){
+   yardTurf(c,p,art.turf,true);
+   box(0,0,105,68,'#304b4190');
+  }
+
   const random=seeded();
   for(let i=0;i<85;i++){
    const x=2+random()*100,y=1+random()*65,l=.2+random()*1.8;
@@ -673,8 +684,11 @@ function stadium(R,p){
  if(R.m.storyFixture==='yard-duo'){
   R.canvas.dataset.fieldArtwork='yard-duo-court';
   delete R.canvas.dataset.fieldArtworkRequested;delete R.canvas.dataset.turfArtwork;
-  drawDuoCourt(c,p,R.opts.presentation,R.m.weather);return cvs;
+  const pref=R.opts.presentation,art=!pref?.lite&&!pref?.contrast?{edge:derbyCel('surround'),turf:derbyCel('yard-turf-compact')??derbyCel('yard-turf')}:null;
+  R.canvas.dataset.yardFrame=art?.edge?'painted':'flat';
+  drawDuoCourt(c,p,pref,R.m.weather,art);return cvs;
  }
+ delete R.canvas.dataset.yardFrame;
  const contrast=R.opts.presentation?.contrast,ink=Presentation.contrastColors;
  if(contrast){c.fillStyle=ink.edge;c.fillRect(0,0,w,h);}
  const yard=R.m.storyFixture==='yard'&&!contrast,setting=R.opts.presentation,late=yard&&R.m.kickoffLight==='night';
@@ -800,10 +814,15 @@ function derbyCel(key){
   img.onload=()=>{
    const field=R?.canvas?.isConnected&&paintedFieldKey(R.m,R.opts.presentation);
    const turf=key==='yard-turf'||key==='yard-turf-compact';
-   if(turf&&field!=='surround')return;
+   const duo=R?.canvas?.isConnected&&R.m.storyFixture==='yard-duo';
+   if(turf&&field!=='surround'&&!duo)return;
+   if(duo&&yardDuoCels.includes(key)&&!R.opts.presentation?.lite&&!R.opts.presentation?.contrast){
+    if(key==='surround'||turf)R.bg=null;
+    paint();return;
+   }
    const gardenFallback=field==='district-garden-snow'&&key==='district-garden-overhead';
    if(field&&(field===key||gardenFallback||!paintedFieldAssets.has(key))){if(field===key||gardenFallback||turf)R.bg=null;paint();}
-   else if(R?.canvas?.isConnected&&!R.opts.presentation?.lite&&!R.opts.presentation?.contrast&&(R.m.storyFixture==='yard-duo'&&yardDuoCels.includes(key)||nordLeagueArt.includes(key)&&northLeagueScene(R.m)||soraLeagueArt.includes(key)&&soraLeagueScene(R.m)||
+   else if(R?.canvas?.isConnected&&!R.opts.presentation?.lite&&!R.opts.presentation?.contrast&&(nordLeagueArt.includes(key)&&northLeagueScene(R.m)||soraLeagueArt.includes(key)&&soraLeagueScene(R.m)||
     (key==='lisbon-outfield-atlas'||key==='lisbon-keeper-atlas')&&lisbonLeagueScene(R.m)))paint();
   };
   img.src=url;
@@ -812,7 +831,7 @@ function derbyCel(key){
 }
 const yardMatchCels=['surround','keeper-home','keeper-away','dive-home','dive-away','ready','hero-yard-ready','hero-run-a','hero-run-b','hero-pass-atlas','hero-shot-atlas','ren-derby-atlas','leo-derby-atlas','theo-derby-atlas','dan-derby-atlas','north-derby-atlas','kai-keeper-atlas','north-keeper-atlas','nikita-keeper-atlas','hero-receive-atlas','windup','contact','follow',
  'ren','leo','dan','kai','theo','nikita','sasha','rival-a','rival-b'];
-const yardDuoCels=['derby-stance-atlas','hero-yard-ready','hero-run-a','hero-run-b','hero-pass-atlas','hero-shot-atlas','hero-receive-atlas','ren-derby-atlas','leo-derby-atlas','rival-a','rival-b'];
+const yardDuoCels=['surround','yard-turf-compact','yard-turf','derby-stance-atlas','hero-yard-ready','hero-run-a','hero-run-b','hero-pass-atlas','hero-shot-atlas','hero-receive-atlas','ren-derby-atlas','leo-derby-atlas','rival-a','rival-b'];
 function prewarmYardDuoArt(settings){
  if(settings?.lite||settings?.contrast||typeof Image!=='function')return;
  for(const key of yardDuoCels)derbyCel(key);

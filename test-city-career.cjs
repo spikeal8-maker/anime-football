@@ -335,3 +335,27 @@ test('2x2 labels reserve room for larger player drawings without moving the feet
  assert(c.duoBodyScale(14)>c.duoBodyScale(32));
  assert(c.duoBodyScale(14)<=1.48);
 });
+
+test('Painted courtyard layers do not change targets or cover field markings in either orientation',()=>{
+ const code=fs.readFileSync('dist/turnview.js','utf8'),P=require('./dist/pitch'),calls=[];
+ const c={Presentation:{contrastColors:{edge:'#000',grass:'#222',line:'#fff'}},seeded:()=>()=>.2,
+  polyRect:(...a)=>a,path:(_c,p,pts,fill,line)=>{if(pts.length===4)calls.push({pts,fill,line});},
+  yardScenery:(_c,_p,_asset,w)=>calls.push({edge:w}),yardTurf:()=>calls.push({turf:true}),
+  arcWorld(){},groundWeather:(_c,_p,w)=>calls.push({weather:w}),drawYardGoal:(_c,p,x)=>calls.push({goal:p.v(x,34)})};
+ const source=code.slice(code.indexOf('function drawDuoCourt('),code.indexOf('function stadium(R,p)'));
+ const draw=require('node:vm').runInNewContext(source+';drawDuoCourt',c);
+ const canvas={fillRect(){},save(){},restore(){},setLineDash(){}};
+ for(const portrait of [false,true]){
+  const p=P.camera(portrait?390:900,portrait?500:510,portrait);
+  calls.length=0;draw(canvas,p,{weatherFX:false},'дождь',{edge:{},turf:{}});
+  const edge=calls.findIndex(x=>Object.hasOwn(x,'edge')),turf=calls.findIndex(x=>x.turf),line=calls.findIndex(x=>x.line&&!x.fill);
+  assert(edge>=0&&edge<turf&&turf<line);assert.equal(calls[edge].edge,null);
+  assert(!calls.some(x=>x.weather));
+  assert.deepEqual(calls.filter(x=>x.goal).map(x=>x.goal),[p.v(0,34),p.v(105,34)]);
+  for(const pref of [{lite:true},{contrast:true}]){
+   calls.length=0;draw(canvas,p,pref,'дождь',{edge:{},turf:{}});
+   assert(!calls.some(x=>Object.hasOwn(x,'edge')||x.turf));
+   assert.deepEqual(calls.filter(x=>x.goal).map(x=>x.goal),[p.v(0,34),p.v(105,34)]);
+  }
+ }
+});
