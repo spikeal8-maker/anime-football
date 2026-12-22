@@ -841,7 +841,7 @@ function cityFestivalCard(){
 }
 function cityLeagueContinue(l,f,available){
  const us=League.standings(l).find(x=>x.id==='ray');
- const previous=l.results.at(-1),match=previous?.matches.find(x=>x.home==='ray'||x.away==='ray');
+ const previous=l.results.at(-1),report=previous&&MatchReport.leagueReport(s,l,previous),match=previous?.matches.find(x=>x.home==='ray'||x.away==='ray');
  const last=match?'<p>Последний тур: '+reportEscape(League.club(match.home).name)+' '+match.goalsHome+':'+match.goalsAway+' '+reportEscape(League.club(match.away).name)+'</p>':'';
  const status=available&&!Squad.matchPlan(s,s.formation,true)?'Подготовь стартовый состав.':f?'Игровой день '+f.day+' · '+(f.home==='ray'?'Дома':'В гостях')+(f.place?' · '+reportEscape(f.place):''):'Сезон завершён. Посмотри итоги, прежде чем начинать новый.';
  const outcome=f?null:League.outcome(l);
@@ -850,7 +850,7 @@ function cityLeagueContinue(l,f,available){
   previousSeason?.number===l.number-1&&previousSeason.nextLevel===l.level&&Object.hasOwn(movementText,previousSeason.movement)?
    '<p class="road-choice-receipt" data-career-season-next><b>Сезон '+l.number+'.</b> В прошлом сезоне команда заняла '+previousSeason.rank+'-е место. '+movementText[previousSeason.movement]+'. Состав и казна сохраняются.</p>':'';
  const title=f?'Тур '+f.round+': '+reportEscape(f.opponent.name):'Итоги сезона';
- return '<section class="panel" aria-labelledby="city-league-title"><div class="eyebrow">'+League.division(l.level).name+' · сезон '+l.number+'</div><h2 id="city-league-title">'+title+'</h2><p>'+status+'</p>'+last+transition+
+ return '<section class="panel" aria-labelledby="city-league-title"><div class="eyebrow">'+League.division(l.level).name+' · сезон '+l.number+'</div><h2 id="city-league-title">'+title+'</h2><p>'+status+'</p>'+last+transition+(MatchReport.matchLearning(report)?btn('openCityLossReview:'+reportEscape(report.id),'Разобрать пропущенный гол','quiet'):'')+
   '<p>Сейчас: '+us.pts+' очк. · '+(us.p?us.rank+'-е место · ':'')+l.results.length+' из '+League.rounds(l).length+' туров</p>'+
   (Story.awayPrepContext(s,f?.key)?.kind==='city-first'?firstAwayCard(f):'')+'<div class="home-links">'+btn('openLeague',f?'Подготовка и календарь':'Посмотреть итоги','primary')+(f?btn('goteam','Состав','quiet')+btn('cityGearHome','Бутсы героя','quiet'):'')+'</div></section>';
 }
@@ -1701,7 +1701,7 @@ function reportsPage(){
  const crowdQuote=x=>{const q=MatchReport.districtCrowdHold(r,x);return q?'<small class="pass-link-receipt" data-district-crowd-odds>Поддержка двора: шанс удержания '+q.without+'% → '+q.withSupport+'%</small>':'';};
  const captainQuote=x=>{const q=MatchReport.yardCaptainOdds(r,x);return q?'<small class="pass-link-receipt">'+e(q.name)+' · шанс '+q.to+'% вместо '+q.from+'% без поддержки</small>':'';};
  const event=x=>x?'<b>'+e(x.label)+'</b><span>'+e(x.result)+'</span>':'<span>Ответного хода не было</span>';
- const point=MatchReport.yardLearning(r),firstYardGoal=MatchReport.yardFirstGoal(r),yardRolePass=MatchReport.yardRolePass(r),yardRoleMoment=Story.yardRoleReview(r)?.event;
+ const point=MatchReport.matchLearning(r),firstYardGoal=MatchReport.yardFirstGoal(r),yardRolePass=MatchReport.yardRolePass(r),yardRoleMoment=Story.yardRoleReview(r)?.event;
  const derbyReward=Story.yardRoleReward(s,r),pathCard=r.kind==='yard'?yardPathCard(Story.yardPath(s,r)):'';
  const derbyGrowth=derbyReward?'<aside class="fixture-weather-guide"><b>Личный зачёт дерби · '+derbyReward.minute+'′</b><p>'+
   e(derbyReward.label)+' '+(derbyReward.after>derbyReward.before?derbyReward.before+' → '+derbyReward.after:'уже 100')+'</p></aside>':'';
@@ -2967,7 +2967,7 @@ function tackleRecords(s,id){
 function legacyScreen(k,practice,level='normal',cityCoach=false){
  const p=psel(),options=classicLevels(k);
  const chosenLevel=options&&Object.hasOwn(options,level)?level:'normal',source=tab==='reports'&&practice&&reportId?MatchReport.find(s,reportId):null;
- const key=MatchReport.yardLearning(source)?.exercise===k?MatchReport.practiceKey(source,p.id,chosenLevel,Presentation.read(s).practiceTempo):null;
+ const key=MatchReport.matchLearning(source)?.exercise===k?MatchReport.practiceKey(source,p.id,chosenLevel,Presentation.read(s).practiceTempo):null;
  const plan=cityCoach?Story.cityTrialProgress(s):null;
  const brief=plan?.exercise===k&&p.id==='P09'?YardPrologue.cityCoachBrief(plan,Story.cityRoleObjective(s),Story.cityRoleMilestones(s)?.match,practice):'';
  if(brief&&k==='pass')prewarmCityPassingArt(Presentation.read(s));
@@ -3561,8 +3561,13 @@ if(k==='openReports'){
 if(k==='matchReport'&&tab==='reports'&&MatchReport.find(s,v)){
  reportId=v;render();window.scrollTo?.(0,0);root.querySelector('.report-overview h1')?.focus({preventScroll:true});return;
 }
+if(k==='openCityLossReview'&&tab==='career'&&!MatchSave.read(s)){
+ const row=s.league?.results?.at(-1),r=row&&MatchReport.leagueReport(s,s.league,row);
+ if(r?.id===v&&MatchReport.matchLearning(r)){reportId=r.id;nav('reports');$('.yard-review')?.focus({preventScroll:true});}
+ return;
+}
 if(k==='reportPractice'&&tab==='reports'&&reportId&&!TurnView.active()&&!d&&!MatchSave.read(s)){
- const lesson=MatchReport.yardLearning(MatchReport.find(s,reportId));
+ const lesson=MatchReport.matchLearning(MatchReport.find(s,reportId));
  if(lesson?.exercise===v&&['keeper','pass','aim'].includes(v))legacyScreen(v,true);
  return;
 }
@@ -3572,7 +3577,7 @@ if(k==='reportYardBypass'&&tab==='reports'&&reportId){
  return;
 }
 if(k==='reportLesson'&&tab==='reports'&&reportId){
- const lesson=MatchReport.yardLearning(MatchReport.find(s,reportId)),target=$('#report-lesson-turn');
+ const lesson=MatchReport.matchLearning(MatchReport.find(s,reportId)),target=$('#report-lesson-turn');
  if(lesson&&String(lesson.event)===v&&target){target.focus({preventScroll:true});target.scrollIntoView({block:'start'});}
  return;
 }

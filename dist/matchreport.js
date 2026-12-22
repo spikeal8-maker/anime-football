@@ -401,8 +401,20 @@ function yardLearning(report){
  const miss=rows.find(x=>typeof x.our?.result==='string'&&/мимо/i.test(x.our.result)&&typeof x.our?.label==='string'&&/удар|пенальти/i.test(x.our.label));
  return miss?{event:miss.event,minute:miss.minute,title:'Удар мимо',exercise:'aim',exerciseLabel:'Проба: удар по цели',tip:'Сравни положение бьющего и расстояние до ворот. Стоило ли сначала подойти ближе?'}:null;
 }
+function matchLearning(report){
+ if(report?.kind==='yard')return yardLearning(report);
+ if(report?.kind!=='league'||report.partial!==false||report.season!==1||!/^L1-R(?:[1-9]|1[0-4])$/.test(report.fixture??'')||
+    !Array.isArray(report.turns)||!Array.isArray(report.score)||report.score.length!==2||
+    !report.score.every(x=>Number.isSafeInteger(x)&&x>=0)||report.score[0]>=report.score[1])return null;
+ const first=report.turns.find(x=>x?.goal==='rival'&&x.score?.[1]===1);
+ if(!first||!Number.isSafeInteger(first.event)||first.event<0||!Number.isSafeInteger(first.minute)||first.minute<0||first.minute>150||
+    report.turns.filter(x=>x?.event===first.event).length!==1)return null;
+ return {event:first.event,minute:first.minute,title:'Первый пропущенный мяч в этом туре',exercise:'keeper',exerciseLabel:'Бесплатная проба вратаря',
+  tip:goalMap(first)?'Открой расстановку перед голом. Посмотри, кто мог перекрыть линию удара, а затем попробуй реакцию вратаря. Проба не меняет счёт и не повторяет этот эпизод.':
+   'Открой ход, в котором изменился счёт. Расстановка не сохранена. Отдельная проба вратаря не меняет счёт матча.'};
+}
 function practiceKey(report,player,level,tempo){
- const q=yardLearning(report);
+ const q=matchLearning(report);
  return q&&typeof report.id==='string'&&typeof player==='string'?JSON.stringify([report.id,q.event,q.exercise,player,level,tempo]):null;
 }
 function practiceSeed(key){
@@ -438,5 +450,5 @@ function all(s){
  return Array.isArray(club)&&club.length?[...ordinary,...club].sort((a,b)=>b.day-a.day):ordinary;
 }
 const find=(s,id)=>all(s).find(x=>x.id===id)??null;
-return {record,all,find,intlSponsorDetail,awayPreparation,footballGear,yardLightsReceipt,managerReport,cityReport,leagueReport,nationalDebutReport,recruitReport,seriesRows,goalMap,turnLinkGain,yardCaptainOdds,districtCrowdHold,yardReport,districtScout,districtScoutArchive,districtCoachPrep,applyDistrictCoachPrep,districtOpenArchive,districtHalfReceipt,formationReview,districtOpponentRead,districtScoutObjective,districtPassPending,districtPassMap,districtResetPassMap,yardBypassMap,yardBypassMoment,yardOpeningMap,yardOpeningMoment,yardReadMap,yardRolePass,yardFirstGoal,yardLearning,practiceKey,practiceSeed,practiceSample,practiceReceipt,savePractice}
+return {record,all,find,intlSponsorDetail,awayPreparation,footballGear,yardLightsReceipt,managerReport,cityReport,leagueReport,nationalDebutReport,recruitReport,seriesRows,goalMap,turnLinkGain,yardCaptainOdds,districtCrowdHold,yardReport,districtScout,districtScoutArchive,districtCoachPrep,applyDistrictCoachPrep,districtOpenArchive,districtHalfReceipt,formationReview,districtOpponentRead,districtScoutObjective,districtPassPending,districtPassMap,districtResetPassMap,yardBypassMap,yardBypassMoment,yardOpeningMap,yardOpeningMoment,yardReadMap,yardRolePass,yardFirstGoal,yardLearning,matchLearning,practiceKey,practiceSeed,practiceSample,practiceReceipt,savePractice}
 });
