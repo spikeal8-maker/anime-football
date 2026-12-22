@@ -1588,6 +1588,22 @@ function goalDiagram(row){
   q.players.map(p=>p.team===0?'<circle cx="'+p.x+'" cy="'+p.y+'" r="1.25" fill="#a2eafd"/>':'<rect x="'+(p.x-1.05)+'" y="'+(p.y-1.05)+'" width="2.1" height="2.1" fill="#ffa7a0"/>').join('')+
   '<circle cx="'+q.ball.x+'" cy="'+q.ball.y+'" r="2.6" fill="none" stroke="#ffe096" stroke-width=".9"/></svg><p class="muted">Снимок расстановки, не повтор удара.</p></details>';
 }
+function cityApproachDiagram(row){
+ const q=Tactical.cityApproachMap(row);if(!q)return '';
+ const {start,move,reply,goalX}=q;
+ const line=(from,to,paint,extra='')=>'<path d="M'+from.x+' '+from.y+'L'+to.x+' '+to.y+'" stroke="'+paint+'" stroke-width="1.2" '+extra+'/>';
+ const mark=(p,shape)=>{
+  if(shape==='start')return '<circle cx="'+p.x+'" cy="'+p.y+'" r="2.75" fill="none" stroke="#fbe8a1" stroke-width=".8"/>';
+  if(shape==='move')return '<rect x="'+(p.x-1.6)+'" y="'+(p.y-1.6)+'" width="3.2" height="3.2" fill="#fbe8a1"/>';
+  return '<path d="M'+p.x+' '+(p.y-1.35)+'l1.35 1.35 -1.35 1.35 -1.35 -1.35Z" fill="#e1ffef" stroke="#16382e" stroke-width=".35"/>';
+ };
+ return '<details class="goal-diagram" data-city-approach-map><summary>Посмотреть, куда продвинулся мяч</summary>'+
+  '<svg viewBox="-4 -4 113 76" role="img" aria-label="Снимки мяча: круг до хода, квадрат после нашего действия, ромб после ответа.">'+
+  '<rect width="105" height="68" fill="#244536" stroke="#b4c8b3" stroke-width=".7"/><path d="M52.5 0v68M0 13.84h16.5v40.32H0m105-40.32H88.5v40.32H105" fill="none" stroke="#a9c8b3" stroke-width=".5"/><circle cx="52.5" cy="34" r="9.15" fill="none" stroke="#a9c8b3" stroke-width=".5"/><path d="M'+goalX+' 30.34v7.32" stroke="#fff4cc" stroke-width="1.4"/>'+
+  (move?line(start,move,'#fbe8a1'):'')+(reply?line(move??start,reply,'#b7ffe0','stroke-dasharray="2 2"'):'')+
+  mark(start,'start')+(move?mark(move,'move'):'')+(reply?mark(reply,'reply'):'')+
+  '</svg><p class="muted">○ До хода'+(move?' · ■ После действия':'')+(reply?' · ◆ После ответа':'')+'. Это снимки позиций, не траектория.'+(reply?'':' После ответа атака не продолжилась.')+'</p></details>';
+}
 function districtPassDiagram(row,bypass=null,caption=null,replay=false){
  const pass=bypass??MatchReport.districtPassMap(row);if(!pass)return '';
  const {from,to}=pass,x=to.x,y=to.y,r=2.1;
@@ -1705,7 +1721,7 @@ function reportsPage(){
   if(!q)return '';
   return '<small data-city-approach-fact>До ворот перед ходом: '+fmt(q.before)+' м. '+
    (q.afterMove===null?'Мяч не остался у команды.':('После нашего действия: '+fmt(q.afterMove)+' м. '+
-    (q.afterReply===null?'Атака прервана ответом соперника.':'После ответа: '+fmt(q.afterReply)+' м.')) )+'</small>';
+    (q.afterReply===null?'Атака прервана ответом соперника.':'После ответа: '+fmt(q.afterReply)+' м.')) )+'</small>'+cityApproachDiagram(x);
  };
  const event=x=>x?'<b>'+e(x.label)+'</b><span>'+e(x.result)+'</span>':'<span>Ответного хода не было</span>';
  const point=MatchReport.matchLearning(r),firstYardGoal=MatchReport.yardFirstGoal(r),yardRolePass=MatchReport.yardRolePass(r),yardRoleMoment=Story.yardRoleReview(r)?.event;

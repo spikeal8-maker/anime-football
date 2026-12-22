@@ -679,6 +679,15 @@ function cityApproachReceipt(row){
     !(q.afterMove===null||range(q.afterMove))||!(q.afterReply===null||range(q.afterReply)))return null;
  return {...q,withinRange:q.afterReply!==null&&q.afterReply<=openPlayShotRange};
 }
+function cityApproachMap(row){
+ const receipt=cityApproachReceipt(row),map=receipt?.map;
+ const point=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.x>=0&&p.x<=105&&p.y>=0&&p.y<=68;
+ if(!map||![0,105].includes(map.goalX)||!point(map.start))return null;
+ const goal={x:map.goalX,y:34};
+ const fits=(p,n)=>n===null?p===null:point(p)&&Math.abs(dist(p,goal)-n)<.001;
+ if(!fits(map.start,receipt.before)||!fits(map.move,receipt.afterMove)||!fits(map.reply,receipt.afterReply))return null;
+ return {goalX:map.goalX,start:map.start,move:map.move,reply:map.reply};
+}
 function shotLane(g,id,options=opts(g)){
  if(g.phase!=='choose'||own(g)?.team!==0)return null;
  const o=options.find(q=>q.id===id&&!q.tired&&q.parts);
@@ -1193,8 +1202,10 @@ function commit(g,version,id,expectedTo){
  const approachReceipt=approachGoal?(()=>{
   const owns=z=>get(m,z.owner)?.team===0;
   const gap=z=>dist(z.ball,approachGoal);
-  return {move:id,before:approach.metres,afterMove:owns(mid)&&!interrupted?gap(mid):null,
-   afterReply:owns(end)&&!g.restart&&m.score.join()===oldScore?gap(end):null};
+  const move=owns(mid)&&!interrupted,reply=owns(end)&&!g.restart&&m.score.join()===oldScore;
+  const point=z=>({x:z.ball.x,y:z.ball.y});
+  return {move:id,before:approach.metres,afterMove:move?gap(mid):null,afterReply:reply?gap(end):null,
+   map:{goalX:approachGoal.x,start:point(before),move:move?point(mid):null,reply:reply?point(end):null}};
  })():null;
  g.timeline.push({event:g.serial,minute:Math.floor(minutes(g)),actor:p.name,actorId:p.id,...(approachReceipt?{approach:approachReceipt}:{}),...(captainOdds?{captainOdds}:{}),...(crowdHold&&crowdHold.withSupport>crowdHold.without?{crowdHold}:{}),...(yardRoleGoal?{yardRoleGoal}:{}),...(academyGoal?{academyGoal:true}:{}),...(completedPass?{completedPass}:{}),...(linkGain&&outletPoint?.kind==='receive'?{linkGain:{to:outlet.id,name:outlet.name,levels:linkGain}}:{}),...(audition?{audition}:{}),our:compact(user),reply:compact(rival),goal:goalSide,score:[...m.score],...(shotMap?{shotMap}:{}),...(passMap?{passMap}:{}),...(readMap?{readMap}:{}),...(yardOpening?{yardOpening}:{}),...(user.bypassDecisive===true&&passMap?{bypassDecisive:true}:{})});
  g.serial++;g.phase='show';
@@ -1325,5 +1336,5 @@ function half(g){
  }
  return flip(g,2,1)
 }
-return {create,bootStride,yardCaptainSupport,districtYardSupport,districtHoldComparison,plan,movePadOpen,setMovePad,nudgePlan,clearPlan,target,clearTarget,opts,movementAlternatives,anchorPreview,actionEnergy,attackDistance,cityAttackApproach,cityApproachReceipt,shotAimValue,setShotAim,shotAimChoices,shotLane,defendingShotChoices,explainOption,canAffordAction,learnedAvailability,receivers,receiverChoices,stageYardPartner,suggestYardPartner,passingGuide,yardOutletPassChance,yardOpenedReceiver,directPassLane,openPassFilter,setOpenPassFilter,fogView,windPreview,receivingPreview,availableReceiver,commit,complete,resumeStorm,half,halftimeEnergy,halftimeFitness,halftimeRoleSkill,snap,active,own,restartInfo,fieldStepLabel,auditionWindow,speed,minutes,shooter,firstKickerOptions,chooseFirstKicker,shootoutPreview,seriesStake,kickout};
+return {create,bootStride,yardCaptainSupport,districtYardSupport,districtHoldComparison,plan,movePadOpen,setMovePad,nudgePlan,clearPlan,target,clearTarget,opts,movementAlternatives,anchorPreview,actionEnergy,attackDistance,cityAttackApproach,cityApproachReceipt,cityApproachMap,shotAimValue,setShotAim,shotAimChoices,shotLane,defendingShotChoices,explainOption,canAffordAction,learnedAvailability,receivers,receiverChoices,stageYardPartner,suggestYardPartner,passingGuide,yardOutletPassChance,yardOpenedReceiver,directPassLane,openPassFilter,setOpenPassFilter,fogView,windPreview,receivingPreview,availableReceiver,commit,complete,resumeStorm,half,halftimeEnergy,halftimeFitness,halftimeRoleSkill,snap,active,own,restartInfo,fieldStepLabel,auditionWindow,speed,minutes,shooter,firstKickerOptions,chooseFirstKicker,shootoutPreview,seriesStake,kickout};
 });
