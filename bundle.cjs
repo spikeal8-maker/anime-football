@@ -186,13 +186,22 @@ export default {async fetch(req,env){
  const f=Object.hasOwn(assets,path)?assets[path]:null;if(!f)return new Response('Не найдено',{status:404});
  if(!['GET','HEAD'].includes(req.method))return new Response(null,{status:405});
  const intro=url.searchParams.getAll('intro'),scene=url.searchParams.getAll('scene'),boot=url.searchParams.getAll('boot');
+ const careerInline=path==='/'&&!url.search;
  const openingInline=path==='/'&&boot.length===0&&intro.length===1&&intro[0]==='1'&&scene.length===1&&scene[0]==='opening';
- const recovery=path==='/play-current'||openingInline;
- const light=openingInline||recovery&&intro.length===1&&intro[0]==='1'&&scene.length===1&&lighterScenes.has(scene[0]);
- const headers={'Content-Type':f[1],'Cache-Control':path.startsWith('/runtime/')?'public, max-age=31536000, immutable':(recovery||path==='/game-release.txt')?'no-store':'no-cache','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'};
- const startup=!openingInline&&Object.hasOwn(startupGzip,path)?startupGzip[path]:null;
+ const rootInline=careerInline||openingInline;
+ const recovery=path==='/play-current'||rootInline;
+ const light=rootInline||recovery&&intro.length===1&&intro[0]==='1'&&scene.length===1&&lighterScenes.has(scene[0]);
+ const headers={'Content-Type':f[1],'Cache-Control':path.startsWith('/runtime/')?'public, max-age=31536000, immutable':(recovery&&!careerInline||path==='/game-release.txt')?'no-store':'no-cache','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'};
+ const startup=!rootInline&&Object.hasOwn(startupGzip,path)?startupGzip[path]:null;
  if(recovery||startup)headers.Vary='Accept-Encoding';
- if((recovery||startup)&&acceptsGzip(req.headers.get('Accept-Encoding'))){
+ const gzip=(recovery||startup)&&acceptsGzip(req.headers.get('Accept-Encoding'));
+ if(careerInline){
+  const etag='"rising-${release}-'+(gzip?'gzip':'identity')+'"';
+  headers.ETag=etag;
+  if(req.headers.get('If-None-Match')?.split(',').some(t=>t.trim()==='*'||t.trim()===etag||t.trim()==='W/'+etag))
+   return new Response(null,{status:304,headers});
+ }
+ if(gzip){
   headers['Content-Encoding']='gzip';
   const encoded=startup??(light?lightRecoveryGzip:recoveryGzip);
   return new Response(req.method==='HEAD'?null:base64Bytes(encoded),{headers,encodeBody:'manual'});
@@ -200,7 +209,7 @@ export default {async fetch(req,env){
  let body=null;
  if(req.method!=='HEAD'){
   if(startup)return new Response(inflateStartup(startup),{headers});
-  const bytes=base64Bytes(openingInline?assets['/play-current'][0]:f[0]);
+  const bytes=base64Bytes(rootInline?assets['/play-current'][0]:f[0]);
   body=path==='/index.html'||recovery?(await directPage(bytes)).replace(/__RISING_OFFLINE_WEBP_((?:yard-art|intro-shot)-[a-f0-9]{24}\.webp)__/g,(_,id)=>
    light?'/runtime/'+id:'data:image/webp;base64,'+assets['/runtime/'+id][0]):bytes;
  }

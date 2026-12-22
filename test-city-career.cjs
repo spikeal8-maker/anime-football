@@ -1018,7 +1018,7 @@ test('Beginning a trial at the opening boots and plays a first ball touch from j
  assert.match(html,/opening-pass-plate":"\/runtime\//);
  assert.match(await(await at(page+'&boot=split')).text(),/<script defer data-rising-online-runtime/);
  assert.match(await(await at(page+'&scene=opening')).text(),/<script defer data-rising-online-runtime/);
- assert.match(await(await at('/')).text(),/<script defer data-rising-online-runtime/);
+ assert.match(await(await at('/?boot=split')).text(),/<script defer data-rising-online-runtime/);
  const nodes=new Map();
  const node=id=>{if(!nodes.has(id))nodes.set(id,{innerHTML:'',textContent:'',children:[],addEventListener(){},querySelector(){return null},focus(){}});return nodes.get(id)};
  let reads=0;const blocked=()=>{reads++;throw Error('preview touched real storage')};
@@ -1035,4 +1035,45 @@ test('Beginning a trial at the opening boots and plays a first ball touch from j
  run("act('nextOpening')");
  assert.match(screen(),/data-opening-step="1"[^]+data-action="openingBallReturn:partner"/);
  assert.equal(reads,0);
+});
+
+test('One-response main career reopens the same real save and negotiates the cached representation',async()=>{
+ const vm=require('node:vm'),{gunzipSync}=require('node:zlib');
+ const {default:worker}=await import('data:text/javascript;base64,'+fs.readFileSync('dist/server/index.js').toString('base64'));
+ const at=(path,headers={})=>worker.fetch(new Request('https://game.example'+path,{headers}),{});
+ const raw=await at('/'),compressed=await at('/',{'Accept-Encoding':'gzip'});
+ const html=await raw.text(),zip=Buffer.from(await compressed.arrayBuffer()),cache=compressed.headers.get('ETag');
+ assert(zip.length<620000);
+ assert.equal(gunzipSync(zip).toString(),html);
+ assert.doesNotMatch(html,/<script[^>]+(?:src=|data-rising-online-runtime)/);
+ assert.equal(raw.headers.get('Cache-Control'),'no-cache');
+ assert.equal(compressed.headers.get('Vary'),'Accept-Encoding');
+ assert(cache?.includes('gzip'));assert.notEqual(cache,raw.headers.get('ETag'));
+ for(const marker of [cache,'W/'+cache]){
+  const cached=await at('/',{'Accept-Encoding':'gzip','If-None-Match':marker});
+  assert.equal(cached.status,304);assert.equal(cached.body,null);assert.equal(cached.headers.get('ETag'),cache);
+ }
+ assert.equal((await at('/',{'If-None-Match':cache})).status,200);
+ assert.equal((await at('/?boot=split',{'Accept-Encoding':'gzip','If-None-Match':cache})).status,200);
+ const saves=new Map();
+ const boot=()=>{
+  const nodes=new Map();
+  const node=id=>{if(!nodes.has(id))nodes.set(id,{innerHTML:'',textContent:'',children:[],addEventListener(){},querySelector(){return null},focus(){}});return nodes.get(id)};
+  const blocked=()=>{throw Error('real career must not use demo storage')};
+  const c=vm.createContext({document:{querySelector:id=>id==='[data-standalone-retry]'?null:node(id),body:{classList:{add(){},remove(){}}},addEventListener(){}},
+   location:{search:'',pathname:'/'},URLSearchParams,localStorage:{getItem:k=>saves.get(k),setItem:(k,v)=>saves.set(k,v)},sessionStorage:{getItem:blocked,setItem:blocked},
+   structuredClone,addEventListener(){},requestAnimationFrame(){},setTimeout(){},clearTimeout(){}});
+  c.window=c;
+  for(const m of html.matchAll(/<script>([\s\S]*?)<\/script>/g))vm.runInContext(m[1],c);
+  return {run:code=>vm.runInContext(code,c),screen:()=>node('#root').innerHTML,node};
+ };
+ const a=boot();assert.equal(a.node('[data-light-boot]').href,'/?boot=split');
+ assert.match(a.screen(),/data-opening-step="0"/);
+ a.run("act('homeTouch:middle');act('nextOpening')");
+ assert.match(a.screen(),/data-opening-step="1"/);
+ assert.equal(saves.size,1);assert(saves.has('rising-stars-v1'));
+ const before=saves.get('rising-stars-v1'),b=boot();
+ assert.equal(b.run('Story.homeTouch(s).last.hit'),true);
+ assert.match(b.screen(),/data-opening-step="1"/);
+ assert.equal(saves.get('rising-stars-v1'),before);
 });
