@@ -727,6 +727,14 @@ function cityKickoffPlans(f){
    Object.entries(Story.cityDebutPlans).map(([id,[name]])=>'<button type="button" data-action="cityDebutPlan:'+id+'" aria-pressed="'+(plan===id)+'">'+name+'</button>').join('')+
   '</div><p role="status">'+Story.cityDebutPlans[plan][1]+' Только на этот матч.</p></div></details>';
 }
+function nationalPlanCard(entry){
+ const plan=Story.nationalPlan(s,entry.fixture.key);if(!plan)return '';
+ const rival=Tactics.rivals[officialRivalTactic(entry.fixture.opponent)];
+ return '<section class="panel city-kickoff-plans" aria-labelledby="national-plan-title"><h3 id="national-plan-title">План на дебют</h3>'+
+  '<p><b>'+reportEscape(rival.name)+'.</b> '+reportEscape(rival.tip)+'</p><div class="row" role="group" aria-label="Тактика первого матча чемпионата страны">'+
+  Object.entries(Story.nationalPlans).map(([id,[label]])=>'<button type="button" class="quiet" data-action="nationalPlan:'+id+'" aria-pressed="'+(id===plan)+'">'+label+'</button>').join('')+
+  '</div><p role="status">'+Story.nationalPlans[plan][1]+' Только на этот тур.</p></section>';
+}
 function cityRoleControls(){
  const choice=Squad.cityLineupOption(s);
  if(!choice||MatchSave.read(s))return '';
@@ -944,7 +952,7 @@ function career(){
  const national=roadState==='national'?Story.nationalEntry(s,f):null;
  if(!waiting&&national){
   const mode=!next?'prepare':Squad.matchPlan(s,s.formation,true)?'play':'roster';
-  root.innerHTML=YardPrologue.nationalKickoff(national,mode,Presentation.read(s).reduce,Story.heroAlias(s))+
+  root.innerHTML=YardPrologue.nationalKickoff(national,mode,Presentation.read(s).reduce,Story.heroAlias(s))+nationalPlanCard(national)+
    '<div class="home-links city-entry-links">'+(mode==='roster'?'':btn('goteam','Состав','quiet'))+btn('goacademy','Академия','quiet')+btn('openLeague','Календарь','quiet')+'</div>';mountPracticeArt();return;
  }
  const heroAction=roadPlay?btn('roadMatch:'+roadState,roadState==='yard'?'Сыграть во дворе':roadPlay.districtKey?(roadPlay.districtKey==='D-TRY'?'Играть на городском просмотре':'Играть · '+roadPlay.title):'Сыграть в Кубке районов','primary'):roadState==='decision'?btn('roadView','Выбрать путь команды','primary'):roadState==='city'?btn('roadView','Подготовить городской клуб','primary'):roadState==='city-debut'?btn(next?'leagueMatch':'openLeague',next?'Играть первый городской тур':'К календарю лиги','primary'):btn(first?'prologue':next?'leagueMatch':'openLeague',first?'Играть: первый эпизод':next?'Играть матч лиги':'Открыть сезон','primary');
@@ -2613,7 +2621,7 @@ function start(first=false,fixture=null,cup=false,road=null){
   if(boots!=='basic'&&m.players.some(p=>p.team===0&&p.id==='P09'))m.careerBoots={id:boots,player:'P09'};
   const spons=Story.citySponsorOffer(s,fixture)?.plan;
   if(spons&&m.official===true)m.citySponsorPlan=spons;
-  League.applyIntlSponsor(s,fixture,m);Story.applyAwayPrep(s,m);Story.applyCityFestivalLights(s,m);if(s.league?.level>=1&&!m.storyCity)m.shapeRules=1;}
+  League.applyIntlSponsor(s,fixture,m);Story.applyAwayPrep(s,m);Story.applyCityFestivalLights(s,m);Story.applyNationalPlan(s,m);if(s.league?.level>=1&&!m.storyCity)m.shapeRules=1;}
  const practice=Story.matchCityTraining(s,m);if(practice)m.cityPractice=practice;
  if(first)s.chapterSeen=true;
  if(road){m.storyFixture=road.id;if(road.id==='yard'&&!yardPreview&&!derbyPreview)m.yardCaptainCallEnabled=true;if(road.districtKey){m.storyDistrictKey=road.districtKey;m.storyDistrictKnockout=road.knockout===true;}m.homeName='Двор Рэя';m.opponentName=road.rival;m.venue=road.place;m.surface=road.arena;if(road.id==='yard'&&road.kickoffLight==='night')m.kickoffLight='night';if(road.id==='yard'||road.districtKey)Story.applyYardSetup(s,m);if(road.id==='street'){if(road.districtKey==='D-TRY')m.auditionGuestRule=1;m.rivalPlan=roadRivalPlan(road);Tactics.applyDistrict(s,road,m);const pitch=Story.auditionChoice(s,road);if(pitch&&pitch!=='none')m.audition=pitch;}}
@@ -3980,6 +3988,10 @@ if(k==='cityAcademy'&&tab==='career'&&!MatchSave.read(s)&&!TurnView.active()){
   else toast('Подготовка не сохранилась.');
  }
  return;
+}
+if(k==='nationalPlan'&&tab==='career'&&!MatchSave.read(s)&&!TurnView.active()){
+ const key=League.next(s)?.key,next=structuredClone(s);
+ if(Story.pickNationalPlan(next,key,v)&&save(next)){s=next;render();$('[data-action="nationalPlan:'+v+'"]')?.focus({preventScroll:true});}return;
 }
 if(k==='cityDebutPlan'&&tab==='career'&&!MatchSave.read(s)&&!TurnView.active()){
  const next=structuredClone(s);
