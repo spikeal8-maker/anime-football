@@ -699,7 +699,7 @@ function cityRecruitCard(){
  const r=Market.cityRecruit(s);if(!r)return '';
  const debut=Market.cityRecruitDebut(s,r),proof=MatchReport.recruitReport(s,debut);
  const trial=r.available&&!debut?Squad.approvedLineupTrial(s,r.id,r.role):null;
- const played=debut?'<p><b>Первый матч в лиге</b> · сезон '+debut.season+', тур '+debut.round+' · '+debutArchive.score.join(': ')+(debut.contributions.length?' · '+debut.contributions.map(x=>x.label+' '+x.count).join(' · '):'')+'</p>':'';
+ const played=debut?'<p><b>Первый матч в лиге</b> · сезон '+debut.season+', тур '+debut.round+' · '+debut.score.join(': ')+(debut.contributions.length?' · '+debut.contributions.map(x=>x.label+' '+x.count).join(' · '):'')+'</p>':'';
  const next=trial?.kind==='starting'?'В прогнозе состава на ближайший официальный матч он выходит с первых минут.':trial?.kind==='compare'?'Можно сравнить его с игроком основы на той же позиции.':trial?.kind==='unavailable'?'Сейчас он не может выйти в ближайшем официальном матче.':r.available?'Проверь его позицию в составе.':'Игрок больше не в команде.';
  return '<section class="panel city-recruit-receipt"><h2>Первое пополнение клуба</h2><p><b>'+reportEscape(r.name)+'</b> · '+positionNames[r.role]+' · день '+r.day+'</p><p>'+(r.source==='market'?'Подписан за '+r.fee+' ◈.':'Зачислен из академии бесплатно.')+' '+(debut?(r.available?'':'Игрок больше не в команде.'):next)+'</p>'+played+(proof?btn('openRecruitReport','Протокол дебюта','quiet'):'')+
   (r.available?btn('cityRecruitTeam','К профилю игрока','quiet'):'')+(trial?.kind==='compare'?btn('cityRecruitLineup','Сравнить с игроком основы','quiet'):'')+'</section>';
