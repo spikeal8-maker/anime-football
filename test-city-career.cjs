@@ -468,6 +468,11 @@ test('Public draw trial can play three distinct derby paths through their engine
   run('matchUI.done(matchUI.restore);matchUI.exit(true)');
   assert.equal(run('s.campaign.results.yard.path.venue'),field);
   assert.equal(run('MatchReport.yardReport(s,s.campaign.results.yard).venue'),field);
+  const expected={shared:'поделили время с соседями',late:'выбрали позднее время',restore:'вместе с соседями восстановили разметку'}[kind];
+  assert(screen().includes('0:0 · '+expected));
+  run("s=JSON.parse(JSON.stringify(s));chapterId=null;storyPage()");
+  assert(screen().includes('0:0 · '+expected+' · '+field));
+  run("career()");
   assert.match(screen(),/Вернуться к ничьей и сравнить/);
   run("act('restartDrawPreview')");
  }

@@ -1062,7 +1062,7 @@ function pairChoice(s,id){
    p.social??={};const old=F.bond(p,inv.player);
    p.social[inv.player]={...old,trust:layoff.after};x.pairFinish={id,delta:layoff.delta};
   }
-  F.log(s,'Первая связка выучена · Алекс и '+inv.name);
+  F.log(s,'Первая связка выучена · '+(heroAlias(s)??'Алекс')+' и '+inv.name);
  }
  return {ok:true,done};
 }
@@ -1717,7 +1717,7 @@ function yardPath(s,report=null){
  if(!result&&report)return null;
  const initialCost=base.cost,extraCost=gearId?c.yardDuo.loanGear.cost:0;
  if(!Number.isSafeInteger(initialCost)||initialCost<0||initialCost>1000||result&&(!Number.isSafeInteger(frozen.spent)||frozen.spent<0||frozen.spent>1025))return null;
- return {score:q.score,outcome:q.kind,recruit:yardCaptains[recruit].name,venue:plan.place,night:plan.id==='late',ball,
+ return {score:q.score,outcome:q.kind,plan:plan.id,recruit:yardCaptains[recruit].name,venue:plan.place,night:plan.id==='late',ball,
   spent:result?frozen.spent:initialCost+extraCost,returned:base.id==='borrow'&&(result?frozen.returned===true:base.returned===true)};
 }
 function roadFixture(s,id){
@@ -1805,7 +1805,7 @@ function tieYardNet(s){
  const before=p.bond;
  p.bond=F.clamp(before+3);
  s.campaign.yardNet={matchId:s.campaign.results.yard.matchId,bond:p.bond-before};
- F.log(s,'Алекс вместе с ребятами снова натянул сетку на дворовые ворота.');
+ F.log(s,heroCopy(s,'Алекс вместе с ребятами снова натянул сетку на дворовые ворота.'));
  return true;
 }
 const yardGroundPlans=Object.freeze({

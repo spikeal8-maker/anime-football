@@ -668,12 +668,16 @@ function duoGoalGrowth(q){
  const g=q.growth,name=g.kind==='link'?'Сыгранность с товарищем':'Уверенность героя';
  return name+': '+(g.delta>0?(fmt(g.before)+' → '+fmt(g.after)):'уже на максимуме')+'.';
 }
+function yardDuoDecisionText(plan){
+ return ({regular:'выиграли удобное время',shared:'поделили время с соседями',
+  late:'выбрали позднее время',restore:'вместе с соседями восстановили разметку'})[plan]??'';
+}
 function yardPathCard(q){
  if(!q)return '';
  const ball={borrow:'одолженный мяч',repair:'старый подкачанный мяч',buy:'подержанный мяч',team:'командный мяч'}[q.ball];
- const outcome={win:'выиграли удобное время',draw:'поделили время с соседями',loss:'взяли позднее время'}[q.outcome];
+ const outcome=yardDuoDecisionText(q.plan);
  return '<details class="form-details yard-path"><summary>Как собрали команду</summary><ul>'+
-  '<li><b>Матч 2×2:</b> '+q.score.join(':')+' · '+outcome+'.</li>'+
+  '<li><b>Матч 2×2:</b> '+q.score.join(':')+(outcome?' · '+outcome:'')+'.</li>'+
   '<li><b>Дерби:</b> '+reportEscape(q.venue)+(q.night?' · 20:00':'')+' · новичок '+reportEscape(q.recruit)+'.</li>'+
   '<li><b>Мяч:</b> '+(q.returned?'одолженный вернули, взяли замену: ':'')+ball+' · потрачено '+q.spent+' монет.</li></ul></details>';
 }
@@ -701,6 +705,16 @@ function districtResetCard(f){
    '<p>Первый тур не задался, но на '+q.minute+'′ вы нашли друг друга передачей. '+btn('openDistrictResetPass','К этому пасу','quiet')+'</p>'+
    '<div class="row district-reset-options">'+Object.entries(Story.districtResetPlans).map(([id,plan])=>option(id,plan)).join('')+
    (q.selected?btn('districtReset:none','Без особой подготовки','quiet'):'')+'</div><p class="muted">Влияет только на товарища во втором туре, если он выйдет на поле.</p></details>';
+}
+function firstDistrictCourtReceipt(next,report){
+ const q=Story.yardGround(s),first=s.campaign?.district?.group?.[0],option=q?.options[q.selected];
+ if(next?.districtKey!=='D-G2'||first?.key!=='D-G1'||!option||
+    report?.id!==first.matchId||report.kind!=='district'||report.districtKey!==first.key||
+    report.partial!==false||report.venue!==option.place||!Array.isArray(first.score)||first.score.length!==2||
+    !first.score.every((n,i)=>Number.isSafeInteger(n)&&n>=0&&n===report.score?.[i]))return '';
+ const line={stay:'Вы договорились с соседями лично.',sofia:'София передала ваши слова на встрече.',move:'Команда согласилась сменить площадку.'}[q.selected];
+ return '<p class="road-choice-receipt" data-first-district-court><b>Куда привело решение после дерби.</b> '+line+
+  ' Первый тур сыграли: '+reportEscape(report.venue)+' · '+first.score.join(':')+'.</p>';
 }
 function districtCard(){
  const d=s.campaign.district, f=Story.districtNext(s);
@@ -1061,7 +1075,7 @@ function career(){
   const alternateRole=s.campaign.yardSettings?.role;
   const trialNext=derbyPreview?'<section class="panel derby-role-trial"><b>Сравни две роли в одном дерби</b><p>Тот же состав и поле. Другие стартовая позиция, задача и командный рисунок. Обычная карьера не изменится.</p>'+derbyComparison(report)+
    btn('replayOtherYardRole',alternateRole==='midfield'?'Попробовать нападающего':'Попробовать полузащитника','quiet')+'</section>':'';
-  root.innerHTML=openingFrame(YardPrologue.aftermath(yardResult,Story.routes,Presentation.read(s).reduce,Story.yardDebrief(s),!!report,s.campaign.solo?.invite,Story.yardNet(s),yardNetMotion===s,MatchReport.yardLearning(report),report?.weather,Presentation.read(s).weatherFX,{open:Story.roadRoutePreview(s,'open'),trial:Story.roadRoutePreview(s,'trial')},Story.heroAlias(s),Story.districtOpeningPreview(s),s.campaign.firstBall?.returnedAfterMatch===true?'returned-after':Story.borrowedBallReturn(s),Story.yardLinkGrowth(s),MatchReport.yardFirstGoal(report),MatchReport.yardRolePass(report),Story.yardRoleReview(report),MatchReport.yardBypassMoment(report),Story.yardRoleReward(s,report),MatchReport.yardOpeningMoment(report),Story.yardGround(s),Story.yardIntention(s))+trialNext);yardNetMotion=null;mountPracticeArt();return;
+  root.innerHTML=openingFrame(YardPrologue.aftermath(yardResult,Story.routes,Presentation.read(s).reduce,Story.yardDebrief(s),!!report,s.campaign.solo?.invite,Story.yardNet(s),yardNetMotion===s,MatchReport.yardLearning(report),report?.weather,Presentation.read(s).weatherFX,{open:Story.roadRoutePreview(s,'open'),trial:Story.roadRoutePreview(s,'trial')},Story.heroAlias(s),Story.districtOpeningPreview(s),s.campaign.firstBall?.returnedAfterMatch===true?'returned-after':Story.borrowedBallReturn(s),Story.yardLinkGrowth(s),MatchReport.yardFirstGoal(report),MatchReport.yardRolePass(report),Story.yardRoleReview(report),MatchReport.yardBypassMoment(report),Story.yardRoleReward(s,report),MatchReport.yardOpeningMoment(report),Story.yardGround(s),Story.yardIntention(s))+yardPathCard(Story.yardPath(s,report))+trialNext);yardNetMotion=null;mountPracticeArt();return;
  }
  if(!waiting&&roadState==='street'&&roadPlay?.districtKey){
   const standings=Story.districtTable(s),teamAt=standings.findIndex(q=>q.id==='ray');
@@ -1079,7 +1093,7 @@ function career(){
   const read=MatchReport.districtOpponentRead(s,roadPlay);
   const signal=read?'<p class="road-choice-receipt"><b>Соперник разобрал первый матч.</b> '+read.count+' из '+read.total+
    (read.kind==='short'?' точных передач были короткими. Теперь он поднимает прессинг.':' точных передач шли на ход или навесом. Теперь он садится глубже.')+'</p>':'';
-  const lastRound=ready+openMiss+signal+districtResetCard(roadPlay)+(ready?btn('openDistrictOpenReport','Два паса в протоколе','quiet'):'');
+  const lastRound=firstDistrictCourtReceipt(roadPlay,report)+ready+openMiss+signal+districtResetCard(roadPlay)+(ready?btn('openDistrictOpenReport','Два паса в протоколе','quiet'):'');
   hud(weather);
   const districtScene=YardPrologue.district({...roadPlay,tactics:roadRivalPlan(roadPlay)},points,Presentation.read(s).reduce,weather,Presentation.read(s).weatherFX,Story.districtArrival(s,roadPlay),previous,report?.kind==='district',Tactics.rivals[roadRivalPlan(roadPlay)],groupProgress,scoutPrep?{...scout,prep:scoutPrep.focus}:scout,s.campaign?.yardSettings?.role,Story.heroAlias(s),districtStakes(s,roadPlay)+districtPlanPicker(roadPlay)+auditionPicker(roadPlay)+lastRound+districtBudgetCard(roadPlay));
   root.innerHTML=(roadPlay.districtKey==='D-G1'?openingFrame(districtScene):openingRoadMarker(roadState,Story.careerProgression(s))+districtScene)+
@@ -1187,7 +1201,7 @@ function storyTrailFacts(){
   add('Первый мяч',names[b.id]+(b.cost?' · '+b.cost+' ◈'+(Story.firstBallReferralPaid(s)?' по рекомендации двора.':'.'):'.'));
  }
  const duo=Story.yardDuoResult(s),plan=Story.yardDuoPlan(s);
- if(duo)add('Матч 2×2',duo.score.join(':')+(plan?' · '+plan.place:' · время следующей игры ещё не выбрано')+'.');
+ if(duo)add('Матч 2×2',duo.score.join(':')+(plan?' · '+yardDuoDecisionText(plan.id)+' · '+plan.place:' · время следующей игры ещё не выбрано')+'.');
  const wish=Story.yardDuoGoal(s);
  if(wish)add('Личная цель',wish.label+' · '+(wish.done?'выполнена на '+wish.minute+'′':'не выполнена, путь продолжился')+'. '+duoGoalGrowth(wish));
  const work=Story.yardCourtWork(s);
