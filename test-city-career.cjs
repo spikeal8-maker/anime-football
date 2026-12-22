@@ -609,3 +609,29 @@ test('Second-club three-tour planning keeps budgets separate, requires wages up 
  assert.equal(tooLow.base.rows[0].shortfall,1);assert.equal(tooLow.base.rows[1].after,null);assert.equal(tooLow.draw.after,null);
  assert.equal(tooLow.clinic,null);assert.equal(low.coins,s.coins);
 });
+
+test('Second club budget rehearsal buys a club and settles salary with or without an optional clinic, never touching normal saves',()=>{
+ const vm=require('node:vm'),bundle=fs.readFileSync('dist/index.html','utf8');
+ for(const train of [false,true]){
+  const nodes=new Map();
+  const node=id=>{if(!nodes.has(id))nodes.set(id,{innerHTML:'',textContent:'',children:[],addEventListener(){},querySelector(){return null},focus(){}});return nodes.get(id)};
+  let calls=0;const stop=()=>{calls++;throw Error('normal save accessed')};
+  const c=vm.createContext({Date:class extends Date{static now(){return 1700000000000}},document:{querySelector:node,body:{classList:{add(){},remove(){}}},addEventListener(){}},
+   location:{search:'?intro=1&scene=club-budget',pathname:'/play-current'},sessionStorage:{getItem:stop,setItem:stop},localStorage:{getItem:stop,setItem:stop},
+   structuredClone,addEventListener(){},requestAnimationFrame(){},setTimeout(){},clearTimeout(){}});
+  c.window=c;for(const m of bundle.matchAll(/<script>([\s\S]*?)<\/script>/g))vm.runInContext(m[1],c);
+  const run=x=>vm.runInContext(x,c),screen=()=>node('#root').innerHTML;
+  assert.match(screen(),/Пробный бюджет клуба[^]+quoteSecond:cedar/);
+  run("act('quoteSecond:cedar');act('buySecond:cedar')");
+  assert.equal(run('ClubNetwork.state(s).id'),'cedar');
+  const cash=run('s.coins'),budget=run('s.clubNetwork.budget'),f=run('ClubNetwork.next(s).key');
+  assert(cash<6500);assert.match(screen(),/Касса на три ближайших тура/);
+  if(train)run("act('networkClinic:'+ClubNetwork.clinicOptions(s)[0].id+':'+ClubNetwork.next(s).key)");
+  assert.equal(run('s.clubNetwork.budget'),budget-(train?45:0));
+  run("act('advance');act('networkPlay:'+ClubNetwork.next(s).key)");
+  const r=JSON.parse(run('JSON.stringify(s.clubNetwork.results[0]??null)'));
+  assert(r);assert.equal(r.key,f);assert.equal(r.after,budget-(train?45:0)+r.income-r.wage);
+  assert.equal(run('s.coins'),cash);assert.match(screen(),/Календарь второго клуба[^]+До тура/);
+  assert.equal(calls,0);
+ }
+});

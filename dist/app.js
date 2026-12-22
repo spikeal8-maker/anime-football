@@ -3,6 +3,7 @@ const yardPreview=typeof location!=='undefined'&&typeof location.search==='strin
 const awayTrial=yardPreview&&/(?:^|[?&])scene=away-prep(?:&|$)/.test(location.search);
 const cityChallengePreview=yardPreview&&/(?:^|[?&])scene=city-challenge(?:&|$)/.test(location.search);
 const cityChallengeDefence=cityChallengePreview&&/(?:^|[?&])goal=defence(?:&|$)/.test(location.search);
+const clubBudgetPreview=yardPreview&&/(?:^|[?&])scene=club-budget(?:&|$)/.test(location.search);
 const cityWorldPreview=yardPreview&&/(?:^|[?&])scene=city-world(?:&|$)/.test(location.search);
 const cityWorldGuest=cityWorldPreview&&/(?:^|[?&])entry=guest(?:&|$)/.test(location.search);
 const citySponsorPreview=yardPreview&&/(?:^|[?&])scene=city-sponsor(?:&|$)/.test(location.search);
@@ -22,9 +23,9 @@ let openingPreviewSave=null,readPassStart=null,readPassPrevious=null,readPassArc
 let cityAttackStart=null,cityAttackPrevious=null;
 const trialDerbyScores=new Map();
 const temporaryOpeningStore={getItem:()=>openingPreviewSave,setItem:(key,raw)=>{openingPreviewSave=raw;}};
-const careerStorage=()=>openingPreview||derbyPreview||yardTrainingPreview||yardDuoPreview||rebuildPreview||cityFestivalPreview||citySponsorPreview||cityWorldPreview||cityChallengePreview||cityAttackPreview||nationalTrial||awayTrial?temporaryOpeningStore:yardPreview?sessionStorage:localStorage;
+const careerStorage=()=>openingPreview||derbyPreview||yardTrainingPreview||yardDuoPreview||rebuildPreview||clubBudgetPreview||cityFestivalPreview||citySponsorPreview||cityWorldPreview||cityChallengePreview||cityAttackPreview||nationalTrial||awayTrial?temporaryOpeningStore:yardPreview?sessionStorage:localStorage;
 const F=Football,$=s=>document.querySelector(s),root=$('#root'),tabs=$('#tabs'),rows=ROSTER,key=yardPreview?'rising-stars-prologue-preview-v1':'rising-stars-v1',palette=['#f3c679','#82dccc','#caa5fb','#f39e82','#9fc5ff'];
-let s,tab=cityChallengePreview||rebuildPreview||cityFestivalPreview||citySponsorPreview||cityAttackPreview||awayTrial?'league':'career',d=null,msgId,scene=null,movePin='home',lineSlot=null,offerId=null,marketRole='all',academyTab='training',candidate=null,trialReview=-1,chapterId=null,baseQuote=null,reportId=null;
+let s,tab=clubBudgetPreview?'club-network':cityChallengePreview||rebuildPreview||cityFestivalPreview||citySponsorPreview||cityAttackPreview||awayTrial?'league':'career',d=null,msgId,scene=null,movePin='home',lineSlot=null,offerId=null,marketRole='all',academyTab='training',candidate=null,trialReview=-1,chapterId=null,baseQuote=null,reportId=null;
 function replayDrawExample(trial){
  const m=Story.yardDuoMatch(trial,rows,1);
  if(!m)return false;
@@ -40,6 +41,12 @@ function replayDrawExample(trial){
 }
 function freshCareer(derbyRole='forward'){
  const newStory=()=>Story.beginRoad(F.newCareer(rows),!yardPreview||yardDuoPreview||yardTrainingPreview&&/(?:^|[?&])duo=1(?:&|$)/.test(location.search)),trial=newStory();
+ if(clubBudgetPreview){
+  League.ensure(trial);
+  trial.coins=6500;
+  trial.worldFinals=[{won:true,season:2,key:'W2-final',id:'demo-club-final',score:[2,1]}];
+  return trial;
+ }
  if(nationalTrial){
   // The earlier season is a demo fixture. The national match must be played.
   delete trial.campaign.solo;
@@ -135,7 +142,7 @@ let careerRaw=null;
 try{careerRaw=careerStorage().getItem(key)??null;const q=JSON.parse(careerRaw);if(q?.v===1&&q.p?.length===11)s=q}catch(_){}s??=freshCareer();Story.prepareRoadIntro(s);
 if(yardPreview){
  const back=$('#yard-preview-return');
- if(back){back.href=location.pathname==='/play-current'?'/play-current':'/';if(derbyPreview)back.textContent='Пробное дерби · к своей карьере';if(yardTrainingPreview)back.textContent='Пробная тренировка · к своей карьере';if(yardDuoPreview)back.textContent=yardDrawPreview?'Три решения после 0:0 · к своей карьере':'Пробный матч 2×2 · к своей карьере';if(rebuildPreview)back.textContent='Пробный сезон · к своей карьере';if(cityFestivalPreview)back.textContent='Пробное событие · к своей карьере';if(citySponsorPreview)back.textContent='Пробный договор · к своей карьере';if(cityWorldPreview)back.textContent='Пробный город · к своей карьере';if(cityChallengePreview)back.textContent='Пробный вызов · к своей карьере';if(cityAttackPreview)back.textContent='Пробная атака · к своей карьере';if(nationalTrial)back.textContent='Пробный дебют · к своей карьере';if(awayTrial)back.textContent='Пробный выезд · к своей карьере';back.hidden=false;}
+ if(back){back.href=location.pathname==='/play-current'?'/play-current':'/';if(derbyPreview)back.textContent='Пробное дерби · к своей карьере';if(yardTrainingPreview)back.textContent='Пробная тренировка · к своей карьере';if(yardDuoPreview)back.textContent=yardDrawPreview?'Три решения после 0:0 · к своей карьере':'Пробный матч 2×2 · к своей карьере';if(rebuildPreview)back.textContent='Пробный сезон · к своей карьере';if(cityFestivalPreview)back.textContent='Пробное событие · к своей карьере';if(citySponsorPreview)back.textContent='Пробный договор · к своей карьере';if(cityWorldPreview)back.textContent='Пробный город · к своей карьере';if(clubBudgetPreview)back.textContent='Пробный второй клуб · к своей карьере';if(cityChallengePreview)back.textContent='Пробный вызов · к своей карьере';if(cityAttackPreview)back.textContent='Пробная атака · к своей карьере';if(nationalTrial)back.textContent='Пробный дебют · к своей карьере';if(awayTrial)back.textContent='Пробный выезд · к своей карьере';back.hidden=false;}
  const online=tabs.querySelector('[data-tab="duel"]');if(online)online.hidden=true;
 }
 const rk={GK:'ВР',DF:'ЗЩ',MF:'ПЗ',FW:'НП'},sn={shot:'Удар',pass:'Пас',dribble:'Дриблинг',tackle:'Отбор',hold:'Контроль',save:'Сейв',pace:'Скорость',endurance:'Выносливость',composure:'Самообладание',focus:'Концентрация'};
@@ -1598,7 +1605,7 @@ function soldClubStory(){
 function clubRunwayCard(q){
  if(!q)return '';
  const cash=n=>n===null?'—':n+' ◈';
- return '<details class="form-details"><summary>Касса на три ближайших тура</summary>'+
+ return '<details class="form-details"'+(clubBudgetPreview?' open':'')+'><summary>Касса на три ближайших тура</summary>'+
   '<p>Это два расчёта, а не прогноз счёта. Учитываются только доходы тура и выплаты '+q.wage+' ◈ за игру; казна Атлетик Рэй не меняется.</p>'+
   '<ol>'+q.fixtures.map((f,i)=>'<li><b>Тур '+f.round+' · '+reportEscape(f.op)+'</b> · день '+f.day+' · '+(f.home?'дома':'в гостях')+
    (q.base.rows[i].shortfall?' <small>До игры не хватает '+q.base.rows[i].shortfall+' ◈. Доход этого матча нельзя потратить заранее.</small>':
@@ -1607,7 +1614,8 @@ function clubRunwayCard(q){
 }
 function networkPage(){
  const c=ClubNetwork.state(s),pending=MatchSave.read(s);
- const heading='<div class="subhead"><h1 id="club-network-title" tabindex="-1">Управление клубами</h1>'+btn('openLeague','К чемпионату Атлетик Рэй','quiet')+'</div>';
+ const heading='<div class="subhead"><h1 id="club-network-title" tabindex="-1">Управление клубами</h1>'+btn('openLeague','К чемпионату Атлетик Рэй','quiet')+'</div>'+
+ (clubBudgetPreview?'<section class="panel" aria-label="Пробный бюджет клуба"><h2>Попробуй управлять вторым клубом</h2><p>Мировой финал и стартовые 6500 ◈ заданы для примера. Сравни клубы и выбери один. Можно оплатить тренировку или сохранить деньги, затем провести первый тур. Обычная карьера не изменится.</p><a href="/?intro=1&amp;scene=club-budget">Начать пробу заново</a></section>':'');
  if(!c){
   const q=ClubNetwork.quote(s,networkOffer);
   const catalogue=Object.keys(ClubNetwork.offers).map(id=>{const x=ClubNetwork.quote(s,id);if(!x)return '';return '<article class="panel"><h2>'+x.name+'</h2><p>'+x.level+' · '+x.place+'<br>'+x.pitch+' · тренер '+x.coach+'</p><p>13 игроков · средний рейтинг '+x.rosterRating+'<br>Бюджет клуба: '+x.budget+' ◈ · выплаты за тур: '+x.wage+' ◈<br>Без доходов хватит на '+x.openingRounds+' туров</p>'+(x.first?'<p>Дебют: день '+x.first.day+' · '+(x.first.home?'дома':'в гостях')+' · '+reportEscape(x.first.op)+'</p>':'')+'<ul class="club-offer-roster" aria-label="Все игроки по позициям">'+x.roster.map(z=>'<li><b>'+z.role+'</b> '+z.count+' · рейтинг '+z.rating+'</li>').join('')+'</ul>'+btn('quoteSecond:'+id,'Рассмотреть за '+x.price+' ◈','quiet')+'</article>';}).join('');
