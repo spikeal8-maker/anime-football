@@ -85,6 +85,30 @@ test('Public national debut rehearsal starts in the tunnel and opens its real re
  assert.match(screen(),/national-debut-chapter[^]+Сыграть с другим планом[^]+Ходы дебютного матча/);
  assert.match(screen(),/data-national-task-result[^]+Чисто отобрать мяч/);
  assert.equal(run("MatchReport.nationalDebutReport(s,League.nationalDebut(s)).nationalTask"),'block');
+ run("nav('career')");
+ assert.match(screen(),/Когда трибуны стихли[^]+nationalAfter:yard[^]+nationalAfter:team/);
+ const day=run('s.day'),coins=run('s.coins'),f=run('League.next(s).key');
+ assert.match(f,/^L2(?:-D1)?-R2$/);
+ run("act('nationalAfter:yard')");
+ assert.equal(run('s.day'),day);assert.equal(run('s.coins'),coins);
+ assert.match(screen(),/nationalAfter:yard" aria-pressed="true"/);
+ const tested=run(`(()=>{s.day=League.next(s).day;const m=F.match(s,rows,91);
+  m.fixture=League.next(s).key;
+  if(!Squad.dress(s,m,s.formation,true))return null;
+  const p=F.get(m,'P09'),start=p.conf;
+  if(!Story.applyNationalAfter(s,m)||Story.applyNationalAfter(s,m))return null;
+  return JSON.stringify([m.nationalAfter.pick,p.conf-start,m.nationalAfter.amount]);
+ })()`);
+ assert.equal(JSON.parse(tested)[0],'yard');
+ assert.equal(JSON.parse(tested)[1],JSON.parse(tested)[2]);
+ assert(JSON.parse(tested)[2]>=0&&JSON.parse(tested)[2]<=5);
+ run("act('nationalAfter:team');act('leagueMatch')");
+ assert.equal(run('matchUI.restore.m.fixture'),f);
+ assert.equal(run('matchUI.restore.m.nationalAfter.pick'),'team');
+ assert(run('matchUI.restore.m.nationalAfter.amount>=0&&matchUI.restore.m.nationalAfter.amount<=6'));
+ assert.equal(run('s.league.results.length'),1);
+
+
  assert.equal(reads,0);
 });
 

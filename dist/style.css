@@ -706,3 +706,5 @@ body.in-turn>#tabs{display:none}
 /* These marks match the two trajectories on the yard pitch. */
 .yard-trajectory-mark{display:inline-block;flex:0 0 .9rem;width:.9rem;border-top:2px solid #ffe1a4}
 .yard-trajectory-loft{border-top-style:dashed;border-color:#b5e9ff}
+
+.national-after{display:grid;grid-template-columns:minmax(0,1.18fr) minmax(0,1fr);gap:clamp(12px,3vw,26px);align-items:center;margin-block:12px;border-color:#48776f}.national-after-copy{min-width:0}.national-after img{display:block;width:100%;height:auto;max-height:270px;object-fit:cover;border-radius:12px}.national-after .row button{min-height:44px;text-align:left}.national-after button small{display:block;color:#a8d7ce}.national-after button[aria-pressed=true]{border-color:#9bedc8;background:#1a493e}.national-after .muted{margin-bottom:0}@media(max-width:600px){.national-after{grid-template-columns:1fr}.national-after img{order:-1;max-height:150px;aspect-ratio:16/7;object-position:center 42%}}
