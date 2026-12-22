@@ -908,14 +908,14 @@ function career(){
   const visual=Presentation.read(s),rival=officialRivalTactic(f?.opponent);
   const warmup=roadState==='city-debut'&&!visual.lite&&!visual.contrast?{key:rival,tip:Tactics.rivals[rival].tip}:null;
   root.innerHTML=openingRoadMarker(roadState,Story.careerProgression(s))+YardPrologue.cityEntry(Story.cityRoutes,s.coins,s.campaign.city?.route,f,!!next,s.campaign.district?.finish,Presentation.read(s).reduce,finalDistrict,report?.kind==='district',Presentation.read(s).weatherFX,s.campaign.city,{borrow:Story.cityGearPreview(s,'borrow'),repair:Story.cityGearPreview(s,'repair')},readiness,roleAtKickoff,roadState==='city-debut'?cityRoleControls()+cityKickoffPlans(f)+cityAcademyCard(Story.cityAcademyOffer(s,cityAcademySource()),!!debutRole):'',Story.heroAlias(s),warmup,Stadium.guestSeason(s))+
-   guestGateLine(Stadium.guestGateForecast(s,f),'forecast')+auditionCityReceipt(finalDistrict)+cityArrivalDistrict()+cityFestivalCard()+'<details class="yard-district-more"><summary>Итоги Кубка районов</summary>'+districtCard()+'</details>'+'<div class="home-links city-entry-links">'+(blocked?'':btn('goteam','Состав','quiet'))+btn('openLeague','Календарь','quiet')+'</div>';mountPracticeArt();return;
+   guestGateLine(Stadium.guestGateForecast(s,f),'forecast')+auditionCityReceipt(finalDistrict)+cityArrivalDistrict()+citySponsorCard(f)+cityFestivalCard()+'<details class="yard-district-more"><summary>Итоги Кубка районов</summary>'+districtCard()+'</details>'+'<div class="home-links city-entry-links">'+(blocked?'':btn('goteam','Состав','quiet'))+btn('openLeague','Календарь','quiet')+'</div>';mountPracticeArt();return;
  }
  const debut=Story.cityDebrief(s);
  const debutArchive=debut??Story.cityDebrief(s,true);
  if(!waiting&&roadState==='pro'&&debutArchive){
   const archive=!debut||Story.awayPrepContext(s,f?.key)?.kind==='city-first';
   const result=YardPrologue.cityResult(debutArchive,!!f,!!next,Presentation.read(s).reduce,MatchReport.cityReport(s,debutArchive),Presentation.read(s).weatherFX,Story.heroAlias(s),archive);
-  root.innerHTML=(archive?cityLeagueContinue(league,f,next):result)+cityAcademyReceipt()+cityTrialCard(false)+cityPracticeCard(f)+cityRecruitCard()+cityShortlistCard()+cityFestivalCard()+
+  root.innerHTML=(archive?cityLeagueContinue(league,f,next):result)+cityAcademyReceipt()+cityTrialCard(false)+cityPracticeCard(f)+citySponsorCard(f)+cityRecruitCard()+cityShortlistCard()+cityFestivalCard()+
    (archive?'<details class="yard-district-more"><summary>Первый городской матч · '+debutArchive.score.join(':')+'</summary>'+result+'</details>':'<div class="home-links city-entry-links">'+btn('goteam','Состав','quiet')+'</div>');mountPracticeArt();return;
  }
  const national=roadState==='national'?Story.nationalEntry(s,f):null;
@@ -4031,14 +4031,17 @@ if(['cityFestivalEnter','cityFestivalClaim','cityFestivalLights'].includes(k)&&[
  }
  return;
 }
-if(k==='citySponsorReport'&&tab==='league'&&!MatchSave.read(s)){
+if(k==='citySponsorReport'&&['league','career'].includes(tab)&&!MatchSave.read(s)){
  const r=MatchReport.find(s,v);
  if(Story.citySponsorReport(s,r)){reportId=r.id;nav('reports');$('.report-overview h1')?.focus({preventScroll:true});}
  return;
 }
-if(k==='citySponsor'&&tab==='league'&&!MatchSave.read(s)&&!TurnView.active()){
+if(k==='citySponsor'&&['league','career'].includes(tab)&&!MatchSave.read(s)&&!TurnView.active()){
+ if(tab==='career'&&!['city','city-debut','pro'].includes(Story.roadStage(s)))return;
  const next=structuredClone(s);
- if(Story.selectCitySponsor(next,v)&&save(next)){s=next;render();$('[data-action="citySponsor:'+v+'"]')?.focus({preventScroll:true});}
+ if(!Story.selectCitySponsor(next,v))return;
+ if(!save(next)){toast('Договор не сохранился.');return;}
+ s=next;render();$('[data-action="citySponsor:'+(v==='none'?'team':v)+'"]')?.focus({preventScroll:true});
  return;
 }
 if(k==='cityArrivalRoute'&&tab==='career'&&!MatchSave.read(s)&&!TurnView.active()&&
