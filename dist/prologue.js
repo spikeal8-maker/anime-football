@@ -368,16 +368,18 @@ window.YardPrologue=(()=>{
   const {last,positions}=home,land=last?.x??120,dx=land-120;
   const res=!last?'Цель между тапками. Выбери, куда ударить.':last.hit?'Попал между тапками! Теперь можно выйти во двор.':(last.aim==='left'?'Носок ушёл левее.':'Носок ушёл правее.')+' Попробуй направить его между тапками.';
   const ball='<g transform="translate(120 70)"><circle class="home-touch-sock" cx="0" cy="0" r="6.7" style="--home-end-x:'+dx+'px;--home-end-y:'+(last?-47:0)+'px" fill="#fbdfad" stroke="#fff1d2" stroke-width="1.5"/></g>';
+  const fieldTargets=last?.hit?'':Object.entries(positions).map(([id,x])=>
+   '<rect data-action="homeTouch:'+id+'" class="home-touch-hit" x="'+(x-22)+'" y="6" width="44" height="43" rx="8"/>').join('');
   return '<section class="home-touch" aria-label="Первый удар дома"'+(last?' data-home-touch-result="'+(last.hit?'hit':last.aim)+'"':'')+(last&&animate?' data-home-touch-animate':'')+'>'+
    '<div class="home-touch-top"><b>Первый удар дома</b><span>Без монет и расхода сил</span></div>'+
    '<div class="home-touch-board"><svg class="home-touch-map" viewBox="0 0 240 86" preserveAspectRatio="none" aria-hidden="true"><rect x="2" y="2" width="236" height="82" rx="10" fill="#513e30" stroke="#9f8061"/>'+
    '<path d="M12 17h216M12 36h216M12 55h216M12 74h216M42 17v19m57 0v19m71-38v19m31 19v19" stroke="#cfaf81" opacity=".22"/>'+
    '<path d="M96 14q-10 3-10 12v6l14-2v-11zm48 0q10 3 10 12v6l-14-2v-11z" fill="#95b8a0" stroke="#def0c6"/>'+
    '<path d="M101 23h38" stroke="#fce2a6" stroke-width="2" stroke-dasharray="3 3"/>'+
-   (last?'<path d="M120 70L'+land+' 23" stroke="'+(last.hit?'#bae0a1':'#eaa58e')+'" stroke-width="2" stroke-dasharray="4 4"/>':'')+ball+'</svg>'+
+   (last?'<path d="M120 70L'+land+' 23" stroke="'+(last.hit?'#bae0a1':'#eaa58e')+'" stroke-width="2" stroke-dasharray="4 4"/>':'')+ball+fieldTargets+'</svg>'+
    (last?.hit?'':'<div class="home-touch-actions" role="group" aria-label="Направление удара">'+Object.keys(positions).map(id=>{
     const title={left:'Влево',middle:'По центру',right:'Вправо'}[id],arrow={left:'↖',middle:'↑',right:'↗'}[id];
-    return '<button type="button" data-action="homeTouch:'+id+'"><span aria-hidden="true">'+arrow+'</span><span>'+title+'</span></button>';
+    return '<button type="button" data-action="homeTouch:'+id+'" aria-keyshortcuts="'+({left:1,middle:2,right:3}[id])+'"><span aria-hidden="true">'+arrow+'</span><span>'+title+'</span></button>';
    }).join('')+'</div>')+'</div><p class="home-touch-feedback" role="status">'+res+'</p></section>';
  }
  function revivedYardScene(){
@@ -424,7 +426,7 @@ window.YardPrologue=(()=>{
   const returnControls=inFlight?'<p role="status" data-opening-in-flight tabindex="-1">Мяч катится…</p>':i===1&&!playing&&returnPass?'<div class="opening-return-controls" aria-label="Вернуть мяч">'+
    '<p role="status">'+(play?(play.received?'Игрок принял пас: «Спасибо! Скажи в лавке, что ты с нашего двора. Там отдадут мяч за 25 вместо 35».':'Мяч ушёл к бровке, не к игроку. Можно попробовать ещё раз или пойти за своим мячом.'):'Мяч у тебя. Нажми на игрока или выбери «Вернуть по низу». Это твой первый пас.')+'</p>'+
    (!play?.received?'<div class="story-opening-controls">'+Object.entries(returnPass.lines).filter(([id])=>id!==returnPass.selected).map(([id,line])=>
-    '<button type="button" class="story-opening-sound" data-action="openingBallReturn:'+id+'">'+escapeText(line.label)+'</button>').join('')+'</div>':'')+'</div>':'';
+    '<button type="button" class="story-opening-sound" data-action="openingBallReturn:'+id+'" aria-keyshortcuts="'+(id==='partner'?'1':'2')+'">'+escapeText(line.label)+'</button>').join('')+'</div>':'')+'</div>':'';
   const fallback=i===1&&play&&!inFlight?'<svg class="opening-return-fallback" viewBox="0 0 960 540" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><path d="M604 397 L'+play.x+' '+play.y+'" fill="none" stroke="#f8dfa1" stroke-width="4" stroke-dasharray="9 9"/><circle cx="'+play.x+'" cy="'+play.y+'" r="13" fill="#f3deb0" stroke="#3b372b" stroke-width="4"/></svg>':'';
   const poster=i===1?'<aside class="opening-yard-poster" aria-label="Объявление у поля"><b>Что будет с площадкой?</b><small>Расписание решим после дерби</small></aside>':'';
   return '<section class="story-opening" data-opening-frame data-opening-step="'+i+'" aria-labelledby="opening-title">'+
@@ -433,8 +435,10 @@ window.YardPrologue=(()=>{
    '<h1 id="opening-title" tabindex="-1">'+beat[1]+'</h1><p>'+escapeText(openingBeatLine(i,name))+'</p>'+poster+(i===0&&!playing?homeTouchBoard(home,homeMotion):'')+(ready&&home?.last?.hit?'<p class="home-touch-bridge">Дома получилось. Теперь нужен настоящий мяч, чтобы сыграть с другом.</p>':'')+
    (beat[4]?'<p class="story-opening-dialogue"><strong>'+beat[3]+'</strong><span>«'+beat[4]+'»</span></p>':'')+
    incomingLabel+returnControls+(i===1&&!playing&&!inFlight?reply:'')+(ready?nameField(name,'opening',draft)+openingBallOptions(coins,choices)+'<div class="story-opening-controls"><button type="button" class="story-opening-sound" data-action="yardEffects" aria-pressed="'+(volume>0)+'">Звуки тренировки <span aria-hidden="true">· '+(volume>0?'вкл.':'выкл.')+'</span></button>'+openingBack(i)+'<button type="button" class="story-opening-quiet" data-action="restartOpening">Повторить вступление</button></div>':
-     '<div class="story-opening-controls">'+(playing?(audioState!=='muted'&&audioState!=='unavailable'?'<button type="button" class="story-opening-quiet" data-action="stopOpeningAudio">Выключить музыку</button>':'')+'<button type="button" class="story-opening-quiet" data-action="pauseOpening">Читать самому</button>':('<button type="button" class="story-opening-sound" data-action="replayYardIntro">'+icons.replay+(i===0?' Смотреть со звуком':' Продолжить со звуком')+'</button>'))+
-     openingBack(i)+(inFlight?'':'<button type="button" class="story-opening-next" data-action="nextOpening">'+(i===0?'Выйти во двор':play?.received?'Выбрать мяч':'Дальше без паса')+' '+icons.right+'</button>')+'</div>'+((playing||audioState==='unavailable')?'<p class="story-audio-status" id="story-audio-status" role="status">'+openingAudioLabel(audioState)+'</p>':'')+'<button type="button" class="story-opening-quiet" data-action="skipYardIntro">Сразу к выбору мяча</button>')+
+     '<div class="story-opening-controls opening-cinematic-tools">'+
+     (inFlight?'':'<button type="button" class="story-opening-next" data-action="nextOpening">'+(i===0?'Выйти во двор':play?.received?'Выбрать мяч':'Дальше без паса')+' '+icons.right+'</button>')+
+     (playing?(audioState!=='muted'&&audioState!=='unavailable'?'<button type="button" class="story-opening-quiet" data-action="stopOpeningAudio">Выключить музыку</button>':'')+'<button type="button" class="story-opening-quiet" data-action="pauseOpening">Читать самому</button>':('<button type="button" class="story-opening-sound" data-action="replayYardIntro">'+icons.replay+(i===0?' Смотреть со звуком':' Продолжить со звуком')+'</button>'))+
+     openingBack(i)+'</div>'+((playing||audioState==='unavailable')?'<p class="story-audio-status" id="story-audio-status" role="status">'+openingAudioLabel(audioState)+'</p>':'')+'<button type="button" class="story-opening-quiet" data-action="skipYardIntro">Сразу к выбору мяча</button>')+
    (!playing?'<button type="button" hidden class="story-opening-quiet story-opening-voice" data-action="readOpening" aria-pressed="false">'+(i===0?'Слушать вступление':'Озвучить сцену')+'</button><p class="story-audio-status" id="story-voice-status" role="status" hidden></p>':'')+
    '</div></section>';
  }

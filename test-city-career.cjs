@@ -1077,3 +1077,35 @@ test('One-response main career reopens the same real save and negotiates the cac
  assert.match(b.screen(),/data-opening-step="1"/);
  assert.equal(saves.get('rising-stars-v1'),before);
 });
+
+test('Opening pitch allows direct targets and scoped numeric shortcuts without auto-advancing story',()=>{
+ const vm=require('node:vm'),bundle=fs.readFileSync('dist/index.html','utf8'),nodes=new Map();
+ const node=id=>{if(!nodes.has(id))nodes.set(id,{innerHTML:'',textContent:'',children:[],addEventListener(){},querySelector(){return null},focus(){}});return nodes.get(id)};
+ const c=vm.createContext({document:{querySelector:node,body:{classList:{add(){},remove(){}}},addEventListener(){}},
+  location:{search:'?intro=1&scene=opening',pathname:'/'},structuredClone,addEventListener(){},requestAnimationFrame(){},setTimeout(){},clearTimeout(){}});
+ c.window=c;
+ for(const m of bundle.matchAll(/<script>([\s\S]*?)<\/script>/g))vm.runInContext(m[1],c);
+ const run=code=>vm.runInContext(code,c),screen=()=>node('#root').innerHTML;
+ node('#root').querySelector=q=>{
+  const action=/^button\[data-action="([^"]+)"\]$/.exec(q)?.[1];
+  if(!action)return null;
+  return [...screen().matchAll(/<button[^>]+>/g)].some(x=>x[0].includes('data-action="'+action+'"'))?node(q):null;
+ };
+ assert.match(screen(),/<rect data-action="homeTouch:middle" class="home-touch-hit"/);
+ assert.match(screen(),/<button[^>]+data-action="homeTouch:middle" aria-keyshortcuts="2"/);
+ assert.match(screen(),/opening-cinematic-tools"><button[^>]+data-action="nextOpening"/);
+ const key=(value,active,repeat=false)=>{
+  c.keyData={key:value,repeat,target:{closest:()=>active},preventDefault(){c.blocked=true;}};
+  c.blocked=false;run('openingActionKey(keyData)');return c.blocked;
+ };
+ assert.equal(key('2',false),false);assert.equal(run('Story.homeTouch(s).last'),null);
+ assert.equal(key('2',true,true),false);
+ assert.equal(key('2',true),true);
+ assert.equal(run('Story.homeTouch(s).last.hit'),true);assert.equal(run('openingStep'),0);
+ assert.doesNotMatch(screen(),/home-touch-hit/);
+ run("act('nextOpening')");
+ assert.match(screen(),/openingBallReturn:partner" aria-keyshortcuts="1"/);
+ assert.equal(key('3',true),false);assert.equal(run('Story.openingBallReturn(s).selected'),null);
+ assert.equal(key('1',true),true);assert.equal(run('Story.openingBallReturn(s).selected'),'partner');
+ assert.equal(run('openingStep'),1);
+});

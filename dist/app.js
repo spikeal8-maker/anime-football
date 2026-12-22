@@ -3960,7 +3960,7 @@ if(k==='homeTouch'&&tab==='career'&&openingStep===0&&!TurnView.active()&&!MatchS
  if(Story.playHomeTouch(next,v)){
   if(save(next)){
    stopOpening();s=next;showOpening(false,true,!yardMotionReduced(Presentation.read(s)));
-   (Story.homeTouch(s)?.last?.hit?$('[data-action="nextOpening"]'):$('[data-action="homeTouch:'+v+'"]'))?.focus({preventScroll:true});
+   (Story.homeTouch(s)?.last?.hit?$('[data-action="nextOpening"]'):$('button[data-action="homeTouch:'+v+'"]'))?.focus({preventScroll:true});
   }else toast('Удар не сохранился. Попробуй ещё раз.');
  }
  return;
@@ -5077,6 +5077,18 @@ for(const event of ['pointerup','pointercancel','lostpointercapture'])root.addEv
   return;
  }
  if(e.target.closest('[data-charge]')){if(event==='pointerup')finishAim();else if(d)d.held=false}});
+function openingActionKey(e){
+ if(e.defaultPrevented||e.repeat||e.isComposing||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||tab!=='career'||
+    openingPlaying||openingReturnFeedback||MatchSave.read(s)||Story.roadStage(s)!=='first-ball'||
+    !/^[123]$/.test(e.key)||!e.target.closest?.('.story-opening :is(#opening-title,.home-touch-actions button,.opening-return-controls button)'))return;
+ const actions=openingStep===0?['homeTouch:left','homeTouch:middle','homeTouch:right']:
+   openingStep===1?['openingBallReturn:partner','openingBallReturn:line']:[];
+ const action=actions[Number(e.key)-1];
+ const el=action&&root.querySelector('button[data-action="'+action+'"]');
+ if(!el||el.disabled||openingStep===1&&root.querySelector('[data-opening-handoff="incoming"]'))return;
+ e.preventDefault();act(action);
+}
+root.addEventListener('keydown',openingActionKey);
 function yardDrillKey(e){
  if(e.defaultPrevented||e.repeat||e.isComposing||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||tab!=='career'||d||
     Story.roadStage(s)!=='solo'||Story.yardBallReceipt(s)||MatchSave.read(s)||

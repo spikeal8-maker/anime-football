@@ -2382,3 +2382,19 @@ body:has(#root>.story-opening):not(:has(#yard-mobile-nav[aria-expanded=true]))>#
 .game-boot-alt{margin:.2rem 0 0;font-size:.79rem}
 .game-boot-alt a{display:inline-flex;min-height:44px;align-items:center;color:#ffdd99}
 .game-boot:has([data-standalone-retry]) .game-boot-alt{display:none}
+
+/* Opening targets stay reachable from the field, touch buttons and keyboard. */
+.home-touch-hit{fill:transparent;stroke:transparent;cursor:pointer;touch-action:manipulation}
+.home-touch-hit:hover{fill:#fff3c822;stroke:#e6c286}
+.story-opening .opening-cinematic-tools .story-opening-next{margin-left:0}
+@media(max-width:670px) and (orientation:portrait){
+ .story-opening:is([data-opening-step="0"],[data-opening-step="1"]) .story-opening-frame{
+  width:min(100%,54svh);justify-self:center;align-self:start;
+ }
+ .story-opening-copy{padding:10px 12px;gap:7px}
+ .story-opening-copy .opening-yard-poster{font-size:.77rem}
+ .story-opening .opening-cinematic-tools{gap:4px 8px;align-items:start}
+ .story-opening .opening-cinematic-tools .story-opening-next{min-width:min(100%,166px)}
+ .story-opening .opening-cinematic-tools :is(.story-opening-sound,.story-opening-quiet){font-size:.75rem;padding-inline:5px}
+ .story-opening .opening-return-controls .story-opening-controls button{min-height:44px;font-size:.81rem}
+}
