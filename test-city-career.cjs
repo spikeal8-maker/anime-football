@@ -461,3 +461,25 @@ test('World career map distinguishes exact next fixture, previously played leagu
  assert.equal(returned.next.key,L.fixture({...l,level:1},0).key);
  assert.equal(L.worldRoad({...l,level:8}),null);
 });
+
+test('City map rehearsal compares admission and guest economics and can start the real first city tour without saved-career access',()=>{
+ const vm=require('node:vm'),bundle=fs.readFileSync('dist/index.html','utf8');
+ for(const guest of [false,true]){
+  const nodes=new Map();
+  const node=id=>{if(!nodes.has(id))nodes.set(id,{innerHTML:'',textContent:'',children:[],addEventListener(){},querySelector(){return null},focus(){}});return nodes.get(id)};
+  let writes=0;const stopped=()=>{writes++;throw Error('real storage accessed')};
+  const c=vm.createContext({document:{querySelector:node,body:{classList:{add(){},remove(){}}},addEventListener(){}},location:{search:'?intro=1&scene=city-world'+(guest?'&entry=guest':''),pathname:'/play-current'},
+   sessionStorage:{getItem:stopped,setItem:stopped},localStorage:{getItem:stopped,setItem:stopped},structuredClone,addEventListener(){},requestAnimationFrame(){},setTimeout(){},clearTimeout(){}});
+  c.window=c;for(const m of bundle.matchAll(/<script>([\s\S]*?)<\/script>/g))vm.runInContext(m[1],c);
+  const run=x=>vm.runInContext(x,c),screen=()=>node('#root').innerHTML;
+  assert.equal(run('Story.careerProgression(s).cityAccess'),guest?'guest':'admitted');
+  assert.match(screen(),/Пробный город[^]+Карта футбольной карьеры[^]+тур 1 из 14/);
+  assert.equal(run('Stadium.guestSeason(s)'),guest);
+  run("act('roadCity:borrow');TurnView.shell=(_host,_match,controls)=>globalThis.matchUI=controls;act('openLeague')");
+  assert.equal(run('tab'),'league');
+  run("act('leagueMatch')");
+  assert.equal(run('matchUI.restore.m.fixture'),'L1-R1');
+  assert.equal(run('matchUI.restore.m.storyCity'),true);
+  assert.equal(writes,0);
+ }
+});

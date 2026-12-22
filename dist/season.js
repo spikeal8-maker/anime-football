@@ -53,9 +53,9 @@ const rounds=l=>{
 };
 const newSeason=(number,day,level=0)=>({version:1,number,level,startDay:day,results:[],award:0,mission:{},
  ...(number>=3?{calendarPattern:1+(number-3)%2}:{})});
-function worldRoad(l,history=[]){
+function worldRoad(l,history=[],chronicle=[]){
  if(l?.version!==1||!Number.isInteger(l.level)||!ladder[l.level]||!Array.isArray(l.results))return null;
- const played=Array.isArray(history)?history:[];
+ const played=[...(Array.isArray(history)?history:[]),...(Array.isArray(chronicle)?chronicle.map(compactSeason).filter(Boolean):[])];
  const stages=ladder.map(q=>({level:q.level,title:q.level===0?'Заречье · городская лига':q.name,
   status:q.level===l.level?'current':played.some(x=>x?.level===q.level)?'played':'locked',
   destinations:q.level===2?internationalPlaces.map(x=>x.place):q.clubs.slice(1).map(x=>x.stadium)}));

@@ -1,6 +1,8 @@
 'use strict';
 const yardPreview=typeof location!=='undefined'&&typeof location.search==='string'&&/(?:^|[?&])intro=1(?:&|$)/.test(location.search);
 const awayTrial=yardPreview&&/(?:^|[?&])scene=away-prep(?:&|$)/.test(location.search);
+const cityWorldPreview=yardPreview&&/(?:^|[?&])scene=city-world(?:&|$)/.test(location.search);
+const cityWorldGuest=cityWorldPreview&&/(?:^|[?&])entry=guest(?:&|$)/.test(location.search);
 const citySponsorPreview=yardPreview&&/(?:^|[?&])scene=city-sponsor(?:&|$)/.test(location.search);
 const nationalTrial=yardPreview&&/(?:^|[?&])scene=national-debut(?:&|$)/.test(location.search);
 const cityAttackPreview=yardPreview&&/(?:^|[?&])scene=city-attack(?:&|$)/.test(location.search);
@@ -18,7 +20,7 @@ let openingPreviewSave=null,readPassStart=null,readPassPrevious=null,readPassArc
 let cityAttackStart=null,cityAttackPrevious=null;
 const trialDerbyScores=new Map();
 const temporaryOpeningStore={getItem:()=>openingPreviewSave,setItem:(key,raw)=>{openingPreviewSave=raw;}};
-const careerStorage=()=>openingPreview||derbyPreview||yardTrainingPreview||yardDuoPreview||rebuildPreview||cityFestivalPreview||citySponsorPreview||cityAttackPreview||nationalTrial||awayTrial?temporaryOpeningStore:yardPreview?sessionStorage:localStorage;
+const careerStorage=()=>openingPreview||derbyPreview||yardTrainingPreview||yardDuoPreview||rebuildPreview||cityFestivalPreview||citySponsorPreview||cityWorldPreview||cityAttackPreview||nationalTrial||awayTrial?temporaryOpeningStore:yardPreview?sessionStorage:localStorage;
 const F=Football,$=s=>document.querySelector(s),root=$('#root'),tabs=$('#tabs'),rows=ROSTER,key=yardPreview?'rising-stars-prologue-preview-v1':'rising-stars-v1',palette=['#f3c679','#82dccc','#caa5fb','#f39e82','#9fc5ff'];
 let s,tab=rebuildPreview||cityFestivalPreview||citySponsorPreview||cityAttackPreview||awayTrial?'league':'career',d=null,msgId,scene=null,movePin='home',lineSlot=null,offerId=null,marketRole='all',academyTab='training',candidate=null,trialReview=-1,chapterId=null,baseQuote=null,reportId=null;
 function replayDrawExample(trial){
@@ -61,7 +63,7 @@ function freshCareer(derbyRole='forward'){
   trial.day=League.next(trial).day;
   const hero=Story.hero(trial);hero.energy=76;hero.focus=70;return trial;
  }
- if(cityFestivalPreview||citySponsorPreview||cityAttackPreview){
+ if(cityFestivalPreview||citySponsorPreview||cityAttackPreview||cityWorldPreview){
   delete trial.campaign.solo;
   delete trial.campaign.yardSettings;
   League.ensure(trial);
@@ -70,6 +72,11 @@ function freshCareer(derbyRole='forward'){
   for(let i=0;i<3;i++){
    const f=Story.roadFixture(trial,'street');
    if(!f||!road('street',f.districtKey,[0,2]))return newStory();
+  }
+  if(cityWorldPreview){
+   const f=Story.roadFixture(trial,'street');
+   if(f?.districtKey!=='D-TRY'||!Story.recordRoad(trial,{storyFixture:'street',storyDistrictKey:f.districtKey,phase:'FINISHED',matchId:'city-world-preview',score:cityWorldGuest?[0,1]:[1,0],auditionGuestRule:1}))return newStory();
+   trial.day=League.next(trial).day;return trial;
   }
   if(!road('street','D-TRY',[1,0])||!Story.cityDecision(trial,'borrow'))return newStory();
   if(citySponsorPreview||cityAttackPreview){trial.day=League.next(trial).day;return trial;}
@@ -109,7 +116,7 @@ let careerRaw=null;
 try{careerRaw=careerStorage().getItem(key)??null;const q=JSON.parse(careerRaw);if(q?.v===1&&q.p?.length===11)s=q}catch(_){}s??=freshCareer();Story.prepareRoadIntro(s);
 if(yardPreview){
  const back=$('#yard-preview-return');
- if(back){back.href=location.pathname==='/play-current'?'/play-current':'/';if(derbyPreview)back.textContent='Пробное дерби · к своей карьере';if(yardTrainingPreview)back.textContent='Пробная тренировка · к своей карьере';if(yardDuoPreview)back.textContent=yardDrawPreview?'Две дороги после 0:0 · к своей карьере':'Пробный матч 2×2 · к своей карьере';if(rebuildPreview)back.textContent='Пробный сезон · к своей карьере';if(cityFestivalPreview)back.textContent='Пробное событие · к своей карьере';if(citySponsorPreview)back.textContent='Пробный договор · к своей карьере';if(cityAttackPreview)back.textContent='Пробная атака · к своей карьере';if(nationalTrial)back.textContent='Пробный дебют · к своей карьере';if(awayTrial)back.textContent='Пробный выезд · к своей карьере';back.hidden=false;}
+ if(back){back.href=location.pathname==='/play-current'?'/play-current':'/';if(derbyPreview)back.textContent='Пробное дерби · к своей карьере';if(yardTrainingPreview)back.textContent='Пробная тренировка · к своей карьере';if(yardDuoPreview)back.textContent=yardDrawPreview?'Три решения после 0:0 · к своей карьере':'Пробный матч 2×2 · к своей карьере';if(rebuildPreview)back.textContent='Пробный сезон · к своей карьере';if(cityFestivalPreview)back.textContent='Пробное событие · к своей карьере';if(citySponsorPreview)back.textContent='Пробный договор · к своей карьере';if(cityWorldPreview)back.textContent='Пробный город · к своей карьере';if(cityAttackPreview)back.textContent='Пробная атака · к своей карьере';if(nationalTrial)back.textContent='Пробный дебют · к своей карьере';if(awayTrial)back.textContent='Пробный выезд · к своей карьере';back.hidden=false;}
  const online=tabs.querySelector('[data-tab="duel"]');if(online)online.hidden=true;
 }
 const rk={GK:'ВР',DF:'ЗЩ',MF:'ПЗ',FW:'НП'},sn={shot:'Удар',pass:'Пас',dribble:'Дриблинг',tackle:'Отбор',hold:'Контроль',save:'Сейв',pace:'Скорость',endurance:'Выносливость',composure:'Самообладание',focus:'Концентрация'};
@@ -819,9 +826,15 @@ const cityFirstStops=Object.freeze({
  academy:['Академия','Тренировки и развитие игроков.'],
  team:['Клуб','Командные занятия и встречи.']
 });
+function cityWorldRehearsal(){
+ if(!cityWorldPreview)return '';
+ return '<section class="panel" aria-label="Пробный выход в город"><p><b>Пробный город:</b> районный этап уже пройден в этом сценарии. Первый городской тур ещё не сыгран. Твоя карьера не изменится.</p>'+
+  '<a href="/?intro=1&amp;scene=city-world'+(cityWorldGuest?'':'&amp;entry=guest')+'">'+
+  (cityWorldGuest?'Сравнить с обычным зачислением':'Сравнить с гостевым сезоном после поражения')+'</a></section>';
+}
 function cityWorldRoad(){
  if(!Story.careerProgression(s)?.cityAccess)return '';
- const q=League.worldRoad(s.league,s.leagueHistory);if(!q)return '';
+ const q=League.worldRoad(s.league,s.leagueHistory,s.leagueChronicle);if(!q)return '';
  const away=q.next?.away==='ray',badge={current:'Играем сейчас',played:'Уже играли',locked:'Пока недоступно'};
  const hint=q.nextLevel!==null?'Следующий сезон: '+reportEscape(q.stages[q.nextLevel].title)+'.':
   q.level===q.stages.length-1?'В этой лиге первое место приносит мировой титул.':
@@ -974,7 +987,7 @@ function career(){
   const roleAtKickoff=plan?{yard:yardRole?positionNames[yardRole]:null,city:debutRole?positionNames[debutRole]:null,task:Story.cityDebutTask(debutRole)?.label}:null;
   const visual=Presentation.read(s),rival=officialRivalTactic(f?.opponent);
   const warmup=roadState==='city-debut'&&!visual.lite&&!visual.contrast?{key:rival,tip:Tactics.rivals[rival].tip}:null;
-  root.innerHTML=openingRoadMarker(roadState,Story.careerProgression(s))+YardPrologue.cityEntry(Story.cityRoutes,s.coins,s.campaign.city?.route,f,!!next,s.campaign.district?.finish,Presentation.read(s).reduce,finalDistrict,report?.kind==='district',Presentation.read(s).weatherFX,s.campaign.city,{borrow:Story.cityGearPreview(s,'borrow'),repair:Story.cityGearPreview(s,'repair')},readiness,roleAtKickoff,roadState==='city-debut'?cityRoleControls()+cityKickoffPlans(f)+cityAcademyCard(Story.cityAcademyOffer(s,cityAcademySource()),!!debutRole):'',Story.heroAlias(s),warmup,Stadium.guestSeason(s))+
+  root.innerHTML=cityWorldRehearsal()+openingRoadMarker(roadState,Story.careerProgression(s))+YardPrologue.cityEntry(Story.cityRoutes,s.coins,s.campaign.city?.route,f,!!next,s.campaign.district?.finish,Presentation.read(s).reduce,finalDistrict,report?.kind==='district',Presentation.read(s).weatherFX,s.campaign.city,{borrow:Story.cityGearPreview(s,'borrow'),repair:Story.cityGearPreview(s,'repair')},readiness,roleAtKickoff,roadState==='city-debut'?cityRoleControls()+cityKickoffPlans(f)+cityAcademyCard(Story.cityAcademyOffer(s,cityAcademySource()),!!debutRole):'',Story.heroAlias(s),warmup,Stadium.guestSeason(s))+
    guestGateLine(Stadium.guestGateForecast(s,f),'forecast')+auditionCityReceipt(finalDistrict)+cityWorldRoad()+cityArrivalDistrict()+citySponsorCard(f)+cityFestivalCard()+'<details class="yard-district-more"><summary>Итоги Кубка районов</summary>'+districtCard()+'</details>'+'<div class="home-links city-entry-links">'+(blocked?'':btn('goteam','Состав','quiet'))+btn('openLeague','Календарь','quiet')+'</div>';mountPracticeArt();return;
  }
  const debut=Story.cityDebrief(s);
