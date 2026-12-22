@@ -120,11 +120,16 @@ const packed=Object.fromEntries(Object.entries(files).map(([url,[name,mime]])=>{
  }
  return [url,[content.toString('base64'),mime]];
 }));
-packed[runtimeUrl]=[engine.toString('base64'),'text/javascript; charset=utf-8'];
-packed[appUrl]=[app.toString('base64'),'text/javascript; charset=utf-8'];
+packed[runtimeUrl]=[null,'text/javascript; charset=utf-8'];
+packed[appUrl]=[null,'text/javascript; charset=utf-8'];
 packed['/index.html']=[Buffer.from(offlineTemplate).toString('base64'),'text/html; charset=utf-8'];
-packed['/']=[Buffer.from(online).toString('base64'),'text/html; charset=utf-8'];
+packed['/']=[null,'text/html; charset=utf-8'];
 packed['/play-current']=[Buffer.from(directTemplate).toString('base64'),'text/html; charset=utf-8'];
+const startupGzip=Object.fromEntries([['/',Buffer.from(online)],[runtimeUrl,engine],[appUrl,app]].map(([url,body])=>{
+ const packed=gzipSync(body,{level:9});
+ if(packed.length>=body.length*.5)throw Error('Startup gzip outside budget: '+url);
+ return [url,packed.toString('base64')];
+}));
 const lighterScenes=['yard-duo','yard-draw','training','derby','city-world','city-attack','city-challenge','city-sponsor','city-festival','national-debut','international-away','world-final','away-prep','rebuild','club-budget'];
 const lightRecovery=openingMotionKeys.reduce((body,key)=>body.replace(yardInline[key],yardOnline[key]),direct);
 const recoveryGzip=gzipSync(Buffer.from(direct),{level:9});
@@ -139,6 +144,7 @@ fs.copyFileSync('.openai/hosting.json','dist/.openai/hosting.json');
 fs.writeFileSync('dist/server/index.js',fs.readFileSync('worker/field.mjs','utf8')+'\n'+fs.readFileSync('worker/duel.mjs','utf8')+'\nconst assets='+JSON.stringify(packed)+';\n'+`
 const directRanges=${JSON.stringify(directRanges)};
 const recoveryGzip='${recoveryGzip.toString('base64')}';
+const startupGzip=${JSON.stringify(startupGzip)};
 const lightRecoveryGzip='${lightRecoveryGzip.toString('base64')}';
 const lighterScenes=new Set(${JSON.stringify(lighterScenes)});
 function base64Bytes(value){
@@ -147,7 +153,7 @@ function base64Bytes(value){
  for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
  return bytes;
 }
-function allowsRecoveryGzip(header){
+function acceptsGzip(header){
  if(!header)return false;
  let gzip=null,star=null;
  for(const part of header.toLowerCase().split(',')){
@@ -161,8 +167,13 @@ function allowsRecoveryGzip(header){
  return gzip??star??false;
 }
 
-function directPage(bytes){
- const code=base64Bytes(assets['${runtimeUrl}'][0]),app=base64Bytes(assets['${appUrl}'][0]),decoder=new TextDecoder();
+function inflateStartup(encoded){
+ return new Response(base64Bytes(encoded)).body.pipeThrough(new DecompressionStream('gzip'));
+}
+async function directPage(bytes){
+ const [code,app]=await Promise.all(['${runtimeUrl}','${appUrl}'].map(async url=>
+  new Uint8Array(await new Response(inflateStartup(startupGzip[url])).arrayBuffer())));
+ const decoder=new TextDecoder();
  return decoder.decode(bytes).replace(/__RISING_DIRECT_([0-9]+)__/g,(_,id)=>{
   const [from,to]=directRanges[id];
   return decoder.decode(from>=code.length?app.subarray(from-code.length,to-code.length):code.subarray(from,to)).replace(/<\\/script/gi,'<\\\\/script');
@@ -178,15 +189,18 @@ export default {async fetch(req,env){
  const intro=url.searchParams.getAll('intro'),scene=url.searchParams.getAll('scene');
  const light=recovery&&intro.length===1&&intro[0]==='1'&&scene.length===1&&lighterScenes.has(scene[0]);
  const headers={'Content-Type':f[1],'Cache-Control':path.startsWith('/runtime/')?'public, max-age=31536000, immutable':(recovery||path==='/game-release.txt')?'no-store':'no-cache','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'};
- if(recovery)headers.Vary='Accept-Encoding';
- if(recovery&&allowsRecoveryGzip(req.headers.get('Accept-Encoding'))){
+ const startup=Object.hasOwn(startupGzip,path)?startupGzip[path]:null;
+ if(recovery||startup)headers.Vary='Accept-Encoding';
+ if((recovery||startup)&&acceptsGzip(req.headers.get('Accept-Encoding'))){
   headers['Content-Encoding']='gzip';
-  return new Response(req.method==='HEAD'?null:base64Bytes(light?lightRecoveryGzip:recoveryGzip),{headers,encodeBody:'manual'});
+  const encoded=startup??(light?lightRecoveryGzip:recoveryGzip);
+  return new Response(req.method==='HEAD'?null:base64Bytes(encoded),{headers,encodeBody:'manual'});
  }
  let body=null;
  if(req.method!=='HEAD'){
+  if(startup)return new Response(inflateStartup(startup),{headers});
   const bytes=base64Bytes(f[0]);
-  body=path==='/index.html'||recovery?directPage(bytes).replace(/__RISING_OFFLINE_WEBP_((?:yard-art|intro-shot)-[a-f0-9]{24}\.webp)__/g,(_,id)=>
+  body=path==='/index.html'||recovery?(await directPage(bytes)).replace(/__RISING_OFFLINE_WEBP_((?:yard-art|intro-shot)-[a-f0-9]{24}\.webp)__/g,(_,id)=>
    light?'/runtime/'+id:'data:image/webp;base64,'+assets['/runtime/'+id][0]):bytes;
  }
  return new Response(body,{headers});

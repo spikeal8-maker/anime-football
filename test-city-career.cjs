@@ -422,7 +422,7 @@ test('Recovery page serves a smaller exact prebuilt gzip body to clients that ac
   if(ignored.body)await ignored.body.cancel();
  }
  const head=await load('gzip','HEAD');assert.equal(head.headers.get('Content-Encoding'),'gzip');assert.equal(head.body,null);
- const main=await load('gzip','HEAD','/');assert.equal(main.headers.get('Content-Encoding'),null);
+ const main=await load('gzip','HEAD','/');assert.equal(main.headers.get('Content-Encoding'),'gzip');assert.equal(main.body,null);
  console.log('recovery bytes',original.length,small.length);
 });
 
@@ -951,4 +951,54 @@ test('Public World Final starts from 0:0, plays the deciding turns, and awards o
  assert.equal(run('ClubNetwork.state(s)'),null);
  }
  assert.equal(reads,0);
+});
+
+test('Hosted startup sends gzip only to accepting clients and preserves exact boot assets',async()=>{
+ const {gunzipSync}=require('node:zlib');
+ const {default:worker}=await import('data:text/javascript;base64,'+fs.readFileSync('dist/server/index.js').toString('base64'));
+ const at=(path,encoding,method='GET')=>worker.fetch(new Request('https://game.example'+path,{method,headers:encoding?{'Accept-Encoding':encoding}:{}}),{});
+ const page='/?intro=1&scene=opening';
+ const shell=await (await at(page)).text();
+ const scripts=[...shell.matchAll(/data-rising-online-runtime src="(\/runtime\/[^"]+)"/g)].map(m=>m[1]);
+ assert.equal(scripts.length,2);
+ for(const path of [page,...scripts]){
+  const raw=await at(path,'gzip;q=0, *;q=1'),compressed=await at(path,'br, gzip, deflate');
+  assert.equal(raw.status,200);assert.equal(compressed.status,200);
+  assert.equal(raw.headers.get('Vary'),'Accept-Encoding');
+  assert.equal(compressed.headers.get('Vary'),'Accept-Encoding');
+  assert.equal(raw.headers.get('Content-Encoding'),null);
+  assert.equal(compressed.headers.get('Content-Encoding'),'gzip');
+  assert.equal(raw.headers.get('Content-Type'),compressed.headers.get('Content-Type'));
+  assert.equal(raw.headers.get('Cache-Control'),compressed.headers.get('Cache-Control'));
+  const r=Buffer.from(await raw.arrayBuffer()),z=Buffer.from(await compressed.arrayBuffer());
+  assert(z.length<r.length*.5);
+  assert(gunzipSync(z).equals(r));
+  const head=await at(path,'gzip','HEAD');
+  assert.equal(head.headers.get('Content-Encoding'),'gzip');assert.equal((await head.arrayBuffer()).byteLength,0);
+ }
+});
+
+test('Stalled boot distinguishes each delivered script without touching the saved scene',()=>{
+ const vm=require('node:vm'),shell=fs.readFileSync('shell.html','utf8');
+ const start=shell.indexOf('(()=>{',shell.indexOf('class="game-boot"'));
+ const script=shell.slice(start,shell.indexOf('</script>',start)),a={},f={};
+ let watch,cleared=0,active=true;
+ const status={textContent:'Подготавливаем поле…'},retry={hidden:true};
+ const field={querySelector(q){return q==='.game-boot-status'?status:retry;}};
+ const doc={querySelector(q){return q==='[data-standalone-retry]'?f:active?field:null;}};
+ const window={setTimeout(fn){watch=fn;return 7;},clearTimeout(){cleared++;},addEventListener(k,fn){a[k]=fn;}};
+ const ctx={document:doc,window,location:{pathname:'/',search:'?intro=1&scene=world-final'}};
+ vm.runInNewContext(script,ctx);
+ const engine={hasAttribute:()=>true,getAttribute:()=>'/runtime/game-bbbbb.js'};
+ const app={hasAttribute:()=>true,getAttribute:()=>'/runtime/game-ui-abcd.js'};
+ const image={hasAttribute:()=>false};
+ a.load({target:image});assert.equal(cleared,0);
+ watch();assert.match(status.textContent,/Ждём движок и интерфейс/);
+ a.load({target:engine});watch();assert.match(status.textContent,/Движок получен, ждём интерфейс/);
+ a.load({target:app});watch();assert.match(status.textContent,/Файлы получены, ждём запуска/);
+ assert.equal(cleared,0);
+ a.error({target:app});assert.match(status.textContent,/файлы игры \(интерфейс\)/);
+ a.load({target:doc});assert.equal(cleared,2);assert.match(status.textContent,/интерфейс/);
+ active=false;status.textContent='Игра началась';watch();assert.equal(status.textContent,'Игра началась');
+ assert.equal(ctx.location.search,'?intro=1&scene=world-final');
 });
