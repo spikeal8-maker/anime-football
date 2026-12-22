@@ -219,3 +219,40 @@ test('The borrowed-ball visit renders both choices only after the actual solo go
  assert.match(screen(),/data-action="roadInvite:ren"/);
  assert.equal(run('Story.yardMatchBall(s)'),'team');
 });
+
+test('First shop quote pays once for a played pass in the first true 2x2 match, without changing its score',()=>{
+ const F=require('./dist/core'),S=require('./dist/story'),T=require('./dist/turn'),MS=require('./dist/matchsave');
+ const rows=JSON.parse(fs.readFileSync('dist/roster.js','utf8').replace('window.ROSTER=','').replace(/;$/,''));
+ const career=S.beginRoad(F.newCareer(rows),true);
+ assert(S.playOpeningBallReturn(career,'partner'));assert(S.pickFirstBall(career,'buy',true));
+ assert.equal(career.coins,975);assert(S.deferYardBallReceipt(career));
+ assert(S.acceptFirstShopOffer(career));assert(!S.acceptFirstShopOffer(career));assert.equal(career.coins,975);
+ assert(S.dismissYardBallReceipt(career));
+ for(const lane of S.soloTargets)assert(S.soloShot(career,lane).hit);
+ assert(S.inviteRoad(career,'ren'));
+ for(const a of ['feet','right','shot'])assert(S.pairChoice(career,a).ok);
+ function play(s,seed,wantPass){
+  const m=S.yardDuoMatch(s,rows,seed),g=T.create(m,{short:true});
+  assert(MS.begin(s,g,'short'));assert.equal(S.recordYardDuo(s,g),false);
+  for(let n=0;n<12&&g.phase!=='end';n++){
+   if(g.phase==='half'){assert(T.half(g));continue;}
+   if(wantPass&&T.own(g)?.id==='P09'&&T.active(g)?.id==='P09'){
+    if(T.target(g,'P10')){
+     const o=T.opts(g).find(x=>x.id==='pass'&&!x.tired&&!x.offside&&!x.returnFlag);
+     if(o&&T.commit(g,g.serial,o.id,o.to)){assert(T.complete(g));continue;}
+    }
+   }
+   const x=T.opts(g).find(x=>!x.tired&&!x.offside&&!x.returnFlag&&x.id!=='pass');
+   assert(x&&T.commit(g,g.serial,x.id,x.to));assert(T.complete(g));
+  }
+  assert.equal(g.phase,'end');const score=[...m.score];assert(S.recordYardDuo(s,g));
+  assert.equal(S.recordYardDuo(s,g),false);assert.deepEqual(s.campaign.yardDuo.games[0].score,score);
+  return {s,g};
+ }
+ const nonqualifying=play(structuredClone(career),22,false);
+ assert.equal(nonqualifying.s.coins,975);assert.equal(S.firstShopOffer(nonqualifying.s).receipt.earned,0);
+ let winner;
+ for(let seed=2;seed<=28&&!winner;seed+=2){const q=play(structuredClone(career),seed,true);if(q.s.coins===995)winner=q;}
+ assert(winner);assert(winner.g.timeline.some(x=>x.firstShopPass===true&&x.completedPass?.to==='P10'));
+ assert.equal(S.firstShopOffer(winner.s).receipt.earned,20);
+});

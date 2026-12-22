@@ -544,7 +544,7 @@ function soloScene(){
  const route=Story.yardBallReceipt(s);
  if(route){
   const short=Presentation.read(s).reduce;
-  return route==='buy'?YardPrologue.market(short,s.coins,s.campaign.firstBall.cost,Story.firstBallReferralPaid(s)):route==='borrow'?YardPrologue.borrowedBall(short):YardPrologue.workshop(true,short,false,Story.heroAlias(s));
+  return route==='buy'?YardPrologue.market(short,s.coins,s.campaign.firstBall.cost,Story.firstBallReferralPaid(s),Story.firstShopOffer(s)):route==='borrow'?YardPrologue.borrowedBall(short):YardPrologue.workshop(true,short,false,Story.heroAlias(s));
  }
  if(Story.earlyBallVisit(s))return YardPrologue.earlyBallVisit(Presentation.read(s).reduce);
  const stage=Story.roadStage(s),solo=s.campaign.solo,targets=Story.soloTargets,labels=Story.soloLabels;
@@ -903,8 +903,11 @@ function career(){
   root.innerHTML=openingFrame(YardPrologue.loanGear(Story.yardLoanGear(s),s.coins));return;
  }
  if(!waiting&&roadState==='yard-duo'){
+  const offer=Story.firstShopOffer(s),q=offer?.receipt;
+  const shop=q?'<p class="road-choice-receipt" data-first-shop-result><b>Лавка:</b> '+(q.earned?'мяч дошёл до товарища на '+q.minute+'′ · возвращено '+q.earned+' ◈.':'точной передачи не было · без выплаты.')+'</p>':
+   offer?.accepted?'<p class="road-choice-receipt" data-first-shop-stake><b>Лавка:</b> отдай точный пас товарищу в первой игре. Вернут '+offer.reward+' ◈ независимо от счёта.</p>':'';
   const result=Story.yardDuoResult(s),friend=Story.invites[s.campaign.solo.invite];
-  root.innerHTML=drawTrialBanner()+openingRoadMarker(roadState,Story.careerProgression(s))+YardPrologue.duo(friend.name,Story.heroAlias(s),result,result?Story.duoPlans[result.kind]:null,F.forecastWeather(s.day,'garden'),Presentation.read(s).weatherFX,yardDuoPreview,Story.yardDuoIntention(s),Story.yardDuoChoices(result),Story.yardDuoShape(s));mountPracticeArt();return;
+  root.innerHTML=drawTrialBanner()+openingRoadMarker(roadState,Story.careerProgression(s))+YardPrologue.duo(friend.name,Story.heroAlias(s),result,result?Story.duoPlans[result.kind]:null,F.forecastWeather(s.day,'garden'),Presentation.read(s).weatherFX,yardDuoPreview,Story.yardDuoIntention(s),Story.yardDuoChoices(result),Story.yardDuoShape(s))+shop;mountPracticeArt();return;
  }
  if(!waiting&&roadState==='yard'&&roadPlay){
   const y=s.campaign.yardSettings,weather=roadWeather(s.day,roadPlay);
@@ -3801,6 +3804,10 @@ if(['replayYardIntro','stopOpeningAudio','pauseOpening','restartOpening','nextOp
  else if(k==='nextOpening')setOpeningStep(Math.min(2,openingStep+1));
  else if(k==='previousOpening')setOpeningStep(Math.max(0,openingStep-1));
  showOpening(true);return;
+}
+if(k==='firstShopOffer'&&tab==='career'&&!MatchSave.read(s)&&!TurnView.active()){
+ const next=structuredClone(s);
+ if(Story.acceptFirstShopOffer(next)&&save(next)){s=next;render();$('[data-action="leaveYardRoute"]')?.focus({preventScroll:true});}return;
 }
 if(k==='leaveYardRoute'&&tab==='career'&&!MatchSave.read(s)){
  const next=structuredClone(s),route=Story.yardBallReceipt(next);

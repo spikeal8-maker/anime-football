@@ -458,7 +458,7 @@ window.YardPrologue=(()=>{
    '<div class="yard-places"><button type="button" data-action="earlyBall:return">'+icons.right+'<span><b>Вернуть сейчас</b><small>За обещание: до +3 уверенности в первой игре 2×2. Товарищ принесёт мяч.</small></span></button>'+
    '<button type="button" data-action="earlyBall:later">'+icons.borrow+'<span><b>Вернуть после игры</b><small>Мяч пока остаётся у тебя. Позже его всё равно можно вернуть.</small></span></button></div></div></section>';
  }
- function market(short,coins=0,paid=35,referred=false){
+ function market(short,coins=0,paid=35,referred=false,offer=null){
   const balance=Number.isSafeInteger(coins)&&coins>=0?coins:0, price=Number.isSafeInteger(paid)&&paid>=0?paid:35;
   const painted=practiceImage('first-ball-market',0,0,640,352);
   const headline='<div class="yard-title"><span>Глава 01 · Лавка у двора</span><h2 id="yard-title">Теперь мяч свой</h2></div>';
@@ -477,6 +477,8 @@ window.YardPrologue=(()=>{
    '<svg class="yard-art" viewBox="0 0 640 352" preserveAspectRatio="xMidYMid slice" aria-hidden="true">'+stand+painted+'</svg>'+(painted?'':'<div class="yard-scrim"></div>'+headline)+'</div>'+
    '<div class="yard-actions"><p class="yard-buy-summary" role="status"><span>Цена: <strong>'+price+' ◈</strong><span class="yard-reader"> игровых монет</span></span><span>Осталось: <strong>'+balance+' ◈</strong></span></p>'+
    (referred&&price===25?'<p class="yard-buy-referral">В лавке узнали, с какого ты двора: скидка 10 ◈ за рекомендацию.</p>':'')+
+   (offer?.offer?'<p><b>Лавочник:</b> «Верну '+offer.reward+' из цены, если в первой игре 2×2 ты точно отдашь пас товарищу. Победа не важна».</p>'+
+    (offer.accepted?'<p role="status">Договорились. Учитывается только первый матч.</p>':'<button type="button" class="story-opening-sound" data-action="firstShopOffer">Принять предложение</button>'):'')+
    '<div class="yard-places"><button type="button" data-action="leaveYardRoute">'+icons.right+'<b>К воротам</b></button></div></div></section>';
  }
  const yardForecasts={
