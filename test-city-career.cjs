@@ -858,3 +858,67 @@ test('First foreign trip opens one paid club camp for the exact following foreig
   assert.equal(F.seasonCashflow(s).categories.travel.expense,45);
  }
 });
+
+test('Public World Final starts from 0:0, plays the deciding turns, and awards ownership only on actual victory',()=>{
+ const vm=require('node:vm'),bundle=fs.readFileSync('dist/index.html','utf8'),nodes=new Map();
+ const node=id=>{if(!nodes.has(id))nodes.set(id,{innerHTML:'',textContent:'',children:[],addEventListener(){},querySelector(){return null},focus(){}});return nodes.get(id)};
+ let reads=0;const blocked=()=>{reads++;throw Error('preview touched real storage')};
+ const c=vm.createContext({document:{querySelector:node,body:{classList:{add(){},remove(){}}},addEventListener(){}},
+  location:{search:'?intro=1&scene=world-final',pathname:'/'},localStorage:{getItem:blocked,setItem:blocked},sessionStorage:{getItem:blocked,setItem:blocked},
+  structuredClone,addEventListener(){},requestAnimationFrame(){},setTimeout(){},clearTimeout(){}});
+ c.window=c;for(const m of bundle.matchAll(/<script>([\s\S]*?)<\/script>/g))vm.runInContext(m[1],c);
+ const run=code=>vm.runInContext(code,c),screen=()=>node('#root').innerHTML;
+ run('TurnView.shell=(_host,_match,controls)=>globalThis.matchUI=controls;');
+ assert.match(screen(),/final-trial-title[^]+Мировой финал[^]+Играть мировой финал/);
+ assert.equal(run('s.worldFinals?.length??0'),0);
+ assert.equal(run('ClubNetwork.gate(s)'),false);
+ for(const [strategy,expected] of [[0,false],[158,true]]){
+ let decisionSeed=strategy;
+ run("act('worldMatch')");
+ assert.equal(run('matchUI.restore.m.worldKey'),'W4-final');
+ assert.equal(run('matchUI.restore.m.score.join(":")'),'0:0');
+ assert.equal(run('matchUI.restore.cup'),true);
+ for(let i=0;i<100&&run('matchUI.restore.phase')!=='end';i++){
+  const phase=run('matchUI.restore.phase');
+  if(phase==='show')assert(run('Tactical.complete(matchUI.restore)'));
+  else if(phase==='half'||phase==='extraStart')assert(run('Tactical.half(matchUI.restore)'));
+  else if(phase==='storm')assert(run('Tactical.resumeStorm(matchUI.restore)'));
+  else if(phase==='shoot')assert(run('Tactical.kickout(matchUI.restore,matchUI.restore.serial,'+((i+strategy)%3)+')'));
+  else{
+   decisionSeed=(Math.imul(decisionSeed,1664525)+1013904223)>>>0;
+   assert(run("(()=>{const g=matchUI.restore,o=Tactical.opts(g).filter(x=>!x.tired&&!x.offside&&!x.returnFlag),x=o["+decisionSeed+"%o.length];return !!x&&Tactical.commit(g,g.serial,x.id,x.to)})()"));
+  }
+  run('matchUI.store(matchUI.restore)');
+ }
+ assert.equal(run('matchUI.restore.phase'),'end');
+ const played=JSON.parse(run("JSON.stringify({id:matchUI.restore.m.matchId,score:matchUI.restore.m.score,pen:matchUI.restore.m.penalties??null,turns:matchUI.restore.timeline.length})"));
+ assert(played.turns>=18);
+ const won=played.score[0]===played.score[1]?played.pen?.[0]>played.pen?.[1]:played.score[0]>played.score[1];
+ assert.equal(won,expected);assert.deepEqual(played.score,[0,0]);
+ if(played.score[0]===played.score[1]){assert(played.pen&&played.pen[0]!==played.pen[1]);assert(run('matchUI.restore.m.extraTime'));}
+ run('matchUI.done(matchUI.restore);matchUI.exit(true)');
+ assert.equal(run('s.worldFinals[0].id'),played.id);
+ assert.equal(run('s.worldFinals[0].earned'),won?650:150);
+ assert.equal(run('ClubNetwork.gate(s)'),won);
+ assert.equal(run('MatchReport.find(s,s.worldFinals[0].id)?.kind'),'world');
+ assert.match(screen(),won?/Мировой финал: победа[^]+trialWorldClubs/:/Мировой финал: поражение[^]+Поражение не открывает покупку/);
+ assert.equal(run('s.coins'),3000+(won?650:150));
+ if(won){
+  run("act('trialWorldClubs');act('quoteSecond:harbor')");
+  assert.match(screen(),/data-action="buySecond:harbor"/);
+  const price=run('ClubNetwork.quote(s,"harbor").price');
+  run("act('buySecond:harbor')");
+  assert.equal(run('ClubNetwork.state(s).id'),'harbor');
+  assert.equal(run('s.coins'),3650-price);
+  run("act('openLeague')");
+ }else{
+  run("act('trialWorldClubs')");assert.equal(run('tab'),'league');
+  assert.equal(run('ClubNetwork.quote(s,"harbor")'),null);
+ }
+ run("act('restartWorldTrial')");
+ assert.equal(run('s.worldFinals?.length??0'),0);
+ assert.equal(run('s.coins'),3000);
+ assert.equal(run('ClubNetwork.state(s)'),null);
+ }
+ assert.equal(reads,0);
+});
