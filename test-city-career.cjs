@@ -590,3 +590,22 @@ test('Season challenge rehearsal plays the decisive third fixture and only pays 
   assert.equal(calls,0);
  }
 });
+
+test('Second-club three-tour planning keeps budgets separate, requires wages up front, and accounts for one clinic',()=>{
+ const F=require('./dist/core'),N=require('./dist/network');
+ const rows=JSON.parse(fs.readFileSync('dist/roster.js','utf8').replace('window.ROSTER=','').replace(/;$/,''));
+ const s=F.newCareer(rows);s.coins=6500;s.worldFinals=[{won:true,season:2,key:'W2-final',id:'world',score:[2,1]}];
+ assert(N.acquire(s,'cedar'));
+ const snap=JSON.stringify(s),q=N.planningRunway(s),now=N.fixtureBudgetPreview(s);
+ assert.equal(JSON.stringify(s),snap);assert.equal(q.fixtures.length,3);
+ assert.equal(q.base.rows[0].after,now.outcomes.find(x=>x.id==='loss').after);
+ assert.equal(q.draw.rows[0].after,now.outcomes.find(x=>x.id==='draw').after);
+ assert(q.clinic);assert.equal(q.base.after-q.clinic.after,45);
+ assert.equal(q.base.rows[1].before,q.base.rows[0].after);
+ const clinic=N.clinicOptions(s)[0];assert(N.trainYoung(s,clinic.id,N.next(s).key));
+ assert.equal(N.planningRunway(s).base.after,q.clinic.after);assert.equal(N.planningRunway(s).clinic,null);
+ const low=JSON.parse(snap);low.clubNetwork.budget=now.wage-1;
+ const tooLow=N.planningRunway(low);
+ assert.equal(tooLow.base.rows[0].shortfall,1);assert.equal(tooLow.base.rows[1].after,null);assert.equal(tooLow.draw.after,null);
+ assert.equal(tooLow.clinic,null);assert.equal(low.coins,s.coins);
+});
