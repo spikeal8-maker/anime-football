@@ -2378,3 +2378,7 @@ body:has(#root>.story-opening):not(:has(#yard-mobile-nav[aria-expanded=true]))>#
 .city-season-board li{min-width:0;padding:.6rem;border:1px solid #6c837964;border-radius:10px}
 .city-season-board small{display:block;margin:.25rem 0}
 @media(max-width:620px){.city-season-board{grid-template-columns:minmax(0,1fr)}}
+
+.game-boot-alt{margin:.2rem 0 0;font-size:.79rem}
+.game-boot-alt a{display:inline-flex;min-height:44px;align-items:center;color:#ffdd99}
+.game-boot:has([data-standalone-retry]) .game-boot-alt{display:none}

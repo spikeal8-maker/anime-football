@@ -709,3 +709,17 @@ test('First 2x2 compact objective changes only once the real action completes',(
  assert.equal(status(g),'Твой гол · 13′');
  g.m.yardDuoAttempt=2;assert.equal(status(g),'');
 });
+
+test('A direct boot failure leaves the normal route usable, preserving the exact demo query without looping',()=>{
+ const vm=require('node:vm'),shell=fs.readFileSync('shell.html','utf8');
+ assert.match(shell,/<a href="\/" data-light-boot>Открыть обычную версию<\/a>/);
+ const begin=shell.indexOf('(()=>{',shell.indexOf('class="game-boot"')),end=shell.indexOf('</script>',begin),link={href:'/'};
+ let active=true,n=0;
+ const retry={hidden:true},status={textContent:''},handlers={};
+ const document={querySelector:q=>q==='[data-light-boot]'?link:active?{querySelector:k=>k==='.game-boot-status'?status:retry}:null};
+ vm.runInNewContext(shell.slice(begin,end),{location:{pathname:'/play-current',search:'?intro=1&scene=yard-duo&motive=team'},document,window:{addEventListener:(k,fn)=>handlers[k]=fn,setTimeout:()=>5,clearTimeout:()=>n++}});
+ assert.equal(link.href,'/?intro=1&scene=yard-duo&motive=team');
+ handlers.error({error:new Error('game did not start')});
+ assert.equal(n,1);assert.equal(retry.hidden,false);assert.match(status.textContent,/обычную версию/);
+ active=false;status.textContent='live';handlers.error({error:new Error('unrelated')});assert.equal(status.textContent,'live');
+});
