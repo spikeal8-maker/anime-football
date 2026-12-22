@@ -2,6 +2,7 @@
 const yardPreview=typeof location!=='undefined'&&typeof location.search==='string'&&/(?:^|[?&])intro=1(?:&|$)/.test(location.search);
 const awayTrial=yardPreview&&/(?:^|[?&])scene=away-prep(?:&|$)/.test(location.search);
 const citySponsorPreview=yardPreview&&/(?:^|[?&])scene=city-sponsor(?:&|$)/.test(location.search);
+const nationalTrial=yardPreview&&/(?:^|[?&])scene=national-debut(?:&|$)/.test(location.search);
 const cityAttackPreview=yardPreview&&/(?:^|[?&])scene=city-attack(?:&|$)/.test(location.search);
 const cityFestivalPreview=yardPreview&&/(?:^|[?&])scene=city-festival(?:&|$)/.test(location.search);
 const rebuildPreview=yardPreview&&/(?:^|[?&])scene=rebuild(?:&|$)/.test(location.search);
@@ -17,7 +18,7 @@ let openingPreviewSave=null,readPassStart=null,readPassPrevious=null,readPassArc
 let cityAttackStart=null,cityAttackPrevious=null;
 const trialDerbyScores=new Map();
 const temporaryOpeningStore={getItem:()=>openingPreviewSave,setItem:(key,raw)=>{openingPreviewSave=raw;}};
-const careerStorage=()=>openingPreview||derbyPreview||yardTrainingPreview||yardDuoPreview||rebuildPreview||cityFestivalPreview||citySponsorPreview||cityAttackPreview||awayTrial?temporaryOpeningStore:yardPreview?sessionStorage:localStorage;
+const careerStorage=()=>openingPreview||derbyPreview||yardTrainingPreview||yardDuoPreview||rebuildPreview||cityFestivalPreview||citySponsorPreview||cityAttackPreview||nationalTrial||awayTrial?temporaryOpeningStore:yardPreview?sessionStorage:localStorage;
 const F=Football,$=s=>document.querySelector(s),root=$('#root'),tabs=$('#tabs'),rows=ROSTER,key=yardPreview?'rising-stars-prologue-preview-v1':'rising-stars-v1',palette=['#f3c679','#82dccc','#caa5fb','#f39e82','#9fc5ff'];
 let s,tab=rebuildPreview||cityFestivalPreview||citySponsorPreview||cityAttackPreview||awayTrial?'league':'career',d=null,msgId,scene=null,movePin='home',lineSlot=null,offerId=null,marketRole='all',academyTab='training',candidate=null,trialReview=-1,chapterId=null,baseQuote=null,reportId=null;
 function replayDrawExample(trial){
@@ -35,6 +36,20 @@ function replayDrawExample(trial){
 }
 function freshCareer(derbyRole='forward'){
  const newStory=()=>Story.beginRoad(F.newCareer(rows),!yardPreview||yardDuoPreview||yardTrainingPreview&&/(?:^|[?&])duo=1(?:&|$)/.test(location.search)),trial=newStory();
+ if(nationalTrial){
+  // The earlier season is a demo fixture. The national match must be played.
+  delete trial.campaign.solo;
+  const league=League.ensure(trial);
+  trial.campaign.route='open';trial.campaign.city={route:'borrow'};
+  trial.campaign.results={yard:{},street:{},city:{season:league.number}};
+  for(const _ of League.rounds(league)){
+   const f=League.next(trial);trial.day=f.day;
+   if(!League.record(trial,{fixture:f.key,matchId:'national-rehearsal-'+f.key,phase:'FINISHED',score:[3,0]}))return newStory();
+  }
+  if(!League.rollSeason(trial))return newStory();
+  trial.day=League.next(trial).day;
+  return trial;
+ }
  if(awayTrial){
   delete trial.campaign.solo;
   const league=League.ensure(trial);
@@ -94,7 +109,7 @@ let careerRaw=null;
 try{careerRaw=careerStorage().getItem(key)??null;const q=JSON.parse(careerRaw);if(q?.v===1&&q.p?.length===11)s=q}catch(_){}s??=freshCareer();Story.prepareRoadIntro(s);
 if(yardPreview){
  const back=$('#yard-preview-return');
- if(back){back.href=location.pathname==='/play-current'?'/play-current':'/';if(derbyPreview)back.textContent='Пробное дерби · к своей карьере';if(yardTrainingPreview)back.textContent='Пробная тренировка · к своей карьере';if(yardDuoPreview)back.textContent=yardDrawPreview?'Две дороги после 0:0 · к своей карьере':'Пробный матч 2×2 · к своей карьере';if(rebuildPreview)back.textContent='Пробный сезон · к своей карьере';if(cityFestivalPreview)back.textContent='Пробное событие · к своей карьере';if(citySponsorPreview)back.textContent='Пробный договор · к своей карьере';if(cityAttackPreview)back.textContent='Пробная атака · к своей карьере';if(awayTrial)back.textContent='Пробный выезд · к своей карьере';back.hidden=false;}
+ if(back){back.href=location.pathname==='/play-current'?'/play-current':'/';if(derbyPreview)back.textContent='Пробное дерби · к своей карьере';if(yardTrainingPreview)back.textContent='Пробная тренировка · к своей карьере';if(yardDuoPreview)back.textContent=yardDrawPreview?'Две дороги после 0:0 · к своей карьере':'Пробный матч 2×2 · к своей карьере';if(rebuildPreview)back.textContent='Пробный сезон · к своей карьере';if(cityFestivalPreview)back.textContent='Пробное событие · к своей карьере';if(citySponsorPreview)back.textContent='Пробный договор · к своей карьере';if(cityAttackPreview)back.textContent='Пробная атака · к своей карьере';if(nationalTrial)back.textContent='Пробный дебют · к своей карьере';if(awayTrial)back.textContent='Пробный выезд · к своей карьере';back.hidden=false;}
  const online=tabs.querySelector('[data-tab="duel"]');if(online)online.hidden=true;
 }
 const rk={GK:'ВР',DF:'ЗЩ',MF:'ПЗ',FW:'НП'},sn={shot:'Удар',pass:'Пас',dribble:'Дриблинг',tackle:'Отбор',hold:'Контроль',save:'Сейв',pace:'Скорость',endurance:'Выносливость',composure:'Самообладание',focus:'Концентрация'};
@@ -952,8 +967,8 @@ function career(){
  const national=roadState==='national'?Story.nationalEntry(s,f):null;
  if(!waiting&&national){
   const mode=!next?'prepare':Squad.matchPlan(s,s.formation,true)?'play':'roster';
-  root.innerHTML=YardPrologue.nationalKickoff(national,mode,Presentation.read(s).reduce,Story.heroAlias(s))+nationalPlanCard(national)+
-   '<div class="home-links city-entry-links">'+(mode==='roster'?'':btn('goteam','Состав','quiet'))+btn('goacademy','Академия','quiet')+btn('openLeague','Календарь','quiet')+'</div>';mountPracticeArt();return;
+  root.innerHTML=(nationalTrial?'<p class="road-choice-receipt" data-national-trial><b>Пробный дебют.</b> Прошлый сезон уже заполнен для примера. Этот матч ты сыграешь сам. Карьера не меняется.</p>':'')+YardPrologue.nationalKickoff(national,mode,Presentation.read(s).reduce,Story.heroAlias(s))+nationalPlanCard(national)+
+   '<div class="home-links city-entry-links">'+(mode==='roster'?'':btn('goteam','Состав','quiet'))+btn('goacademy','Академия','quiet')+btn('openLeague','Календарь','quiet')+(!yardPreview?'<a class="quiet" href="?intro=1&amp;scene=national-debut">Пробный матч без изменения карьеры</a>':'')+'</div>';mountPracticeArt();return;
  }
  const heroAction=roadPlay?btn('roadMatch:'+roadState,roadState==='yard'?'Сыграть во дворе':roadPlay.districtKey?(roadPlay.districtKey==='D-TRY'?'Играть на городском просмотре':'Играть · '+roadPlay.title):'Сыграть в Кубке районов','primary'):roadState==='decision'?btn('roadView','Выбрать путь команды','primary'):roadState==='city'?btn('roadView','Подготовить городской клуб','primary'):roadState==='city-debut'?btn(next?'leagueMatch':'openLeague',next?'Играть первый городской тур':'К календарю лиги','primary'):btn(first?'prologue':next?'leagueMatch':'openLeague',first?'Играть: первый эпизод':next?'Играть матч лиги':'Открыть сезон','primary');
  const queue=f?'Тур '+f.round+' / '+League.rounds(league).length:'Сезон завершён';
@@ -976,6 +991,7 @@ function nationalDebutChapter(){
  return '<details id="national-debut-chapter" class="panel national-debut-chapter"><summary><b>Первый матч чемпионата страны</b> · сезон '+result.season+'</summary>'+
   '<p>После '+result.rank+'-го места команда поднялась из любительской лиги. '+reportEscape(result.venue)+' · день '+result.day+'.</p>'+
   '<p><b>Атлетик Рэй '+result.score.join(' : ')+' '+reportEscape(result.name)+'</b></p>'+
+  (typeof nationalTrial!=='undefined'&&nationalTrial?'<p>Это матч пробной карьеры. <a class="quiet" href="?intro=1&amp;scene=national-debut">Сыграть с другим планом</a></p>':'')+
   (art?'<figure class="fixture-venue-preview"><img src="'+reportEscape(art)+'" alt="Футболисты в тоннеле перед выходом на поле" width="1240" height="698" loading="lazy" decoding="async"></figure>':'')+(report?btn('openNationalDebutReport','Ходы дебютного матча','quiet'):'')+'</details>';
 }
 function storyStageMarkup(p,c){
@@ -2563,6 +2579,9 @@ function openMatch(p,locked=false){
    MatchSave.clear(s,p.g.m.matchId);matchWrite();document.body.classList.remove('in-turn');
    if(coach){nav('career');$('#city-trial-heading')?.focus();}
    else if(club){networkOffer=networkLoanSelection=networkArchiveQuery=networkRecallSelection=null;nav('club-network');$('#club-network-title')?.focus();}
+   else if(nationalTrial&&done&&League.nationalDebut(s)?.matchId===p.g.m.matchId){
+    nav('story');const chapter=$('#national-debut-chapter');if(chapter){chapter.open=true;chapter.querySelector('summary')?.focus();}
+   }
    else render();
   },
   done:g=>{const n=finalizeMatch(g);if(n!==null)hud();return n;}
@@ -2606,7 +2625,7 @@ function startYardDuo(rematch){
 function start(first=false,fixture=null,cup=false,road=null){
  if(TurnView.active())return;const block=drillLeaveBlock(d);if(block){toast(block);return;}d=null;scene=null;const existing=MatchSave.read(s);if(existing){openMatch(existing);return;}
  const matchNumber=++s.nextMatch;
- const seed=cityAttackPreview&&fixture?.key==='L1-R1'&&!cup?91:awayTrial&&fixture?.key==='L3-R4'&&!cup?22998:(derbyPreview||yardDrawPreview)&&road?.id==='yard'?425217:(Date.now()^Math.imul(matchNumber,2654435761))>>>0;
+ const seed=nationalTrial&&!cup&&fixture?.key==='L2-R1'?528191:cityAttackPreview&&fixture?.key==='L1-R1'&&!cup?91:awayTrial&&fixture?.key==='L3-R4'&&!cup?22998:(derbyPreview||yardDrawPreview)&&road?.id==='yard'?425217:(Date.now()^Math.imul(matchNumber,2654435761))>>>0;
  const opponent=road?League.club(road.club):fixture?.opponent,arena=road?.arena||fixture?.arena||(s.day%2?'aurora':'port');
  const m=F.match({...s,weather:road?roadWeather(s.day,road):fixture?.weather??F.forecastWeather(s.day,arena)},opponent?League.opponentRows(rows,opponent):rows,seed);
  if(!first)m.rivalPlan=officialRivalTactic(opponent);

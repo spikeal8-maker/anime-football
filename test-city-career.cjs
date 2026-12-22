@@ -51,3 +51,37 @@ test('National debut plan changes only the exactly promoted first league kickoff
   assert.equal(Story.nationalPlan(loaded,f.key),null);assert.equal(loaded.playStyle,'balanced');
  }
 });
+
+test('Public national debut rehearsal starts in the tunnel and opens its real result after a full match',()=>{
+ const vm=require('node:vm'),bundle=fs.readFileSync('dist/index.html','utf8'),nodes=new Map();
+ const node=id=>{if(!nodes.has(id))nodes.set(id,{innerHTML:'',textContent:'',children:[],addEventListener(){},querySelector(){return null},focus(){}});return nodes.get(id)};
+ let reads=0;const blocked=()=>{reads++;throw Error('preview touched real storage')};
+ const c=vm.createContext({document:{querySelector:node,body:{classList:{add(){},remove(){}}},addEventListener(){}},
+  location:{search:'?intro=1&scene=national-debut',pathname:'/'},localStorage:{getItem:blocked,setItem:blocked},sessionStorage:{getItem:blocked,setItem:blocked},
+  structuredClone,addEventListener(){},requestAnimationFrame(){},setTimeout(){},clearTimeout(){}});
+ c.window=c;for(const m of bundle.matchAll(/<script>([\s\S]*?)<\/script>/g))vm.runInContext(m[1],c);
+ const run=code=>vm.runInContext(code,c),screen=()=>node('#root').innerHTML;
+ run('TurnView.shell=(_host,_match,controls)=>globalThis.matchUI=controls;');
+ assert.match(screen(),/data-national-trial[^]+Первый матч в чемпионате страны/);
+ assert.equal(run('s.league.results.length'),0);
+ assert.match(screen(),/data-action="nationalPlan:block"/);
+ run("act('nationalPlan:block');act('leagueMatch')");
+ assert.equal(run('matchUI.restore.m.playStyle'),'block');
+ for(let i=0;i<80&&run('matchUI.restore.phase')!=='end';i++){
+  const phase=run('matchUI.restore.phase');
+  if(phase==='show')assert(run('Tactical.complete(matchUI.restore)'));
+  else if(phase==='half')assert(run('Tactical.half(matchUI.restore)'));
+  else if(phase==='storm')assert(run('Tactical.resumeStorm(matchUI.restore)'));
+  else assert(run("(()=>{const g=matchUI.restore,x=Tactical.opts(g).find(x=>!x.tired&&!x.offside&&!x.returnFlag);return !!x&&Tactical.commit(g,g.serial,x.id,x.to)})()"));
+  run('matchUI.store(matchUI.restore)');
+ }
+ assert.equal(run('matchUI.restore.phase'),'end');
+ const played=JSON.parse(run("JSON.stringify({id:matchUI.restore.m.matchId,score:matchUI.restore.m.score,turns:matchUI.restore.timeline.length})"));
+ assert(played.turns>=12);
+ run('matchUI.done(matchUI.restore);matchUI.exit(true)');
+ assert.equal(run('s.league.results.length'),1);
+ assert.equal(run('League.nationalDebut(s).matchId'),played.id);
+ assert.deepEqual(JSON.parse(run('JSON.stringify(League.nationalDebut(s).score)')),played.score);
+ assert.match(screen(),/national-debut-chapter[^]+Сыграть с другим планом[^]+Ходы дебютного матча/);
+ assert.equal(reads,0);
+});
