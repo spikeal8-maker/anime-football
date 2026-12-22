@@ -890,6 +890,7 @@ function career(){
  const roadState=Story.roadStage(s), roadPlay=Story.roadFixture(s,roadState);
  // Do not wait or change the career state. Start loading the largest plate as soon as paired practice is reached.
  if(waiting?.g.m.storyFixture==='yard'||!waiting&&['yard-recruit','yard-captain','yard-role','yard'].includes(roadState))TurnView.prewarmYardArt(Presentation.read(s));
+ else if(waiting?.g.m.storyFixture==='yard-duo'||!waiting&&roadState==='yard-duo')TurnView.prewarmYardDuoArt(Presentation.read(s));
  else if(!waiting&&roadState==='pair')TurnView.prewarmYardArt(Presentation.read(s),true);
  else if(!waiting&&roadState==='first-ball')TurnView.prewarmYardStances(Presentation.read(s));
  const districtKey=waiting?waiting.g.m.storyDistrictKey:roadPlay?.districtKey;

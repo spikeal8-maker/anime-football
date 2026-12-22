@@ -803,7 +803,7 @@ function derbyCel(key){
    if(turf&&field!=='surround')return;
    const gardenFallback=field==='district-garden-snow'&&key==='district-garden-overhead';
    if(field&&(field===key||gardenFallback||!paintedFieldAssets.has(key))){if(field===key||gardenFallback||turf)R.bg=null;paint();}
-   else if(R?.canvas?.isConnected&&!R.opts.presentation?.lite&&!R.opts.presentation?.contrast&&(nordLeagueArt.includes(key)&&northLeagueScene(R.m)||soraLeagueArt.includes(key)&&soraLeagueScene(R.m)||
+   else if(R?.canvas?.isConnected&&!R.opts.presentation?.lite&&!R.opts.presentation?.contrast&&(R.m.storyFixture==='yard-duo'&&yardDuoCels.includes(key)||nordLeagueArt.includes(key)&&northLeagueScene(R.m)||soraLeagueArt.includes(key)&&soraLeagueScene(R.m)||
     (key==='lisbon-outfield-atlas'||key==='lisbon-keeper-atlas')&&lisbonLeagueScene(R.m)))paint();
   };
   img.src=url;
@@ -812,6 +812,11 @@ function derbyCel(key){
 }
 const yardMatchCels=['surround','keeper-home','keeper-away','dive-home','dive-away','ready','hero-yard-ready','hero-run-a','hero-run-b','hero-pass-atlas','hero-shot-atlas','ren-derby-atlas','leo-derby-atlas','theo-derby-atlas','dan-derby-atlas','north-derby-atlas','kai-keeper-atlas','north-keeper-atlas','nikita-keeper-atlas','hero-receive-atlas','windup','contact','follow',
  'ren','leo','dan','kai','theo','nikita','sasha','rival-a','rival-b'];
+const yardDuoCels=['derby-stance-atlas','hero-yard-ready','hero-run-a','hero-run-b','hero-pass-atlas','hero-shot-atlas','hero-receive-atlas','ren-derby-atlas','leo-derby-atlas','rival-a','rival-b'];
+function prewarmYardDuoArt(settings){
+ if(settings?.lite||settings?.contrast||typeof Image!=='function')return;
+ for(const key of yardDuoCels)derbyCel(key);
+}
 function prewarmYardStances(settings){if(!settings?.lite&&!settings?.contrast&&typeof Image==='function')derbyCel('derby-stance-atlas');}
 function prewarmYardArt(settings,fieldOnly=false){
  if(settings?.lite||settings?.contrast||typeof Image!=='function')return;
@@ -874,7 +879,7 @@ function prewarmDistrictArt(settings,fixtureKey,weather){
  for(const key of [...yardMatchCels.slice(1,-2),'max-flint','district-home-ren',...sides])derbyCel(key);
 }
 function drawDerbyCel(c,q,x,y,px,h,top,facing,shot,pose,gait=null){
- const city=cityMetroScene(R.m),yard=R.m.storyFixture==='yard';
+ const city=cityMetroScene(R.m),derby=R.m.storyFixture==='yard',duo=R.m.storyFixture==='yard-duo',yard=derby||duo;
  const nord=q.team===1&&/^P(?:1[2-9]|2[0-2])$/.test(q.id)&&northLeagueScene(R.m);
  const soraKeeper=q.team===1&&q.id==='P12'&&q.role==='GK'&&soraLeagueScene(R.m);
  const sora=q.team===1&&q.role!=='GK'&&/^P(?:1[3-9]|2[0-2])$/.test(q.id)&&soraLeagueScene(R.m);
@@ -923,7 +928,7 @@ function drawDerbyCel(c,q,x,y,px,h,top,facing,shot,pose,gait=null){
  const partnerFrame=running?(gait.stride>=0?1:2):dan&&brace>=.36?3:0;
  const partnerTile=partnerSheet?.naturalWidth===(dan?1024:768)&&partnerSheet.naturalHeight===260?{img:partnerSheet,x:partnerFrame*256,y:0,w:256,h:260}:null;
  const drawnBrace=!!partnerTile&&partnerFrame===3;
- const north=(yard&&q.team===1||nord)&&q.role!=='GK';
+ const north=(derby&&q.team===1||nord)&&q.role!=='GK';
  const northSheet=north?derbyCel('north-derby-atlas'):null;
  const northFrame=(q.slot%2?0:2)+(running?1:0);
  const northTile=northSheet?.naturalWidth===1024&&northSheet.naturalHeight===260?{img:northSheet,x:northFrame*256,y:0,w:256,h:260}:null;
@@ -2543,5 +2548,5 @@ function key(e){
 }
 document.addEventListener('keydown',key);
 document.addEventListener('visibilitychange',fieldVisibility);
-return {shell,active,syncAmbient,prewarmYardStances,prewarmYardArt,prewarmDistrictArt,prewarmCityDebutArt,paintedFieldKey,receiptLabel,yardMatchCue,matchFieldStatus,pairStatusText,derbyWardrobe,districtLandmark,districtFinishLabel};
+return {shell,active,syncAmbient,prewarmYardStances,prewarmYardArt,prewarmYardDuoArt,prewarmDistrictArt,prewarmCityDebutArt,paintedFieldKey,receiptLabel,yardMatchCue,matchFieldStatus,pairStatusText,derbyWardrobe,districtLandmark,districtFinishLabel};
 })();

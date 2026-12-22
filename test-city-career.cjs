@@ -284,3 +284,29 @@ test('First 2x2 uses ball provenance to change only the actual lead-pass landing
  assert(runs.repair.x<runs.borrow.x&&runs.borrow.x<runs.buy.x);
  assert.equal(runs.repair.p,runs.borrow.p);assert.equal(runs.buy.p,runs.borrow.p);
 });
+
+test('Painted first 2x2 uses a limited cast, distinct assets and the same foot anchor on wide and compact views',()=>{
+ const code=fs.readFileSync('dist/turnview.js','utf8'),R={m:{storyFixture:'yard-duo'},opts:{presentation:{}}};
+ const keys=['derby-stance-atlas','hero-yard-ready','hero-run-a','hero-run-b','hero-pass-atlas','hero-receive-atlas','ren-derby-atlas','leo-derby-atlas','rival-a','rival-b','north-derby-atlas','keeper-away'];
+ const drawn=[],loads=[];
+ const sizes={'derby-stance-atlas':[240,168],'hero-pass-atlas':[412,260],'ren-derby-atlas':[768,260],'leo-derby-atlas':[768,260]};
+ const c={R,window:{RisingYardArt:Object.fromEntries(keys.map(k=>[k,k]))},Image:class{
+  set src(k){this.key=k;this.complete=true;[this.naturalWidth,this.naturalHeight]=sizes[k]??[206,260];loads.push(k);}
+ }};
+ require('node:vm').runInNewContext(code.slice(code.indexOf('const derbyCels='),code.indexOf('function sprite(')),c);
+ const hops=[],canvas={save(){},restore(){},translate(...v){hops.push(v)},rotate(){},scale(){},drawImage(img,...params){drawn.push([img.key,...params]);},beginPath(){},ellipse(){},moveTo(){},lineTo(){},stroke(){}};
+ const show=(q,h,pose=null,gait=null)=>c.drawDerbyCel(canvas,q,38,77,h/2.42,h,false,q.team===0?1:-1,!!pose,pose,gait);
+ const hero={id:'P09',team:0,role:'FW',slot:8},ren={id:'P10',team:0,role:'MF',slot:6},
+  mark={id:'YD01',team:1,role:'FW',slot:7},tim={id:'YD02',team:1,role:'MF',slot:6};
+ c.prewarmYardDuoArt({});
+ for(const h of [14,26]){
+  for(const p of [hero,ren,mark,tim])assert(show(p,h));
+  assert(show(hero,h,{kind:'pass',t:.28,amount:1}));
+  assert(show(hero,h,null,{facing:1,stride:.6,bob:.4}));
+ }
+ assert.deepEqual(drawn.slice(0,6).map(x=>x[0]),['hero-yard-ready','ren-derby-atlas','rival-a','rival-b','hero-pass-atlas','hero-run-a']);
+ assert(hops.every(([x,y])=>x===38&&y<=77&&y>75));
+ assert(!loads.includes('north-derby-atlas'));assert(!loads.includes('keeper-away'));
+ R.opts.presentation.lite=true;assert(!show(hero,14));
+ R.opts.presentation={contrast:true};assert(!show(hero,14));
+});
