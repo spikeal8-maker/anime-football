@@ -53,6 +53,16 @@ const rounds=l=>{
 };
 const newSeason=(number,day,level=0)=>({version:1,number,level,startDay:day,results:[],award:0,mission:{},
  ...(number>=3?{calendarPattern:1+(number-3)%2}:{})});
+function worldRoad(l,history=[]){
+ if(l?.version!==1||!Number.isInteger(l.level)||!ladder[l.level]||!Array.isArray(l.results))return null;
+ const played=Array.isArray(history)?history:[];
+ const stages=ladder.map(q=>({level:q.level,title:q.level===0?'Заречье · городская лига':q.name,
+  status:q.level===l.level?'current':played.some(x=>x?.level===q.level)?'played':'locked',
+  destinations:q.level===2?internationalPlaces.map(x=>x.place):q.clubs.slice(1).map(x=>x.stadium)}));
+ const next=fixture(l,l.results.length),settled=next?null:outcome(l);
+ return {stages,level:l.level,played:l.results.length,total:rounds(l).length,next,
+  nextLevel:settled?.to??null,movement:settled?.movement??null};
+}
 function ensure(s){if(!s.league||s.league.version!==1)s.league=newSeason(1,s.day);if(!Number.isInteger(s.league.level)||!ladder[s.league.level])s.league.level=0;return s.league}
 function fixture(l,i){const seasonRounds=rounds(l);if(i<0||i>=seasonRounds.length)return null;const rows=seasonRounds[i],g=rows.find(x=>x.home==='ray'||x.away==='ray'),opponent=club(g.home==='ray'?g.away:g.home);
 const day=l.startDay+i*2+1,host=club(g.home),arena=host.arena,local=host.level===2?internationalPlaces[host.index]:null;
@@ -340,5 +350,5 @@ function opponentRows(rows,c){
   v[2]=21+(n*7+i*2)%9;v[4]=Math.max(63,Math.min(96,v[4]+c.strength+((i*3+n)%7)-3));return v
  });return [...rows.slice(0,11),...y]
 }
-return {clubs,club,ladder,division,rounds,games,ensure,fixture,next,available,standings,lossStreak,intlSponsorOffer,pickIntlSponsor,applyIntlSponsor,intlSponsorReceipt,seasonDeals,seasonDealOffer,chooseSeasonDeal,record,outcome,rollSeason,rebuildOffer,pickRebuild,rebuildReceipt,nationalPromotion,nationalDebut,archivePage,archiveFind,daily,opponentRows,scoreSim};
+return {clubs,club,ladder,division,worldRoad,rounds,games,ensure,fixture,next,available,standings,lossStreak,intlSponsorOffer,pickIntlSponsor,applyIntlSponsor,intlSponsorReceipt,seasonDeals,seasonDealOffer,chooseSeasonDeal,record,outcome,rollSeason,rebuildOffer,pickRebuild,rebuildReceipt,nationalPromotion,nationalDebut,archivePage,archiveFind,daily,opponentRows,scoreSim};
 });

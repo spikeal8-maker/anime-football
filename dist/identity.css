@@ -2365,3 +2365,11 @@ body:has(#root>.story-opening):not(:has(#yard-mobile-nav[aria-expanded=true]))>#
 @keyframes yard-chalk-mark{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
 @media(prefers-reduced-motion:reduce){.yard-court-chalk path{animation:none!important}}
 .yard-short .yard-court-chalk path{animation:none}
+
+.city-world-stages{list-style:none;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}
+.city-world-stages>li{border:1px solid #6c837964;border-radius:10px;padding:.65rem;min-width:0}
+.city-world-stages>li[data-world-stage-status=current]{border-color:#e4ba78}
+.city-world-stages summary{cursor:pointer;min-height:44px;color:inherit}
+.city-world-stages summary small{display:block;color:#a6bcaa;margin-left:1rem}
+.city-world-stages ul{padding-inline-start:1.25rem}
+@media(max-width:540px){.city-world-stages{grid-template-columns:minmax(0,1fr)}}

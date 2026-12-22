@@ -819,6 +819,22 @@ const cityFirstStops=Object.freeze({
  academy:['Академия','Тренировки и развитие игроков.'],
  team:['Клуб','Командные занятия и встречи.']
 });
+function cityWorldRoad(){
+ if(!Story.careerProgression(s)?.cityAccess)return '';
+ const q=League.worldRoad(s.league,s.leagueHistory);if(!q)return '';
+ const away=q.next?.away==='ray',badge={current:'Играем сейчас',played:'Уже играли',locked:'Пока недоступно'};
+ const hint=q.nextLevel!==null?'Следующий сезон: '+reportEscape(q.stages[q.nextLevel].title)+'.':
+  q.level===q.stages.length-1?'В этой лиге первое место приносит мировой титул.':
+  'Займи 1-е или 2-е место по итогам сезона, чтобы подняться в следующую лигу.';
+ const tour=q.next?'<p><b>Следующий матч:</b> тур '+q.next.round+' из '+q.total+' · день '+q.next.day+' · '+reportEscape(q.next.opponent.name)+' · '+
+  (away?'в гостях':'дома')+' · '+reportEscape(q.next.place??q.next.venue)+'.</p>':'';
+ return '<section class="panel city-world-road" aria-label="Карта футбольной карьеры"><h2>От Заречья к мировой лиге</h2>'+tour+'<p>'+hint+'</p>'+
+  '<ol class="city-world-stages">'+q.stages.map(x=>'<li data-world-stage="'+x.level+'" data-world-stage-status="'+x.status+'"><details>'+
+    '<summary><span>'+reportEscape(x.title)+'</span><small>'+badge[x.status]+'</small></summary>'+
+    '<p>'+(x.status==='locked'?'Посмотреть поля заранее. Игры здесь пока закрыты.':'Стадионы и направления выездов:')+'</p>'+
+    '<ul>'+x.destinations.map(name=>'<li>'+reportEscape(name)+'</li>').join('')+'</ul></details></li>').join('')+'</ol>'+
+  btn('openLeague',q.next?'Открыть тур в календаре':'Посмотреть итоги сезона','primary')+'</section>';
+}
 function cityArrivalDistrict(){
  const q=Story.careerProgression(s);
  if(!q?.cityAccess)return '';
@@ -959,14 +975,14 @@ function career(){
   const visual=Presentation.read(s),rival=officialRivalTactic(f?.opponent);
   const warmup=roadState==='city-debut'&&!visual.lite&&!visual.contrast?{key:rival,tip:Tactics.rivals[rival].tip}:null;
   root.innerHTML=openingRoadMarker(roadState,Story.careerProgression(s))+YardPrologue.cityEntry(Story.cityRoutes,s.coins,s.campaign.city?.route,f,!!next,s.campaign.district?.finish,Presentation.read(s).reduce,finalDistrict,report?.kind==='district',Presentation.read(s).weatherFX,s.campaign.city,{borrow:Story.cityGearPreview(s,'borrow'),repair:Story.cityGearPreview(s,'repair')},readiness,roleAtKickoff,roadState==='city-debut'?cityRoleControls()+cityKickoffPlans(f)+cityAcademyCard(Story.cityAcademyOffer(s,cityAcademySource()),!!debutRole):'',Story.heroAlias(s),warmup,Stadium.guestSeason(s))+
-   guestGateLine(Stadium.guestGateForecast(s,f),'forecast')+auditionCityReceipt(finalDistrict)+cityArrivalDistrict()+citySponsorCard(f)+cityFestivalCard()+'<details class="yard-district-more"><summary>Итоги Кубка районов</summary>'+districtCard()+'</details>'+'<div class="home-links city-entry-links">'+(blocked?'':btn('goteam','Состав','quiet'))+btn('openLeague','Календарь','quiet')+'</div>';mountPracticeArt();return;
+   guestGateLine(Stadium.guestGateForecast(s,f),'forecast')+auditionCityReceipt(finalDistrict)+cityWorldRoad()+cityArrivalDistrict()+citySponsorCard(f)+cityFestivalCard()+'<details class="yard-district-more"><summary>Итоги Кубка районов</summary>'+districtCard()+'</details>'+'<div class="home-links city-entry-links">'+(blocked?'':btn('goteam','Состав','quiet'))+btn('openLeague','Календарь','quiet')+'</div>';mountPracticeArt();return;
  }
  const debut=Story.cityDebrief(s);
  const debutArchive=debut??Story.cityDebrief(s,true);
  if(!waiting&&roadState==='pro'&&debutArchive){
   const archive=!debut||Story.awayPrepContext(s,f?.key)?.kind==='city-first';
   const result=YardPrologue.cityResult(debutArchive,!!f,!!next,Presentation.read(s).reduce,MatchReport.cityReport(s,debutArchive),Presentation.read(s).weatherFX,Story.heroAlias(s),archive);
-  root.innerHTML=(archive?cityLeagueContinue(league,f,next):result)+cityAcademyReceipt()+cityTrialCard(false)+cityPracticeCard(f)+citySponsorCard(f)+cityRecruitCard()+cityShortlistCard()+cityFestivalCard()+
+  root.innerHTML=(archive?cityLeagueContinue(league,f,next):result)+cityWorldRoad()+cityAcademyReceipt()+cityTrialCard(false)+cityPracticeCard(f)+citySponsorCard(f)+cityRecruitCard()+cityShortlistCard()+cityFestivalCard()+
    (archive?'<details class="yard-district-more"><summary>Первый городской матч · '+debutArchive.score.join(':')+'</summary>'+result+'</details>':'<div class="home-links city-entry-links">'+btn('goteam','Состав','quiet')+'</div>');mountPracticeArt();return;
  }
  if(!waiting&&roadState==='pro'&&league.level===0&&Story.careerProgression(s)?.cityAccess){

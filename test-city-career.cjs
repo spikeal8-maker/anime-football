@@ -446,3 +446,18 @@ test('Public draw trial can play three distinct derby paths through their engine
  }
  assert.equal(storageCalls,0);
 });
+
+test('World career map distinguishes exact next fixture, previously played leagues and future destinations',()=>{
+ const L=require('./dist/season');
+ const rows=JSON.parse(fs.readFileSync('dist/roster.js','utf8').replace('window.ROSTER=','').replace(/;$/,''));
+ const s=require('./dist/core').newCareer(rows),l=L.ensure(s);
+ const start=JSON.stringify(s),q=L.worldRoad(l);
+ assert.equal(JSON.stringify(s),start);
+ assert.equal(q.next.key,L.next(s).key);
+ assert.deepEqual(q.stages.map(x=>x.status),['current','locked','locked','locked']);
+ assert(q.stages[2].destinations.includes('Португалия · Лиссабон'));
+ const returned=L.worldRoad({...l,level:1},[{level:0},{level:2}]);
+ assert.deepEqual(returned.stages.map(x=>x.status),['played','current','played','locked']);
+ assert.equal(returned.next.key,L.fixture({...l,level:1},0).key);
+ assert.equal(L.worldRoad({...l,level:8}),null);
+});
